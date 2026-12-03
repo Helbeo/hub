@@ -1,0 +1,12 @@
+# Tâches du projet
+
+Même organisation que Kollex. Chaque tâche (1 à 2 h, autonome et testable) a deux documents :
+
+- `demande-tN.md` : la demande (rédigée par Lucas) ;
+- `plan-tN.md` : le plan proposé puis suivi (décisions, statut, tests, vérification manuelle).
+
+Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont pas réécrits ensuite. Un chemin de fichier qui n'existe plus (déplacé ou renommé depuis) ou qui n'existe pas encore (prévu pour une tâche à venir) n'est donc pas une erreur. L'état actuel est décrit par le `README.md` à la racine du dépôt.
+
+| Tâche | Sujet | Demande | Plan |
+| --- | --- | --- | --- |
+| T1 | Scaffold : projet vide aux standards de Kollex, schéma `platform`, CI | [demande](demande-t1.md) | [plan](plan-t1.md) |
