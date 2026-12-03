@@ -5,6 +5,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
+// Domaine racine du serveur de test : les CSE y sont servis sur <cse>.localhost:3100
+// (Chromium envoie *.localhost vers la machine locale). La vérification manuelle,
+// elle, se fait sur demo-a.localhost:3000 (npm run dev).
+export const ROOT_DOMAIN = `localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -28,5 +32,10 @@ export default defineConfig({
     url: `http://localhost:${PORT}/manifest.webmanifest`,
     timeout: 300_000,
     reuseExistingServer: false,
+    // Prioritaire sur .env.local (Next.js ne remplace pas une variable déjà définie).
+    env: {
+      ...Object.fromEntries(Object.entries(process.env).filter((e): e is [string, string] => e[1] !== undefined)),
+      ROOT_DOMAIN,
+    },
   },
 });
