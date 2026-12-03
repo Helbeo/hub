@@ -60,6 +60,10 @@ Divergences signalées (règle de `CLAUDE.md`) : `id → user_id`, `player → m
 - Essai de sabotage (local) : politique `memberships_select` ouverte à tous → 8 tests échouent (fuite A ↔ B, annuaire). Restaurée : tout repasse.
 - Advisor (splinter) lancé en local avec les schémas exposés de hub-dev : aucune alerte ; une table sans RLS ajoutée puis annulée est bien signalée.
 
-## Application sur hub-dev
+## Application sur hub-dev (03/12/2026)
 
-Voir la section « Application sur hub-dev » ci-dessous (complétée après l'envoi).
+- Réglage manuel Data API fait par Lucas (T1). Vérifié avec la clé publishable : l'API refuse `public` (« Invalid schema: public ») et accepte `platform`.
+- CI verte, puis `npm run db:push:dev` : essai à blanc (1 migration à appliquer), puis `20261203000002_platform_identity` appliquée.
+- Vérifié en lecture seule : les 4 tables de `platform` ont RLS ; seules `current_org_id`, `is_org_admin` et `is_platform_admin` sont exécutables par `authenticated`, aucune fonction par `anon` ; `anon` n'a pas accès à `platform_private` ; `last_seen_at` illisible par `authenticated`.
+- Par l'API, sans connexion : `platform.organizations` refusée (« permission denied for schema platform ») ; `platform_private` refusé (« Invalid schema: platform_private ») ; aucune fonction RPC dans `platform`.
+- Advisors Supabase **sécurité et performance : aucune alerte**.
