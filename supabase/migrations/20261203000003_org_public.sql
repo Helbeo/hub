@@ -8,10 +8,14 @@
 -- Elle ne renvoie que name, subdomain et branding : jamais settings, email_domains
 -- ni l'identifiant interne.
 --
--- Exception voulue à l'advisor 0028 « Public Can Execute SECURITY DEFINER
--- Function » : la fonction est dans `platform` (exposé par l'API) parce que
--- l'application l'appelle (règle : fonction appelée par l'app → platform ;
--- aide RLS → platform_private). Documenté dans docs/phases/plan-t3.md.
+-- Exceptions voulues aux advisors 0028 « Public Can Execute SECURITY DEFINER
+-- Function » (anon) et 0029 « Signed-In Users Can Execute SECURITY DEFINER
+-- Function » (authenticated) : la fonction est dans `platform` (exposé par
+-- l'API) parce que l'application l'appelle (règle : fonction appelée par l'app
+-- → platform ; aide RLS → platform_private), et elle n'expose que des données
+-- publiques, les mêmes pour les deux rôles. Règle : 0028/0029 acceptées
+-- uniquement pour les fonctions de lecture publique listées nommément dans
+-- docs/phases/plan-t3.md (aujourd'hui : get_org_public).
 --
 -- Conséquence : anon reçoit l'accès au schéma `platform` (USAGE), refusé en T1.
 -- USAGE ne donne accès à aucune table : les droits restent accordés objet par

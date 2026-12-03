@@ -94,6 +94,20 @@ select cmp_ok(
 
 select schema_privs_are('platform', 'anon', array['USAGE'], 'anon : USAGE seul sur platform (pas CREATE)');
 
+-- -----------------------------------------------------------------------------
+-- 5. Règle advisors 0028/0029 (plan-t3.md) : les fonctions security definer de
+--    platform (exposé par l'API) exécutables par anon ou authenticated sont
+--    uniquement les fonctions de lecture publique listées nommément.
+--    Ajouter une fonction ici = la documenter dans le plan de la tâche.
+-- -----------------------------------------------------------------------------
+select is(
+  (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'platform' and p.prosecdef
+      and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))),
+  array['get_org_public']::text[],
+  'advisors 0028/0029 : seules les fonctions de lecture publique listées (get_org_public)');
+
 -- Le contrôle détecte une ouverture (objet créé ici, annulé au rollback).
 create table platform.t3_essai (id int);
 grant select on platform.t3_essai to anon;
