@@ -1,0 +1,61 @@
+-- =============================================================================
+-- T1 — Schémas : `platform` existe, `public` n'expose rien
+-- Tout se passe dans une transaction annulée à la fin : la base reste propre.
+-- =============================================================================
+begin;
+select plan(19);
+
+-- -----------------------------------------------------------------------------
+-- Schéma `platform`
+-- -----------------------------------------------------------------------------
+select has_schema('platform', 'le schéma platform existe');
+select tables_are('platform', array[]::name[], 'platform : aucune table pour l''instant (T1)');
+
+select schema_privs_are('platform', 'authenticated', array['USAGE'],
+  'authenticated : accès au schéma platform (USAGE seulement)');
+select schema_privs_are('platform', 'service_role', array['USAGE'],
+  'service_role : accès au schéma platform (USAGE seulement)');
+select schema_privs_are('platform', 'anon', array[]::text[],
+  'anon : aucun accès au schéma platform');
+
+-- -----------------------------------------------------------------------------
+-- Schéma `public` : vide, et fermé aux rôles de l'API
+-- -----------------------------------------------------------------------------
+select tables_are('public', array[]::name[], 'public : aucune table');
+select views_are('public', array[]::name[], 'public : aucune vue');
+select materialized_views_are('public', array[]::name[], 'public : aucune vue matérialisée');
+select sequences_are('public', array[]::name[], 'public : aucune séquence');
+select functions_are('public', array[]::name[], 'public : aucune fonction');
+
+select schema_privs_are('public', 'anon', array[]::text[], 'anon : aucun accès au schéma public');
+select schema_privs_are('public', 'authenticated', array[]::text[], 'authenticated : aucun accès au schéma public');
+select is(has_schema_privilege('public', 'public', 'USAGE'), false,
+  'PUBLIC (tout rôle) : plus d''accès implicite au schéma public');
+
+-- -----------------------------------------------------------------------------
+-- Objets créés plus tard : fermés par défaut (créés ici, annulés au rollback)
+-- -----------------------------------------------------------------------------
+create table public.t1_essai (id int);
+create function public.t1_essai_fn() returns int language sql as 'select 1';
+create table platform.t1_essai (id int);
+create function platform.t1_essai_fn() returns int language sql as 'select 1';
+
+select is(
+  has_table_privilege('anon', 'public.t1_essai', 'select')
+    or has_table_privilege('authenticated', 'public.t1_essai', 'select'),
+  false, 'nouvelle table dans public : fermée à anon et authenticated');
+select is(
+  has_function_privilege('anon', 'public.t1_essai_fn()', 'execute')
+    or has_function_privilege('authenticated', 'public.t1_essai_fn()', 'execute'),
+  false, 'nouvelle fonction dans public : non exécutable par anon et authenticated');
+select table_privs_are('platform', 't1_essai', 'anon', array[]::text[],
+  'nouvelle table dans platform : aucun droit pour anon');
+select table_privs_are('platform', 't1_essai', 'authenticated', array[]::text[],
+  'nouvelle table dans platform : aucun droit pour authenticated sans GRANT explicite');
+select function_privs_are('platform', 't1_essai_fn', array[]::text[], 'anon', array[]::text[],
+  'nouvelle fonction dans platform : non exécutable par anon');
+select function_privs_are('platform', 't1_essai_fn', array[]::text[], 'authenticated', array[]::text[],
+  'nouvelle fonction dans platform : non exécutable par authenticated sans GRANT explicite');
+
+select * from finish();
+rollback;
