@@ -1,0 +1,39 @@
+# HUB — Plateforme multi-applications pour CSE
+
+Nom de code « HUB » (nom et domaine définitifs non choisis). Projet de Lucas et Antoine.
+Lucas n'est pas développeur : explique brièvement ce que tu fais, livre des fichiers complets, et termine chaque tâche par une procédure de test manuelle.
+
+## Règles absolues
+- Le dépôt `Helbeo/kollek` (Kollex) est une RÉFÉRENCE EN LECTURE SEULE, attaché à la session pour être lu. Ne jamais y écrire, y committer, y pousser, ni toucher à sa base (`kollek-dev`, prod) ou à son déploiement. Seul le dépôt `Helbeo/hub` est modifié.
+- Branche unique : main. Un commit par modification (même règle que Kollex).
+- Next.js 16 a des changements incompatibles : lis le guide dans `node_modules/next/dist/docs/` avant d'écrire du code Next (voir AGENTS.md de Kollex).
+- Les tests pgTAP et Playwright tournent dans la CI GitHub Actions sur une base Supabase locale jetable (copie de `.github/workflows/ci.yml` de Kollex). Aucun test ne vise `hub-dev` ni la prod.
+- Avant d'écrire un pattern déjà résolu dans Kollex, lis l'équivalent Kollex et adapte-le : `src/lib/tenant.ts`, `src/proxy.ts`, `join_org`, `current_org_id()`, `is_org_admin()`, tests pgTAP d'isolation, contrôles au build. Ne réinvente pas.
+- `platform.organizations` et `platform.memberships` restent compatibles avec `organizations` et `profiles` de Kollex (mêmes noms de colonnes et types quand le concept est le même) : la future migration doit être un simple mapping. Signale toute divergence.
+- Toute modification de base passe par une migration versionnée dans `supabase/migrations/`. Jamais de modification manuelle dans l'interface Supabase.
+- Rien dans le schéma `public`. GRANT explicites par schéma.
+
+## Stack
+Next.js 16 (App Router, Server Actions, `src/proxy.ts`), React 19, TypeScript strict, Tailwind 4, shadcn/base-ui, motion, PWA.
+Supabase région UE : Postgres, Auth (lien magique), Storage, pg_cron. Vercel.
+Tests : pgTAP (`supabase test db`) pour RLS/isolation, Playwright pour l'e2e.
+
+## Architecture
+- Une app Next.js, un projet Supabase. Un schéma SQL par périmètre : `platform` (socle), `pronos`, plus tard `kollek`.
+- Module par chemin : `<cse>.<domaine>/pronos`, `/kollex`. Le CSE est déduit du sous-domaine par le proxy ; les modules lisent le CSE résolu, ils ne le calculent jamais.
+- En dev uniquement : sélection du CSE par `?cse=` (comme Kollex). Doit être impossible en production.
+- Login et callback centralisés dans la plateforme ; cookies de session sur le domaine racine. Aucun module n'a sa propre page de connexion.
+- Socle `platform` : organizations (subdomain, email_domains, settings, branding), memberships (user_id, org_id, role), org_modules (modules activés + rôles par module), invitations, platform_admins, notifications, badges, audit_log.
+- V1 : un compte = un CSE (unique sur `memberships.user_id`).
+- `current_org_id()` et `is_org_admin()` lisent `platform.memberships`. Pas de hook de claims JWT en v1.
+- Isolation : `org_id` sur toute table métier, RLS en double verrou (GRANT + politiques), FK composites `(id, org_id)`, écritures uniquement via fonctions `security definer` (avec `set search_path = ''`).
+- Storage : bucket public pour assets communs, buckets privés avec politiques par `org_id`.
+- Tâches pg_cron préfixées par module (`pronos_*`, `kollek_*`).
+
+## Façon de travailler
+- Tâches de 1 à 2 h, autonomes et testables. Même organisation que Kollex : `docs/phases/demande-*.md` et `plan-*.md`.
+- Avant chaque proposition, vérifie l'impact sur l'isolation entre CSE et sur la migration de Kollex.
+- Si une décision n'est pas prise, demande au lieu de supposer.
+- Fin de tâche : `npm run lint` et `npm run build` passent, puis la CI (lint, build, pgTAP, Playwright) est verte après le push.
+- Secrets : jamais dans le dépôt, la conversation ou une variable `NEXT_PUBLIC_*`. Jetons demandés par formulaire sécurisé, comme pour Kollex.
+- Messages en français.
