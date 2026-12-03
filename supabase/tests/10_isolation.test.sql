@@ -67,7 +67,7 @@ select tests.logout();
 select tests.login_as('super');
 select is(tests.tables_with_rows_of(tests.id('a.org')), array['entities', 'memberships', 'organizations'], 'super-admin : voit les données du CSE A');
 select is(tests.tables_with_rows_of(tests.id('b.org')), array['entities', 'memberships', 'organizations'], 'super-admin : voit les données du CSE B');
-select is((select count(*)::int from platform.memberships), 6, 'super-admin : voit les membres de tous les CSE');
+select is((select count(*)::int from platform.memberships where org_id in (tests.id('a.org'), tests.id('b.org'))), 6, 'super-admin : voit les membres de tous les CSE');
 select is((select count(*)::int from platform.platform_admins), 1, 'super-admin : voit la liste des super-admins');
 select tests.logout();
 
@@ -138,10 +138,11 @@ select is(
 select is(tests.writable_tables('anon'), '{}'::text[], 'visiteur non connecté : aucun droit d''écriture');
 select is(tests.writable_tables('authenticated'), '{}'::text[], 'compte connecté : aucune écriture directe (fonctions dédiées en T5)');
 select is(tests.writable_tables('service_role'), '{}'::text[], 'rôle serveur : aucun droit en T2 (ajouté avec le premier script serveur)');
-select is(tests.executable_functions('anon'), '{}'::text[], 'visiteur non connecté : aucune fonction appelable');
+select is(tests.executable_functions('anon'), array['platform.get_org_public'],
+  'visiteur non connecté : seule get_org_public est appelable (T3)');
 select is(tests.executable_functions('authenticated'),
-  array['platform_private.current_org_id', 'platform_private.is_org_admin', 'platform_private.is_platform_admin'],
-  'compte connecté : seules les 3 fonctions d''identité sont appelables');
+  array['platform.get_org_public', 'platform_private.current_org_id', 'platform_private.is_org_admin', 'platform_private.is_platform_admin'],
+  'compte connecté : get_org_public et les 3 fonctions d''identité, et rien d''autre');
 select schema_privs_are('platform_private', 'authenticated', array['USAGE'], 'authenticated : USAGE seul sur platform_private');
 select schema_privs_are('platform_private', 'anon', array[]::text[], 'anon : aucun accès à platform_private');
 
@@ -179,16 +180,21 @@ begin
 end $$;
 grant execute on function tests.write_attempts(text) to authenticated;
 
+-- CSE présents avant les tentatives (le seed local en ajoute : on ne compte pas en dur).
+create table tests.orgs_before as select id from platform.organizations;
+
 select * from tests.write_attempts('a.m1');
 select * from tests.write_attempts('a.admin');
 select * from tests.write_attempts('super');
 
 -- Rien n'a changé.
-select is((select count(*)::int from platform.organizations), 2, 'après les tentatives : toujours 2 CSE');
+select is((select count(*)::int from platform.organizations), (select count(*)::int from tests.orgs_before),
+  'après les tentatives : toujours le même nombre de CSE');
+select is((select count(*)::int from platform.organizations where subdomain = 'pirate'), 0, 'après les tentatives : aucun CSE « pirate »');
 select is((select name from platform.organizations where id = tests.id('a.org')), 'CSE a', 'après les tentatives : CSE A non renommé');
 select is((select settings from platform.organizations where id = tests.id('b.org')), '{"langue": "fr"}'::jsonb, 'après les tentatives : réglages du CSE B inchangés');
-select is((select count(*)::int from platform.entities), 2, 'après les tentatives : entités inchangées');
-select is((select count(*)::int from platform.memberships), 6, 'après les tentatives : membres inchangés');
+select is((select count(*)::int from platform.entities where org_id in (tests.id('a.org'), tests.id('b.org'))), 2, 'après les tentatives : entités inchangées');
+select is((select count(*)::int from platform.memberships where org_id in (tests.id('a.org'), tests.id('b.org'))), 6, 'après les tentatives : membres inchangés');
 select is((select role from platform.memberships where user_id = tests.id('a.m1')), 'member', 'après les tentatives : rôle inchangé');
 select is((select display_name from platform.memberships where user_id = tests.id('a.m2')), 'Membre 2 a', 'après les tentatives : nom d''un autre membre inchangé');
 select is((select count(*)::int from platform.platform_admins), 1, 'après les tentatives : super-admins inchangés');

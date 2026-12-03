@@ -12,9 +12,9 @@ port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
 # HUB : seul le schéma `platform` (puis un schéma par module) est exposé ; `public` ne l'est
-# jamais (rien n'y est créé). Même réglage à reporter à la main sur hub-dev :
+# jamais (rien n'y est créé), ni `graphql_public` (pas de GraphQL, T3). Même réglage à reporter à la main sur hub-dev :
 # docs/supabase-setup.md, « Réglages manuels du tableau de bord ».
-schemas = ["platform", "graphql_public"]
+schemas = ["platform"]
 # Extra schemas to add to the search_path of every request.
 # HUB : `public` retiré, `extensions` conservé.
 extra_search_path = ["extensions"]
@@ -74,8 +74,9 @@ schema_paths = []
 
 [db.seed]
 # If enabled, seeds the database after migrations during a db reset.
-# HUB : pas de seed SQL pour le socle.
-enabled = false
+# HUB : CSE de démonstration demo-a et demo-b, en local et dans la CI uniquement
+# (jamais envoyé sur hub-dev : db:push:dev ne lit que supabase/migrations).
+enabled = true
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
 sql_paths = ["./seed.sql"]

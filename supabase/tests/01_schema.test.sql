@@ -16,8 +16,10 @@ select schema_privs_are('platform', 'authenticated', array['USAGE'],
   'authenticated : accès au schéma platform (USAGE seulement)');
 select schema_privs_are('platform', 'service_role', array['USAGE'],
   'service_role : accès au schéma platform (USAGE seulement)');
-select schema_privs_are('platform', 'anon', array[]::text[],
-  'anon : aucun accès au schéma platform');
+-- T3 : anon reçoit USAGE pour appeler get_org_public ; aucune table ne lui est
+-- ouverte (liste fermée de ses droits : 20_org_public).
+select schema_privs_are('platform', 'anon', array['USAGE'],
+  'anon : accès au schéma platform (USAGE seulement, pour get_org_public)');
 
 -- -----------------------------------------------------------------------------
 -- Schéma `platform_private` : fonctions d'aide RLS, jamais exposé par l'API
