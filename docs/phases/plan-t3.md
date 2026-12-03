@@ -2,14 +2,14 @@
 
 > Réponse à `docs/phases/demande-t3.md`. Plan validé par Lucas le 03/12/2026, avec les décisions ci-dessous.
 
-## Statut : en cours (03/12/2026)
+## Statut : terminé (03/12/2026)
 
 - Migration `20261203000003_org_public.sql` : `platform.get_org_public(p_subdomain)`, `USAGE` sur `platform` pour `anon`.
 - `src/lib/tenant.ts`, `src/lib/tenant-check.ts`, `src/lib/tenant-server.ts`, `src/lib/proxy-pages.ts`, `src/proxy.ts`, client Supabase serveur (`src/lib/supabase/`).
 - Accueil : nom du CSE ; CSE inconnu ou absent : 404 « CSE introuvable » ; base injoignable : 503.
 - `supabase/seed.sql` (local et CI uniquement) : `demo-a` et `demo-b`.
 - `graphql_public` retiré des schémas exposés (`config.toml`, contrôle `check-exposed-schemas`).
-- Tests : 25 unitaires (`node --test`, lancés à chaque build), 162 pgTAP, 8 Playwright.
+- Tests : 25 unitaires (`node --test`, lancés à chaque build), 162 pgTAP, 8 Playwright. CI verte.
 
 ## Fonctionnement
 
@@ -80,10 +80,41 @@ La règle est contrôlée par la CI : le test `20_org_public` vérifie que la li
 - **Vérifié à la main en local** : 503 quand l'API locale est mise en pause (réponse après 3 s), puis 200 dès son retour.
 - **Advisor (splinter) en local**, schémas exposés `platform` : exactement 0028 et 0029 sur `get_org_public`, aucune autre alerte (sécurité ni performance).
 
-## Application sur hub-dev
+## Application sur hub-dev (03/12/2026)
 
-_À compléter à la fin de la tâche._
+- CI verte (lint, types, build avec tests unitaires, pgTAP, Playwright), puis `npm run db:push:dev` :
+  - essai à blanc : `Jamais envoyés : supabase/seed.sql` ; 2 migrations déjà appliquées, 1 à appliquer (`20261203000003_org_public.sql`) ;
+  - migration appliquée.
+- Vérifié en lecture seule : 3 migrations enregistrées ; **0 CSE** sur hub-dev (le seed n'a pas été envoyé) ; dans `platform`, seule `get_org_public` est exécutable par `anon` et `authenticated` (`security definer`, `search_path` vide) ; `anon` a `USAGE` sur `platform`, pas `CREATE`, et aucun droit sur aucune table.
+- Advisors Supabase : **sécurité : 2 alertes, exactement 0028 et 0029 sur `platform.get_org_public`** (exceptions voulues, voir plus haut) ; **performance : aucune alerte**.
+- **Reste à faire par Lucas** (réglage manuel, `docs/supabase-setup.md`) : retirer `graphql_public` des schémas exposés de hub-dev (**Project Settings → Data API → Exposed schemas**), pour ne garder que `platform`.
 
 ## Vérification manuelle
 
-_À compléter à la fin de la tâche._
+### 1. hub-dev : schémas exposés (après le retrait de `graphql_public`)
+
+1. Tableau de bord hub-dev → **Project Settings → Data API** : la liste **Exposed schemas** ne contient que `platform`. **Save**.
+2. Dans le navigateur (remplacer `xxxx` par l'identifiant du projet et `CLE` par la clé `sb_publishable_…`) :
+   - `https://xxxx.supabase.co/rest/v1/rpc/get_org_public?p_subdomain=demo-a&apikey=CLE` → `[]` (aucun CSE sur hub-dev : réponse vide, pas d'erreur) ;
+   - `https://xxxx.supabase.co/rest/v1/organizations?apikey=CLE` → erreur « permission denied for table organizations » (anon ne lit aucune table).
+
+### 2. En local : résolution du CSE (Docker Desktop lancé)
+
+1. `git pull`, puis `npm ci`.
+2. `npm run db:start` : base locale avec les CSE `demo-a` et `demo-b` (le seed est chargé automatiquement). À la fin, la commande affiche l'URL de l'API et la clé « Publishable ».
+3. Créer `.env.local` avec : `SUPABASE_ENV=local`, `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=` (la clé publishable affichée), `ROOT_DOMAIN=localhost:3000`.
+4. `npm run dev`, puis dans le navigateur (outils de développement ouverts, onglet **Réseau**, pour voir le statut) :
+
+| Adresse | Attendu |
+|---|---|
+| `http://demo-a.localhost:3000` | « CSE Démo A », statut 200 |
+| `http://demo-b.localhost:3000` | « CSE Démo B » |
+| `http://localhost:3000/?cse=demo-b` | « CSE Démo B » (choix par paramètre, en local seulement) |
+| puis `http://localhost:3000` | toujours « CSE Démo B » (le choix est gardé dans un cookie) |
+| `http://localhost:3000/?cse=` | « CSE introuvable », statut 404 (choix oublié) |
+| `http://inconnu.localhost:3000` | « CSE introuvable », statut **404**, aucun nom de CSE |
+| `http://localhost:3000` (après la ligne précédente) | même page « CSE introuvable », 404 |
+| `http://localhost:3000/robots.txt` | servi (200), même sans CSE |
+
+5. Base indisponible : dans un terminal, `docker pause supabase_rest_hub`, puis ouvrir un CSE pas encore visité, par exemple `http://autre-cse.localhost:3000` → « Service momentanément indisponible », statut **503** (après environ 3 s). Puis `docker unpause supabase_rest_hub` : la page redevient « CSE introuvable » (404).
+6. Arrêt : `npm run db:stop`.
