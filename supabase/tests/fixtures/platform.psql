@@ -1,0 +1,151 @@
+-- =============================================================================
+-- Jeu d'essai et outils des tests (adaptés de supabase/tests/fixtures/world.psql de Kollex)
+-- Inclus par les tests avec : \ir fixtures/platform.psql  (dans leur transaction).
+--
+-- Jeu d'essai : 2 CSE (a, b) ; dans chacun 1 entité, 2 membres (m1, m2) et
+-- 1 admin ; 1 super-admin (sans CSE) ; 1 compte sans CSE (nobody).
+-- Identifiants : tests.id('a.m1'), tests.id('b.org'), tests.id('super')…
+-- =============================================================================
+
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create table tests.ids (key text primary key, id uuid not null default gen_random_uuid());
+grant select on tests.ids to anon, authenticated;
+
+create function tests.id(p_key text) returns uuid
+language plpgsql stable as $$
+declare v uuid;
+begin
+  select id into v from tests.ids where key = p_key;
+  if v is null then raise exception 'tests.id : clé inconnue %', p_key; end if;
+  return v;
+end $$;
+
+create function tests.new_id(p_key text) returns uuid
+language sql as $$ insert into tests.ids (key) values (p_key) returning id $$;
+
+-- Se connecter en tant que… (les règles RLS s'appliquent comme pour un vrai compte).
+create function tests.login_as(p_key text) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', tests.id(p_key), 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+end $$;
+
+create function tests.login_anon() returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '{"role": "anon"}', true);
+  execute 'set local role anon';
+end $$;
+
+create function tests.logout() returns void
+language plpgsql as $$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+-- Tables du schéma platform rattachées à un CSE, avec la colonne qui le désigne :
+-- org_id, ou id pour organizations.
+create function tests.org_tables()
+returns table (oid oid, relname text, org_col text)
+language sql stable as $$
+  select c.oid, c.relname::text, a.attname::text
+    from pg_class c
+    join pg_namespace ns on ns.oid = c.relnamespace
+    join pg_attribute a on a.attrelid = c.oid and not a.attisdropped
+                       and (a.attname = 'org_id' or (c.relname = 'organizations' and a.attname = 'id'))
+   where ns.nspname = 'platform' and c.relkind in ('r', 'p', 'v')
+   order by c.relname
+$$;
+
+-- Tables où l'utilisateur courant voit des lignes du CSE donné.
+-- Une table illisible (aucun droit, même sur une colonne) compte comme « rien vu ».
+create function tests.tables_with_rows_of(p_org uuid) returns text[]
+language plpgsql as $$
+declare r record; n bigint; res text[] := '{}';
+begin
+  for r in select * from tests.org_tables() loop
+    if has_column_privilege(r.oid, r.org_col, 'SELECT') then
+      execute format('select count(*) from platform.%I where %I = $1', r.relname, r.org_col) into n using p_org;
+      if n > 0 then res := res || r.relname; end if;
+    end if;
+  end loop;
+  return res;
+end $$;
+
+-- Tables qui n'ont AUCUNE ligne pour ce CSE (contrôle du jeu d'essai, en postgres).
+create function tests.tables_without_rows_of(p_org uuid) returns text[]
+language plpgsql as $$
+declare r record; n bigint; res text[] := '{}';
+begin
+  for r in select * from tests.org_tables() loop
+    execute format('select count(*) from platform.%I where %I = $1', r.relname, r.org_col) into n using p_org;
+    if n = 0 then res := res || r.relname; end if;
+  end loop;
+  return res;
+end $$;
+
+-- Tables des schémas platform et platform_private où un rôle a un droit d'écriture
+-- (au niveau de la table ou d'une colonne).
+create function tests.writable_tables(p_role text) returns text[]
+language sql stable as $$
+  select coalesce(array_agg(ns.nspname || '.' || c.relname order by ns.nspname, c.relname), '{}')
+    from pg_class c join pg_namespace ns on ns.oid = c.relnamespace
+   where ns.nspname in ('platform', 'platform_private') and c.relkind in ('r', 'p', 'v')
+     and (has_table_privilege(p_role, c.oid, 'INSERT')
+          or has_table_privilege(p_role, c.oid, 'DELETE')
+          or has_any_column_privilege(p_role, c.oid, 'UPDATE')
+          or has_any_column_privilege(p_role, c.oid, 'INSERT'))
+$$;
+
+-- Fonctions des schémas platform et platform_private qu'un rôle peut exécuter.
+create function tests.executable_functions(p_role text) returns text[]
+language sql stable as $$
+  select coalesce(array_agg(n.nspname || '.' || p.proname order by n.nspname, p.proname), '{}')
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('platform', 'platform_private')
+     and has_function_privilege(p_role, p.oid, 'EXECUTE')
+$$;
+
+grant execute on all functions in schema tests to anon, authenticated;
+
+-- -----------------------------------------------------------------------------
+-- Jeu d'essai
+-- -----------------------------------------------------------------------------
+create function tests.make_org(p text) returns void
+language plpgsql as $$
+declare
+  o   uuid := tests.new_id(p || '.org');
+  ent uuid := tests.new_id(p || '.entity');
+  m1  uuid := tests.new_id(p || '.m1');
+  m2  uuid := tests.new_id(p || '.m2');
+  adm uuid := tests.new_id(p || '.admin');
+begin
+  insert into auth.users (id, email) values
+    (m1, 'm1@' || p || '.test'), (m2, 'm2@' || p || '.test'), (adm, 'admin@' || p || '.test');
+  insert into platform.organizations (id, name, subdomain, email_domains, settings, branding)
+    values (o, 'CSE ' || p, 'cse-' || p, array[p || '.test'], '{"langue": "fr"}', '{"couleur": "#000000"}');
+  insert into platform.entities (id, org_id, name) values (ent, o, 'Agence ' || p);
+  insert into platform.memberships (user_id, org_id, role, entity_id, display_name, last_seen_at) values
+    (m1,  o, 'member', ent,  'Membre 1 ' || p, now()),
+    (m2,  o, 'member', null, 'Membre 2 ' || p, now()),
+    (adm, o, 'admin',  null, 'Admin ' || p,    now());
+end $$;
+
+create function tests.make_world() returns void
+language plpgsql as $$
+declare
+  v_super  uuid := tests.new_id('super');
+  v_nobody uuid := tests.new_id('nobody');
+begin
+  insert into auth.users (id, email) values (v_super, 'super@test.local'), (v_nobody, 'nobody@test.local');
+  insert into platform.platform_admins (user_id) values (v_super);
+  perform tests.make_org('a');
+  perform tests.make_org('b');
+end $$;
+
+select tests.make_world();

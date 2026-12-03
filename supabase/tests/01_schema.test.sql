@@ -3,13 +3,14 @@
 -- Tout se passe dans une transaction annulée à la fin : la base reste propre.
 -- =============================================================================
 begin;
-select plan(19);
+select plan(23);
 
 -- -----------------------------------------------------------------------------
 -- Schéma `platform`
 -- -----------------------------------------------------------------------------
 select has_schema('platform', 'le schéma platform existe');
-select tables_are('platform', array[]::name[], 'platform : aucune table pour l''instant (T1)');
+select tables_are('platform', array['organizations', 'entities', 'memberships', 'platform_admins']::name[],
+  'platform : les tables du socle (T2), et aucune autre');
 
 select schema_privs_are('platform', 'authenticated', array['USAGE'],
   'authenticated : accès au schéma platform (USAGE seulement)');
@@ -17,6 +18,20 @@ select schema_privs_are('platform', 'service_role', array['USAGE'],
   'service_role : accès au schéma platform (USAGE seulement)');
 select schema_privs_are('platform', 'anon', array[]::text[],
   'anon : aucun accès au schéma platform');
+
+-- -----------------------------------------------------------------------------
+-- Schéma `platform_private` : fonctions d'aide RLS, jamais exposé par l'API
+-- (que platform_private ne figure pas dans les schémas exposés de config.toml est
+-- vérifié à chaque lint par scripts/check-exposed-schemas.mjs : SQL ne lit pas ce fichier).
+-- -----------------------------------------------------------------------------
+select has_schema('platform_private', 'le schéma platform_private existe');
+select tables_are('platform_private', array[]::name[], 'platform_private : aucune table');
+select functions_are('platform_private', array['current_org_id', 'is_org_admin', 'is_platform_admin']::name[],
+  'platform_private : les 3 fonctions d''identité, et aucune autre');
+
+-- pg_graphql reste désactivé : sinon toute table lisible par authenticated serait
+-- décrite dans le schéma GraphQL (advisor 0027), et le HUB n'utilise pas GraphQL.
+select hasnt_extension('pg_graphql', 'l''extension pg_graphql n''est pas installée');
 
 -- -----------------------------------------------------------------------------
 -- Schéma `public` : vide, et fermé aux rôles de l'API
