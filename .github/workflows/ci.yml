@@ -1,0 +1,106 @@
+# Intégration continue : à chaque envoi sur main et à chaque pull request (reprise de Kollex).
+# Trois tâches en parallèle :
+#   1. verifications : ESLint, types TypeScript, build complet
+#      (dont le contrôle « aucune clé secrète côté navigateur ») ;
+#   2. base : tests pgTAP (schémas, droits, plus tard RLS et cloisonnement) sur une base
+#      Supabase locale jetable, dans Docker ;
+#   3. navigateur : tests Playwright de bout en bout sur la même base locale jetable.
+# Aucune tâche ne touche hub-dev ni la prod : les clés utilisées sont celles, publiques et
+# connues, de la base locale de la CLI Supabase. Aucun secret GitHub n'est nécessaire.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  # Services Supabase inutiles aux tests (gain de temps au démarrage).
+  SUPABASE_EXCLUDE: studio,edge-runtime,logflare,vector,imgproxy,supavisor,postgres-meta
+
+jobs:
+  verifications:
+    name: Lint, types, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Valeurs factices : le build n'appelle pas la base.
+      SUPABASE_ENV: local
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      ROOT_DOMAIN: localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Types TypeScript
+        run: npx next typegen && npx tsc --noEmit
+      - name: Build (build, contrôle des clés)
+        run: npm run build
+
+  base:
+    name: Tests de la base (pgTAP, RLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Base Supabase locale (migrations)
+        run: npx supabase start -x "$SUPABASE_EXCLUDE"
+      - name: Tests pgTAP
+        run: npx supabase test db
+      - name: Arrêt de la base
+        if: always()
+        run: npx supabase stop --no-backup
+
+  navigateur:
+    name: Tests navigateur (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Navigateur Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Base Supabase locale (migrations)
+        run: npx supabase start -x "$SUPABASE_EXCLUDE"
+      - name: Fichier .env.local (base locale uniquement)
+        run: |
+          eval "$(npx supabase status -o env)"
+          {
+            echo "SUPABASE_ENV=local"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            echo "ROOT_DOMAIN=localhost:3000"
+          } > .env.local
+      - name: Tests de bout en bout
+        run: npm run test:e2e
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Arrêt de la base
+        if: always()
+        run: npx supabase stop --no-backup
