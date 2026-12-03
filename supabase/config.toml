@@ -171,7 +171,8 @@ site_url = "http://localhost:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["http://localhost:3000/**", "http://*.localhost:3000/**"]
+# HUB : la connexion vit sur le sous-domaine du CSE (T4) ; 3100 = serveur des tests Playwright.
+additional_redirect_urls = ["http://*.localhost:3000/**", "http://*.localhost:3100/**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -184,7 +185,8 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project. Existing users can still sign in.
-enable_signup = true
+# HUB : pas d'inscription publique ; les comptes sont créés par la plateforme (T4).
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -207,7 +209,8 @@ password_requirements = ""
 
 [auth.rate_limit]
 # Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-email_sent = 2
+# HUB : relevé en local seulement, pour les tests de connexion (hub-dev : docs/supabase-setup.md).
+email_sent = 100
 # Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
 sms_sent = 30
 # Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -246,7 +249,8 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# HUB : lien et code valables 15 minutes (T4).
+otp_expiry = 900
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -257,6 +261,11 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# HUB : modèle du lien magique (T4). Copie exacte à reporter sur hub-dev : docs/supabase-setup.md.
+[auth.email.template.magic_link]
+subject = "Votre lien de connexion"
+content_path = "./supabase/templates/connexion.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

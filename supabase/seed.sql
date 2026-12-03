@@ -10,3 +10,45 @@
 insert into platform.organizations (name, subdomain, email_domains, branding) values
   ('CSE Démo A', 'demo-a', array['demo-a.test'], '{"couleur": "#2563eb"}'),
   ('CSE Démo B', 'demo-b', array['demo-b.test'], '{"couleur": "#16a34a"}');
+
+-- -----------------------------------------------------------------------------
+-- Comptes de démonstration (T4) : 1 membre et 1 admin par CSE, et 1 compte sans CSE ;
+-- e-mail confirmé.
+-- Connexion par lien magique ou code, reçus dans Mailpit (http://127.0.0.1:54324).
+-- Les jetons vides ('' et non null) sont attendus par le serveur d'auth.
+-- -----------------------------------------------------------------------------
+with comptes (email, cse, role, display_name) as (
+  values
+    ('membre@demo-a.test', 'demo-a', 'member', 'Membre Démo A'),
+    ('admin@demo-a.test',  'demo-a', 'admin',  'Admin Démo A'),
+    ('membre@demo-b.test', 'demo-b', 'member', 'Membre Démo B'),
+    ('admin@demo-b.test',  'demo-b', 'admin',  'Admin Démo B'),
+    -- Compte sans CSE (aucune adhésion) : cas « compte sans CSE ».
+    ('sans-cse@hub.test',  null,     null,     null)
+),
+users as (
+  insert into auth.users (
+    instance_id, id, aud, role, email, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change,
+    email_change_token_current, phone_change, phone_change_token, reauthentication_token
+  )
+  select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+         c.email, now(), '{"provider": "email", "providers": ["email"]}', '{}', now(), now(),
+         '', '', '', '', '', '', '', ''
+    from comptes c
+  returning id, email
+),
+identities as (
+  insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  select u.id::text, u.id,
+         jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true, 'phone_verified', false),
+         'email', now(), now(), now()
+    from users u
+  returning user_id
+)
+insert into platform.memberships (user_id, org_id, role, display_name)
+select u.id, o.id, c.role, c.display_name
+  from users u
+  join comptes c on c.email = u.email
+  join platform.organizations o on o.subdomain = c.cse;

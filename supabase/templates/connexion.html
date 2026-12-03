@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fr">
+  <body style="margin:0;padding:24px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#0a0a0a;background:#ffffff">
+    <p style="margin:0 0 16px">Bonjour,</p>
+    <p style="margin:0 0 16px">Pour vous connecter, ouvrez le lien ci-dessous puis cliquez sur « Me connecter » :</p>
+    <p style="margin:0 0 24px"><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0a0a0a;color:#ffffff;text-decoration:none;font-weight:600">Ouvrir la page de connexion</a></p>
+    <p style="margin:0 0 8px">Vous pouvez aussi saisir ce code sur la page de connexion :</p>
+    <p style="margin:0 0 24px;font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+    <p style="margin:0;color:#737373;font-size:14px">Ce lien et ce code sont valables 15 minutes et ne servent qu'une fois. Si vous n'avez rien demandé, ignorez cet e-mail.</p>
+  </body>
+</html>
