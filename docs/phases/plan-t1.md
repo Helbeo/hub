@@ -46,7 +46,15 @@ Aucune table en T1 : aucune divergence avec `organizations` et `profiles` de Kol
 - Playwright `tests/e2e/01-accueil.spec.ts` (2) : page d'accueil « HUB — socle » avec CSP et `X-Robots-Tag`, manifeste PWA servi.
 - Build : contrôle « aucune clé secrète côté navigateur ».
 
+## Application sur hub-dev (03/12/2026)
+
+- Cible identifiée avant l'envoi : base vide (aucune table dans `public`, pas de schéma `platform`), donc pas kollek-dev ; garde-fou `assert-dev-target` passé.
+- `npm run db:push:dev` : migration `20261203000001_platform_schema` appliquée (essai à blanc d'abord). Dans l'environnement de Claude, Node passe par le proxy avec `NODE_USE_ENV_PROXY=1` (le proxy ajoute le jeton).
+- Vérifié en lecture seule sur hub-dev : `platform` existe ; USAGE sur `platform` pour authenticated et service_role, pas pour anon ; aucun accès à `public` pour anon, authenticated et PUBLIC ; `public` vide.
+- Advisors Supabase (sécurité et performance) : **aucune alerte**.
+- **Résidu connu** : les droits par défaut de `supabase_admin` dans `public` (créés par Supabase) donnent encore les droits à anon et authenticated sur les objets que `supabase_admin` y créerait. `postgres` ne peut pas les retirer (il n'est pas membre de `supabase_admin`). C'est sans effet : ces rôles n'ont plus l'accès au schéma `public` lui-même, et rien n'y est créé. Kollex a le même résidu. Le schéma `platform` n'a aucun droit par défaut de `supabase_admin`.
+
 ## Points notés pour la suite
 
-- Avant de brancher hub-dev : faire le réglage manuel « Exposed schemas » (voir `docs/supabase-setup.md`).
+- Réglage manuel « Exposed schemas » sur hub-dev, à faire par Lucas (voir `docs/supabase-setup.md`).
 - Icônes PNG du manifeste PWA à ajouter avec la direction artistique.
