@@ -1,0 +1,23 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { normalizeTokenHash } from "@/lib/auth-rules";
+import { terminerConnexion } from "@/lib/connexion";
+import { createClient } from "@/lib/supabase/server";
+import { getTenantSubdomain } from "@/lib/tenant-server";
+
+/**
+ * Clic sur « Me connecter » (POST) : c'est seulement ici que le lien est consommé.
+ * Ouvrir le lien (GET, filtres anti-phishing compris) ne fait qu'afficher le bouton.
+ */
+export async function confirmerConnexion(formData: FormData) {
+  const tokenHash = normalizeTokenHash(formData.get("token_hash"));
+  if (!tokenHash) redirect("/auth/confirmer?erreur=lien");
+  const subdomain = await getTenantSubdomain();
+  if (!subdomain) redirect("/");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
+  if (error || !data.user) redirect("/auth/confirmer?erreur=lien");
+  await terminerConnexion(supabase, data.user.id, subdomain);
+}

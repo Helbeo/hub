@@ -4,7 +4,8 @@
 #      (dont le contrôle « aucune clé secrète côté navigateur ») ;
 #   2. base : tests pgTAP (schémas, droits, plus tard RLS et cloisonnement) sur une base
 #      Supabase locale jetable, dans Docker ;
-#   3. navigateur : tests Playwright de bout en bout sur la même base locale jetable.
+#   3. navigateur : tests Playwright de bout en bout sur la même base locale jetable
+#      (e-mails de connexion lus dans Mailpit) ; captures des écrans clés en artefact.
 # Aucune tâche ne touche hub-dev ni la prod : les clés utilisées sont celles, publiques et
 # connues, de la base locale de la CLI Supabase. Aucun secret GitHub n'est nécessaire.
 name: CI
@@ -101,6 +102,16 @@ jobs:
         run: npm run test:e2e
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+      # Captures des écrans clés (connexion, /auth/confirmer, accueil connecté, autre CSE),
+      # publiées même quand les tests passent : onglet « Summary » du run, section « Artifacts ».
+      - name: Captures d'écran (artefact)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: captures-ecrans
+          path: playwright-captures/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Arrêt de la base
         if: always()
         run: npx supabase stop --no-backup

@@ -1,0 +1,76 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { EcranCse, Message, classeBouton, classeBoutonSecondaire, classeChamp } from "@/components/ecran-cse";
+import { CompteAutreCse } from "@/components/compte-autre-cse";
+import { LOGIN_EMAIL_COOKIE, normalizeEmail } from "@/lib/auth-rules";
+import { getSession } from "@/lib/session";
+import { changerAdresse, demanderConnexion, validerCode } from "./actions";
+
+export const metadata: Metadata = { title: "Connexion" };
+
+const ERREURS: Record<string, string> = {
+  email: "Adresse e-mail invalide.",
+  code: "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu.",
+  expire: "La demande a expiré. Saisissez à nouveau votre adresse.",
+  "sans-cse": "Connexion impossible avec ce compte. Contactez votre CSE.",
+};
+
+// Page de connexion unique de la plateforme, sur le sous-domaine du CSE (T4).
+async function Connexion({ searchParams }: PageProps<"/connexion">) {
+  const session = await getSession();
+  if (!session) notFound();
+  if (session.kind === "ok") redirect("/");
+
+  const p = await searchParams;
+  const erreur = typeof p.erreur === "string" ? ERREURS[p.erreur] : undefined;
+  const email = normalizeEmail((await cookies()).get(LOGIN_EMAIL_COOKIE)?.value);
+  const etapeCode = p.etape === "code" && email !== null;
+
+  return (
+    <EcranCse nom={session.tenant.name} branding={session.tenant.branding}>
+      {session.kind === "wrong-org" ? (
+        <CompteAutreCse myOrg={session.myOrg} />
+      ) : (
+        <section className="flex flex-col gap-4">
+          <h1 className="text-2xl font-bold tracking-tight">Connexion</h1>
+          {erreur ? <Message type="erreur">{erreur}</Message> : null}
+
+          {etapeCode ? (
+            <>
+              <Message>
+                Si un compte existe pour cette adresse, un e-mail vient d&apos;être envoyé. Ouvrez le lien qu&apos;il
+                contient, ou saisissez le code à 6 chiffres ci-dessous.
+              </Message>
+              <form action={validerCode} className="flex flex-col gap-2.5">
+                <label htmlFor="code" className="text-sm font-medium">Code reçu par e-mail</label>
+                <input id="code" name="code" className={`${classeChamp} text-center text-xl tracking-[0.4em]`}
+                  inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required autoFocus />
+                <button type="submit" className={classeBouton}>Me connecter</button>
+              </form>
+              <form action={changerAdresse}>
+                <button type="submit" className={classeBoutonSecondaire}>Utiliser une autre adresse</button>
+              </form>
+            </>
+          ) : (
+            <form action={demanderConnexion} className="flex flex-col gap-2.5">
+              <label htmlFor="email" className="text-sm font-medium">Adresse e-mail</label>
+              <input id="email" name="email" type="email" autoComplete="email" required className={classeChamp}
+                placeholder="prenom.nom@entreprise.fr" />
+              <button type="submit" className={classeBouton}>Recevoir un lien de connexion</button>
+            </form>
+          )}
+        </section>
+      )}
+    </EcranCse>
+  );
+}
+
+export default function Page(props: PageProps<"/connexion">) {
+  return (
+    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+      <Connexion {...props} />
+    </Suspense>
+  );
+}
