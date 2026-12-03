@@ -28,4 +28,6 @@ Exceptions assumées à la règle « tout par migration » : ces réglages ne so
 | Schémas exposés par l'API | **Project Settings → Data API → Exposed schemas** (ou **Integrations → Data API → Settings**) | `platform`, `graphql_public` uniquement : **retirer `public`** | `[api] schemas` | T1 (03/12/2026) |
 | Chemin de recherche supplémentaire | même page, **Extra search path** | `extensions` uniquement : **retirer `public`** | `[api] extra_search_path` | T1 (03/12/2026) |
 
+Ne jamais exposer `platform_private` (fonctions d'aide RLS) ni `public` ; ne pas activer l'extension `pg_graphql` (**Database → Extensions**) : le HUB n'utilise pas GraphQL.
+
 Après chaque modification : **Save**, puis vérifier que l'appel à une table de `public` est refusé (l'API répond « Invalid schema: public »).

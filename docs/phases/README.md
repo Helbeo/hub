@@ -10,3 +10,4 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | Tâche | Sujet | Demande | Plan |
 | --- | --- | --- | --- |
 | T1 | Scaffold : projet vide aux standards de Kollex, schéma `platform`, CI | [demande](demande-t1.md) | [plan](plan-t1.md) |
+| T2 | Organisations, membres, isolation entre CSE | [demande](demande-t2.md) | [plan](plan-t2.md) |

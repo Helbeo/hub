@@ -25,10 +25,12 @@ Tests : pgTAP (`supabase test db`) pour RLS/isolation, Playwright pour l'e2e.
 - Login et callback centralisés dans la plateforme ; cookies de session sur le domaine racine. Aucun module n'a sa propre page de connexion.
 - Socle `platform` : organizations (subdomain, email_domains, settings, branding), memberships (user_id, org_id, role), org_modules (modules activés + rôles par module), invitations, platform_admins, notifications, badges, audit_log.
 - V1 : un compte = un CSE (unique sur `memberships.user_id`).
-- `current_org_id()` et `is_org_admin()` lisent `platform.memberships`. Pas de hook de claims JWT en v1.
+- `platform_private.current_org_id()` et `platform_private.is_org_admin()` lisent `platform.memberships`. Pas de hook de claims JWT en v1.
 - Isolation : `org_id` sur toute table métier, RLS en double verrou (GRANT + politiques), FK composites `(id, org_id)`, écritures uniquement via fonctions `security definer` (avec `set search_path = ''`).
 - Storage : bucket public pour assets communs, buckets privés avec politiques par `org_id`.
 - Tâches pg_cron préfixées par module (`pronos_*`, `kollek_*`).
+- Fonctions : aide RLS (`current_org_id()`, `is_org_admin()`, `is_platform_admin()`…) → schéma `platform_private`, jamais exposé par l'API (`scripts/check-exposed-schemas.mjs`), USAGE + EXECUTE pour `authenticated` sur ces seules fonctions. Fonctions appelées par l'app (RPC, ex. `join_org`) → schéma `platform` : l'alerte advisor « security definer function executable » y est une exception voulue, documentée dans le plan de la tâche.
+- Extension `pg_graphql` désactivée (le HUB n'utilise pas GraphQL ; sinon l'advisor signale chaque table lisible).
 
 ## Façon de travailler
 - Tâches de 1 à 2 h, autonomes et testables. Même organisation que Kollex : `docs/phases/demande-*.md` et `plan-*.md`.
