@@ -2,10 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { io } from "next/cache";
 import { getSupabaseEnv } from "./env";
+import { sessionCookieOptions } from "./cookies";
 
 /**
- * Client Supabase pour les Server Components, Server Actions et Route Handlers
- * (repris de Kollex). Schéma par défaut : `platform` (rien dans `public`).
+ * Client Supabase de session pour les Server Components, Server Actions et Route
+ * Handlers (repris de Kollex). Schéma par défaut : `platform` (rien dans `public`).
  * Les données dépendent toujours de la requête (cookies) : rien n'est préparé au
  * moment de la construction du site.
  */
@@ -18,6 +19,7 @@ export async function createClient() {
 
   return createServerClient(url, publishableKey, {
     db: { schema: "platform" },
+    cookieOptions: sessionCookieOptions(),
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -27,7 +29,7 @@ export async function createClient() {
           cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {
           // Appelé depuis un Server Component : l'écriture des cookies est impossible ici.
-          // Sans conséquence : le rafraîchissement de session viendra dans le proxy (T4).
+          // Sans conséquence : le proxy rafraîchit la session à chaque requête.
         }
       },
     },

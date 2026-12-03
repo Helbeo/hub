@@ -46,7 +46,8 @@ export function isDevEnvironment(env: AppEnv): boolean {
   return (env.supabaseEnv === "dev" || env.supabaseEnv === "local") && env.vercelEnv !== "production";
 }
 
-function normalizeCse(value: string | null | undefined): string | null {
+/** Sous-domaine de CSE au bon format (minuscules, non réservé), ou null. */
+export function normalizeCse(value: string | null | undefined): string | null {
   const v = (value ?? "").trim().toLowerCase();
   return SUBDOMAIN_RE.test(v) && !RESERVED.has(v) ? v : null;
 }

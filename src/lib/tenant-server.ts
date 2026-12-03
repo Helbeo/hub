@@ -20,3 +20,15 @@ export const getTenantOrg = cache(async (subdomain: string): Promise<PublicOrg |
   if (error) throw new Error(error.message);
   return (data as PublicOrg[] | null)?.[0] ?? null;
 });
+
+/**
+ * Origine de la requête (http(s)://hôte[:port]), pour l'adresse de retour du lien de
+ * connexion (repris de Kollex). Supabase refuse toute adresse hors de sa liste autorisée.
+ */
+export async function getRequestOrigin(): Promise<string> {
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000").split(",")[0].trim();
+  const local = host === "localhost" || host.startsWith("localhost:") || /\.localhost(:\d+)?$/.test(host);
+  const proto = (h.get("x-forwarded-proto") ?? (local ? "http" : "https")).split(",")[0].trim();
+  return `${proto === "http" ? "http" : "https"}://${host}`;
+}
