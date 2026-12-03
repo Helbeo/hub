@@ -31,3 +31,40 @@ Exceptions assumées à la règle « tout par migration » : ces réglages ne so
 Ne jamais exposer `platform_private` (fonctions d'aide RLS), `public` ni `graphql_public` ; ne pas activer l'extension `pg_graphql` (**Database → Extensions**) : le HUB n'utilise pas GraphQL.
 
 Après chaque modification : **Save**, puis vérifier que l'appel à une table de `public` est refusé (l'API répond « Invalid schema: public »), de même pour `graphql_public`.
+
+## Auth de hub-dev (T4, réglages manuels)
+
+À faire à la main dans le tableau de bord de hub-dev (ces réglages ne passent pas par une migration). En local et dans la CI, ils sont dans `supabase/config.toml` (section `[auth]`) et `supabase/templates/connexion.html`.
+
+| # | Où | Réglage | Valeur |
+|---|---|---|---|
+| 1 | **Authentication → URL Configuration** | **Site URL** | `http://localhost:3000` (provisoire : le domaine définitif et le déploiement viendront en T6) |
+| 2 | même page, **Redirect URLs** → **Add URL** | adresses de retour autorisées | `http://*.localhost:3000/**` (une seule ligne ; supprimer toute autre ligne) |
+| 3 | **Authentication → Sign In / Providers** (section *User Signups*) | **Allow new users to sign up** | **désactivé** |
+| 4 | même page, fournisseur **Email** | **Enable Email provider** | activé |
+| 5 | même page, fournisseur **Email** | **Email OTP Expiration** | `900` secondes (15 minutes) |
+| 6 | même page, fournisseur **Email** | **Email OTP Length** | `6` |
+| 7 | **Authentication → Emails → Templates → Magic Link** | **Subject** | `Votre lien de connexion` |
+| 8 | même page | **Body** (onglet *Source*) | copie exacte du modèle ci-dessous, puis **Save** |
+
+Ne rien changer d'autre : pas de fournisseur supplémentaire, pas de connexion anonyme. Le service d'envoi intégré de Supabase reste utilisé (limité à quelques e-mails par heure, et uniquement vers les adresses des membres de l'équipe du projet) : le choix d'un service SMTP est une décision ouverte.
+
+Le modèle est le même que `supabase/templates/connexion.html` (vérifié par `tests/unit/auth-rules.test.ts`). Le lien commence par `{{ .RedirectTo }}` : l'adresse de la page `/auth/confirmer` du CSE où la connexion a été demandée, qui ne contient jamais de paramètre.
+
+Modèle **Magic Link** (Body) :
+
+```html
+<!doctype html>
+<html lang="fr">
+  <body style="margin:0;padding:24px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#0a0a0a;background:#ffffff">
+    <p style="margin:0 0 16px">Bonjour,</p>
+    <p style="margin:0 0 16px">Pour vous connecter, ouvrez le lien ci-dessous puis cliquez sur « Me connecter » :</p>
+    <p style="margin:0 0 24px"><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0a0a0a;color:#ffffff;text-decoration:none;font-weight:600">Ouvrir la page de connexion</a></p>
+    <p style="margin:0 0 8px">Vous pouvez aussi saisir ce code sur la page de connexion :</p>
+    <p style="margin:0 0 24px;font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+    <p style="margin:0;color:#737373;font-size:14px">Ce lien et ce code sont valables 15 minutes et ne servent qu'une fois. Si vous n'avez rien demandé, ignorez cet e-mail.</p>
+  </body>
+</html>
+```
+
+Vérification après **Save** : *Authentication → Emails → Templates → Magic Link → Preview* affiche « Ouvrir la page de connexion » et un code à 6 chiffres.

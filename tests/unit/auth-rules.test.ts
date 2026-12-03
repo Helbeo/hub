@@ -37,6 +37,8 @@ test("modèle d'e-mail : lien « {{ .RedirectTo }}?token_hash={{ .TokenHash }}&t
   assert.match(toml, /\[auth\.email\.template\.magic_link\][^[]*content_path = "\.\/supabase\/templates\/connexion\.html"/);
   assert.match(toml, /^otp_expiry = 900$/m);
   assert.match(toml, /^enable_signup = false$/m);
+  // Copie exacte à reporter sur hub-dev (docs/supabase-setup.md).
+  assert.ok(readFileSync("docs/supabase-setup.md", "utf8").includes("```html\n" + html.trimEnd() + "\n```"), "modèle de supabase-setup.md identique");
 });
 
 test("l'e-mail n'est envoyé que par sendLoginEmail, avec emailRedirectTo() et shouldCreateUser: false", () => {

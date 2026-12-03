@@ -3,13 +3,13 @@
 Plateforme multi-applications pour CSE (nom de code). Projet de Lucas et Antoine.
 Règles du projet : [`CLAUDE.md`](CLAUDE.md). Historique des tâches : [`docs/phases/`](docs/phases/README.md).
 
-## État actuel (T3 — résolution du CSE)
+## État actuel (T4 — connexion)
 
 - Next.js 16, React 19, Tailwind 4, shadcn/base-ui, motion.
-- Chaque CSE est servi sur `<cse>.<ROOT_DOMAIN>` (en local : `demo-a.localhost:3000`) ; en dev, aussi par `?cse=demo-a`. Le proxy (`src/proxy.ts`) résout le CSE et vérifie qu'il existe : sinon 404 « CSE introuvable » (domaine racine compris), et 503 si la base ne répond pas.
+- Chaque CSE est servi sur `<cse>.<ROOT_DOMAIN>` (en local : `demo-a.localhost:3000`) ; en dev, aussi par `?cse=demo-a`. Le proxy (`src/proxy.ts`) résout le CSE et vérifie qu'il existe : sinon 404 « CSE introuvable » (domaine racine compris), et 503 si la base ne répond pas. Il rafraîchit ensuite la session.
+- Connexion sur `<cse>.<domaine>/connexion` : e-mail, puis lien (`/auth/confirmer`, bouton « Me connecter ») ou code à 6 chiffres. Cookie de session limité au sous-domaine. Comptes existants uniquement (pas d'inscription).
 - Supabase : schéma `platform` (CSE, entités, membres, super-admins, RLS et isolation entre CSE ; `get_org_public` lisible avant connexion) ; `platform_private` (fonctions d'aide RLS, non exposé) ; `public` vide et fermé à l'API.
-- Base locale et CI : CSE de démonstration `demo-a` et `demo-b` (`supabase/seed.sql`, jamais envoyé sur hub-dev).
-- Pas encore de connexion (T4).
+- Base locale et CI : CSE `demo-a` et `demo-b`, avec `membre@demo-x.test` et `admin@demo-x.test`, et `sans-cse@hub.test` (`supabase/seed.sql`, jamais envoyé sur hub-dev). E-mails lisibles dans Mailpit : http://127.0.0.1:54324.
 
 ## Commandes
 
@@ -28,4 +28,4 @@ Configuration : copier `.env.example` en `.env.local` ; voir [`docs/supabase-set
 
 ## Intégration continue
 
-À chaque envoi sur `main` : lint, types, tests unitaires, build, tests pgTAP et Playwright sur une base Supabase locale jetable (`.github/workflows/ci.yml`). Aucun test ne vise hub-dev ni la prod.
+À chaque envoi sur `main` : lint, types, tests unitaires, build, tests pgTAP et Playwright sur une base Supabase locale jetable (`.github/workflows/ci.yml`). Aucun test ne vise hub-dev ni la prod. Captures des écrans clés : artefact `captures-ecrans` de chaque exécution (GitHub → Actions → exécution → *Artifacts*).

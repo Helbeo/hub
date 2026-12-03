@@ -12,3 +12,4 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | T1 | Scaffold : projet vide aux standards de Kollex, schéma `platform`, CI | [demande](demande-t1.md) | [plan](plan-t1.md) |
 | T2 | Organisations, membres, isolation entre CSE | [demande](demande-t2.md) | [plan](plan-t2.md) |
 | T3 | Résolution du CSE : sous-domaine, `?cse=` en dev, 404 « CSE introuvable » | [demande](demande-t3.md) | [plan](plan-t3.md) |
+| T4 | Connexion par lien magique et code, sur le sous-domaine du CSE | [demande](demande-t4.md) | [plan](plan-t4.md) |
