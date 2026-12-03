@@ -14,9 +14,10 @@
 // (jeton personnel Supabase ; lu dans .env.local s'il y est).
 // Dans un environnement où un proxy authentifie déjà les appels à api.supabase.com
 // (environnement de travail de Claude), SUPABASE_API_VIA_PROXY=1 remplace le jeton.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { assertDevTarget, loadEnvLocal } from "./lib/dev-guard.mjs";
+import { selectMigrationFiles } from "./lib/migrations.mjs";
 
 loadEnvLocal();
 // Garde-fou : s'arrête net si la cible n'est pas hub-dev.
@@ -47,7 +48,8 @@ const dollarQuote = (s) => {
 };
 
 const dir = "supabase/migrations";
-const files = readdirSync(dir).filter((f) => /^\d+_.+\.sql$/.test(f)).sort();
+// Migrations versionnées uniquement : jamais supabase/seed.sql (hors de ce dossier, et filtré).
+const files = selectMigrationFiles(readdirSync(dir));
 
 const [{ exists }] = await query(
   "select to_regclass('supabase_migrations.schema_migrations') is not null as exists",
@@ -60,6 +62,13 @@ const applied = new Set(
 );
 
 const pending = files.filter((f) => !applied.has(f.split("_")[0]));
+console.log(`Fichiers lus : ${dir}/<numéro>_<nom>.sql uniquement.`);
+// Ce qui n'est jamais envoyé (affiché pour le vérifier à l'essai à blanc).
+const ignored = [
+  ...readdirSync(dir).filter((f) => !files.includes(f)).map((f) => join(dir, f)),
+  ...(existsSync("supabase/seed.sql") ? ["supabase/seed.sql"] : []),
+];
+console.log(`Jamais envoyés : ${ignored.length ? ignored.join(", ") : "(aucun autre fichier)"}`);
 console.log(`Projet ${ref} : ${applied.size} migration(s) déjà appliquée(s), ${pending.length} à appliquer.`);
 for (const f of pending) console.log(`  • ${f}`);
 if (dryRun || pending.length === 0) process.exit(0);

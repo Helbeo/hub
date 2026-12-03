@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/check-client-bundle.mjs",
+    "build": "npm run test:unit && next build && node scripts/check-client-bundle.mjs",
     "start": "next start",
     "lint": "eslint && node scripts/check-exposed-schemas.mjs",
+    "test:unit": "node --test 'tests/unit/*.test.ts'",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
