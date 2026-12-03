@@ -22,7 +22,11 @@ Tests : pgTAP (`supabase test db`) pour RLS/isolation, Playwright pour l'e2e.
 - Une app Next.js, un projet Supabase. Un schéma SQL par périmètre : `platform` (socle), `pronos`, plus tard `kollek`.
 - Module par chemin : `<cse>.<domaine>/pronos`, `/kollex`. Le CSE est déduit du sous-domaine par le proxy ; les modules lisent le CSE résolu, ils ne le calculent jamais.
 - En dev uniquement : sélection du CSE par `?cse=` (comme Kollex). Doit être impossible en production.
-- Login et callback centralisés dans la plateforme ; cookies de session sur le domaine racine. Aucun module n'a sa propre page de connexion.
+- Connexion par lien magique, centralisée dans la plateforme, sur le sous-domaine du CSE : `<cse>.<domaine>/connexion`, page unique aux couleurs du CSE (`get_org_public`). Aucun module n'a sa propre page de connexion. Domaine racine : toujours 404.
+- Cookie de session limité au sous-domaine (host-only, comme Kollex), `httpOnly`, `secure` hors local, `sameSite=lax`. Déconnexion locale (`scope: "local"`) : elle ne ferme pas les sessions des autres sous-domaines.
+- Résistance aux filtres anti-phishing (Safe Links…) : ouvrir le lien ne consomme rien. Le lien de l'e-mail pointe vers `/auth/confirmer?token_hash=…&type=email`, qui affiche un bouton « Me connecter » ; c'est le clic (Server Action, POST) qui appelle `verifyOtp`. L'e-mail contient aussi le code à 6 chiffres, saisissable sur `/connexion`. Pas de flux PKCE (il échoue si l'e-mail est ouvert sur un autre appareil). L'adresse de retour (`RedirectTo`) ne contient jamais de paramètre.
+- `shouldCreateUser: false`. Réponse identique que le compte existe ou non : aucune énumération des comptes.
+- Après connexion : compte membre d'un autre CSE → page « Votre compte appartient au CSE X » avec lien vers son sous-domaine, et déconnexion sur ce sous-domaine ; compte sans CSE → message neutre, déconnexion.
 - Socle `platform` : organizations (subdomain, email_domains, settings, branding), memberships (user_id, org_id, role), org_modules (modules activés + rôles par module), invitations, platform_admins, notifications, badges, audit_log.
 - V1 : un compte = un CSE (unique sur `memberships.user_id`).
 - `platform_private.current_org_id()` et `platform_private.is_org_admin()` lisent `platform.memberships`. Pas de hook de claims JWT en v1.
