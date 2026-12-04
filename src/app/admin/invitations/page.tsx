@@ -44,6 +44,7 @@ async function Contenu() {
           "createur:memberships!invitations_created_by_org_id_fkey(display_name), " +
           "utilisations:invitation_uses(used_at, membre:memberships(display_name))",
       )
+      .eq("org_id", session.membership.org_id)
       .order("created_at", { ascending: false })
       .limit(200)
       .returns<Ligne[]>(),

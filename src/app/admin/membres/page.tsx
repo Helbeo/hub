@@ -43,7 +43,12 @@ async function Contenu() {
   const ids = [...new Set(membres.flatMap((m) => m.utilisations.map((u) => u.invitation?.id).filter((x): x is string => !!x)))];
   const compte = new Map<string, number>();
   if (ids.length) {
-    const usages = await supabase.from("invitation_uses").select("invitation_id").in("invitation_id", ids).returns<{ invitation_id: string }[]>();
+    const usages = await supabase
+      .from("invitation_uses")
+      .select("invitation_id")
+      .eq("org_id", session.membership.org_id)
+      .in("invitation_id", ids)
+      .returns<{ invitation_id: string }[]>();
     if (usages.error) throw new Error(usages.error.message);
     for (const u of usages.data ?? []) compte.set(u.invitation_id, (compte.get(u.invitation_id) ?? 0) + 1);
   }

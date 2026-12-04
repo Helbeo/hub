@@ -18,6 +18,8 @@ type Row = Membership & { organizations: MembershipOrg | null };
  * son adhésion et son propre CSE (platform.memberships, platform.organizations).
  */
 export async function readMembership(supabase: SessionClient, userId: string) {
+  // Seule lecture sans org_id (règle de CLAUDE.md) : elle CHERCHE le CSE du compte,
+  // par son identifiant (user_id), avant que le CSE de la session soit connu.
   const { data, error } = await supabase
     .from("memberships")
     .select("user_id, org_id, role, display_name, organizations(name, subdomain)")

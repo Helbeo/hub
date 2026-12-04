@@ -29,6 +29,7 @@ async function Contenu({ params }: { params: Promise<{ id: string }> }) {
   const { data: invitation, error } = await supabase
     .from("invitations")
     .select("id, email, code, expires_at, used_at, revoked_at, created_at, max_uses, utilisations:invitation_uses(id)")
+    .eq("org_id", session.membership.org_id)
     .eq("id", id)
     .maybeSingle<InvitationLue & { max_uses: number; utilisations: { id: number }[] }>();
   if (error) throw new Error(error.message);

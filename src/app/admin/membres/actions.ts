@@ -28,6 +28,7 @@ export async function retirerMembre(userId: string, revoquerId: string | null): 
     const { data, error } = await supabase
       .from("invitation_uses")
       .select("invitation_id, invitations!inner(max_uses)")
+      .eq("org_id", session.membership.org_id)
       .eq("user_id", userId)
       .eq("invitation_id", revoquerId)
       .limit(1)

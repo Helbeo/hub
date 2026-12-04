@@ -32,6 +32,7 @@ Tests : pgTAP (`supabase test db`) pour RLS/isolation, Playwright pour l'e2e.
 - V1 : un compte = un CSE (unique sur `memberships.user_id`).
 - `platform_private.current_org_id()` et `platform_private.is_org_admin()` lisent `platform.memberships`. Pas de hook de claims JWT en v1.
 - Isolation : `org_id` sur toute table métier, RLS en double verrou (GRANT + politiques), FK composites `(id, org_id)`, écritures uniquement via fonctions `security definer` (avec `set search_path = ''`).
+- Toute lecture applicative filtre explicitement sur l'`org_id` du CSE résolu, même si la RLS le ferait déjà : un super-admin voit tous les CSE par la RLS. (Contrôlé : `tests/unit/lectures-cse.test.ts`, exceptions nommées.)
 - Storage : bucket public pour assets communs, buckets privés avec politiques par `org_id`.
 - Tâches pg_cron préfixées par module (`pronos_*`, `kollek_*`).
 - Fonctions et schémas :
