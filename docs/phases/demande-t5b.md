@@ -37,3 +37,23 @@ Pour les prochains commits : laisse une ligne vide entre le titre et les lignes 
      - captures 06-bienvenue et 07-adhesion-refusee ajoutées à l'artefact.
 
 Pas d'envoi automatique d'e-mail d'invitation : le SMTP n'est pas décidé, l'admin transmettra le lien lui-même (5c). Plan avant de coder. Fin : CI verte, advisors, procédure de vérification. Pas de migration attendue ; s'il en faut une, explique pourquoi.
+
+## Réponses de Lucas au plan
+
+> 1. Option B, le serveur crée le compte. Deux ajouts :
+>    - Si la création échoue parce que l'adresse existe déjà, on continue normalement avec l'envoi : aucun comportement ni délai différent.
+>    - Note pour T6, dans plan-t5b.md : purge pg_cron des comptes non confirmés, sans adhésion, de plus de 7 jours.
+>    Liste dans docs/supabase-setup.md le réglage du modèle « Confirm signup » de hub-dev (copie exacte du modèle local).
+>
+> 2. Migration : oui. Mets aussi à jour la règle dans CLAUDE.md :
+>    « platform_private = fonctions jamais appelées par l'API (aide RLS, fonctions internes) et tables internes ;
+>    platform = toute fonction appelée par l'API, y compris celles réservées à service_role. »
+>    Ajoute un test qui fixe la liste fermée des fonctions de platform exécutables par service_role seul (can_join, record_join_attempt).
+>    join_attempts reste dans platform_private.
+>
+> 3. Nom invalide : on reste sur /bienvenue avec le message, sans déconnexion. Oui.
+>
+> 4. JOIN_ATTEMPT_SECRET absent : aucun e-mail envoyé, plus un message dans le journal du serveur. Oui.
+>    En plus : contrôle au build, comme SITE_ACCESS_SECRET dans Kollex. En production Vercel, le build échoue si JOIN_ATTEMPT_SECRET ou SUPABASE_SECRET_KEY manque, ou si JOIN_ATTEMPT_SECRET fait moins de 32 caractères. Teste-le.
+>
+> Lance.
