@@ -2,8 +2,9 @@
 -- Jeu d'essai et outils des tests (adaptés de supabase/tests/fixtures/world.psql de Kollex)
 -- Inclus par les tests avec : \ir fixtures/platform.psql  (dans leur transaction).
 --
--- Jeu d'essai : 2 CSE (a, b) ; dans chacun 1 entité, 2 membres (m1, m2) et
--- 1 admin ; 1 super-admin (sans CSE) ; 1 compte sans CSE (nobody).
+-- Jeu d'essai : 2 CSE (a, b) ; dans chacun 1 entité, 2 membres (m1, m2),
+-- 1 admin, 1 invitation (a.inv, b.inv) et 1 ligne de journal (T5a) ;
+-- 1 super-admin (sans CSE) ; 1 compte sans CSE (nobody).
 -- Identifiants : tests.id('a.m1'), tests.id('b.org'), tests.id('super')…
 -- =============================================================================
 
@@ -134,6 +135,10 @@ begin
     (m1,  o, 'member', ent,  'Membre 1 ' || p, now()),
     (m2,  o, 'member', null, 'Membre 2 ' || p, now()),
     (adm, o, 'admin',  null, 'Admin ' || p,    now());
+  insert into platform.invitations (id, org_id, code, expires_at, created_by)
+    values (tests.new_id(p || '.inv'), o, 'FIXT-' || upper(p) || 'AAA', now() + interval '7 days', adm);
+  insert into platform.audit_log (org_id, actor_id, action, details)
+    values (o, adm, 'essai', jsonb_build_object('invitation_id', tests.id(p || '.inv')));
 end $$;
 
 create function tests.make_world() returns void

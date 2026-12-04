@@ -3,14 +3,15 @@
 -- Tout se passe dans une transaction annulée à la fin : la base reste propre.
 -- =============================================================================
 begin;
-select plan(23);
+select plan(25);
 
 -- -----------------------------------------------------------------------------
 -- Schéma `platform`
 -- -----------------------------------------------------------------------------
 select has_schema('platform', 'le schéma platform existe');
-select tables_are('platform', array['organizations', 'entities', 'memberships', 'platform_admins']::name[],
-  'platform : les tables du socle (T2), et aucune autre');
+select tables_are('platform', array['organizations', 'entities', 'memberships', 'platform_admins',
+                                    'invitations', 'audit_log']::name[],
+  'platform : les tables du socle (T2), invitations et journal (T5a), et aucune autre');
 
 select schema_privs_are('platform', 'authenticated', array['USAGE'],
   'authenticated : accès au schéma platform (USAGE seulement)');
@@ -27,9 +28,16 @@ select schema_privs_are('platform', 'anon', array['USAGE'],
 -- vérifié à chaque lint par scripts/check-exposed-schemas.mjs : SQL ne lit pas ce fichier).
 -- -----------------------------------------------------------------------------
 select has_schema('platform_private', 'le schéma platform_private existe');
-select tables_are('platform_private', array[]::name[], 'platform_private : aucune table');
-select functions_are('platform_private', array['current_org_id', 'is_org_admin', 'is_platform_admin']::name[],
-  'platform_private : les 3 fonctions d''identité, et aucune autre');
+select tables_are('platform_private', array['join_code_failures', 'join_attempts']::name[],
+  'platform_private : les 2 tables internes de limitation des essais (T5a), et aucune autre');
+select functions_are('platform_private', array['current_org_id', 'is_org_admin', 'is_platform_admin',
+                                               'audit', 'new_invitation_code', 'join_right',
+                                               'can_join', 'record_join_attempt']::name[],
+  'platform_private : identité (T2), fonctions internes et serveur (T5a), et aucune autre');
+select schema_privs_are('platform_private', 'service_role', array['USAGE'],
+  'service_role : USAGE seul sur platform_private (T5a, pour can_join et record_join_attempt)');
+select schema_privs_are('platform_private', 'anon', array[]::text[],
+  'anon : aucun accès à platform_private');
 
 -- pg_graphql reste désactivé : sinon toute table lisible par authenticated serait
 -- décrite dans le schéma GraphQL (advisor 0027), et le HUB n'utilise pas GraphQL.
