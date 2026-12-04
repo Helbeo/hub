@@ -70,12 +70,17 @@ select throws_ok('select platform_private.is_org_admin()', '42501', null, 'visit
 select throws_ok('select platform_private.is_platform_admin()', '42501', null, 'visiteur non connecté : is_platform_admin() inaccessible');
 select tests.logout();
 
+-- Super-admins de la base (fixture + seed local) : compté avant de se connecter.
+create table tests.admins_before as select user_id from platform.platform_admins;
+grant select on tests.admins_before to authenticated;
+
 select tests.login_as('super');
 select is(tests.tables_with_rows_of(tests.id('a.org')), array['entities', 'memberships', 'org_modules', 'organizations'],
   'super-admin : voit les données du CSE A, modules compris (invitations et journal : admins du CSE seulement, T5a)');
 select is(tests.tables_with_rows_of(tests.id('b.org')), array['entities', 'memberships', 'org_modules', 'organizations'], 'super-admin : voit les données du CSE B');
 select is((select count(*)::int from platform.memberships where org_id in (tests.id('a.org'), tests.id('b.org'))), 6, 'super-admin : voit les membres de tous les CSE');
-select is((select count(*)::int from platform.platform_admins), 1, 'super-admin : voit la liste des super-admins');
+select is((select count(*)::int from platform.platform_admins), (select count(*)::int from tests.admins_before),
+  'super-admin : voit toute la liste des super-admins');
 select tests.logout();
 
 -- -----------------------------------------------------------------------------
@@ -228,7 +233,8 @@ select is((select count(*)::int from platform.entities where org_id in (tests.id
 select is((select count(*)::int from platform.memberships where org_id in (tests.id('a.org'), tests.id('b.org'))), 6, 'après les tentatives : membres inchangés');
 select is((select role from platform.memberships where user_id = tests.id('a.m1')), 'member', 'après les tentatives : rôle inchangé');
 select is((select display_name from platform.memberships where user_id = tests.id('a.m2')), 'Membre 2 a', 'après les tentatives : nom d''un autre membre inchangé');
-select is((select count(*)::int from platform.platform_admins), 1, 'après les tentatives : super-admins inchangés');
+select is((select count(*)::int from platform.platform_admins), (select count(*)::int from tests.admins_before),
+  'après les tentatives : super-admins inchangés');
 select is((select count(*)::int from platform.invitations where org_id in (tests.id('a.org'), tests.id('b.org'))
              and used_at is null and revoked_at is null), 2, 'après les tentatives : invitations inchangées');
 select is((select count(*)::int from platform.audit_log where org_id in (tests.id('a.org'), tests.id('b.org'))

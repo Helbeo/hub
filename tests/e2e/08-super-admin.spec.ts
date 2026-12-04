@@ -1,0 +1,56 @@
+// Compte admin de demo-a ET super-admin (T6b) : la RLS lui ouvre tous les CSE, mais
+// chaque page ne doit afficher que demo-a (lectures filtrées sur l'org_id du CSE résolu :
+// tests/unit/lectures-cse.test.ts). Seed local : super@demo-a.test.
+import { expect, test, type Page } from "@playwright/test";
+import { ROOT_DOMAIN } from "../../playwright.config";
+import { demanderConnexion, dernierEmail } from "./mailpit";
+
+const A = `http://demo-a.${ROOT_DOMAIN}`;
+
+// Données de demo-b dans le seed : noms, codes, adresses, domaine, nom du CSE.
+const TEXTES_DEMO_B = ["Démo B", "demo-b", "DEMB-", "invite@exterieur.test", "#16a34a"];
+
+async function seConnecter(page: Page, origine: string, email: string) {
+  await demanderConnexion(page, origine, email);
+  await page.getByLabel("Code reçu par e-mail").fill((await dernierEmail(email)).code);
+  await page.getByRole("button", { name: "Me connecter" }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/connexion"));
+}
+
+/** Charge la page et vérifie que son HTML (contenu caché compris) ne contient rien de demo-b. */
+async function sansDemoB(page: Page, chemin: string) {
+  const reponse = await page.goto(`${A}${chemin}`);
+  expect(reponse!.status(), chemin).toBe(200);
+  const html = await reponse!.text();
+  for (const t of TEXTES_DEMO_B) expect(html, `${chemin} : « ${t} » ne doit pas apparaître`).not.toContain(t);
+  return html;
+}
+
+test("admin + super-admin de demo-a : accueil, invitations, membres et PRONOS ne montrent que demo-a", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.9.0.1" });
+  await seConnecter(page, A, "super@demo-a.test");
+
+  // Accueil : nom, rôle, une seule tuile (PRONOS de demo-a), lien d'administration.
+  await sansDemoB(page, "/");
+  await expect(page.getByTestId("connecte")).toHaveText("Connecté : Super Admin Démo A (admin)");
+  await expect(page.getByTestId("tuile-module")).toHaveText("PRONOS");
+  await expect(page.getByRole("link", { name: "Administration" })).toBeVisible();
+
+  // Invitations : la liste de demo-a seulement (demo-b a 3 invitations dans le seed).
+  await sansDemoB(page, "/admin/invitations");
+  await expect(page.getByTestId("nom-cse")).toHaveText("CSE Démo A");
+  await expect(page.getByTestId("domaines")).toContainText("@demo-a.test");
+
+  // Membres : ceux de demo-a seulement.
+  await sansDemoB(page, "/admin/membres");
+  const membres = page.getByTestId("membre");
+  await expect(membres.filter({ hasText: "Super Admin Démo A" })).toHaveCount(1);
+  await expect(membres.filter({ hasText: "Membre Démo A" })).toHaveCount(1);
+  await expect(membres.filter({ hasText: "Admin Démo B" })).toHaveCount(0);
+
+  // PRONOS : page du module, au nom de demo-a.
+  await sansDemoB(page, "/pronos");
+  await expect(page.getByRole("heading", { name: "PRONOS — bientôt disponible" })).toBeVisible();
+  await expect(page.getByRole("main").getByTestId("nom-cse")).toHaveText("CSE Démo A");
+});

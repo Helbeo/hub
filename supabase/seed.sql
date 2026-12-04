@@ -13,7 +13,8 @@ insert into platform.organizations (name, subdomain, email_domains, branding) va
 
 -- -----------------------------------------------------------------------------
 -- Comptes de démonstration (T4) : 1 membre et 1 admin par CSE, et 1 compte sans CSE ;
--- e-mail confirmé.
+-- e-mail confirmé. T6b : super@demo-a.test, admin de demo-a ET super-admin (la RLS lui
+-- ouvre tous les CSE : les pages doivent quand même n'afficher que demo-a).
 -- Connexion par lien magique ou code, reçus dans Mailpit (http://127.0.0.1:54324).
 -- Les jetons vides ('' et non null) sont attendus par le serveur d'auth.
 -- -----------------------------------------------------------------------------
@@ -21,6 +22,7 @@ with comptes (email, cse, role, display_name) as (
   values
     ('membre@demo-a.test', 'demo-a', 'member', 'Membre Démo A'),
     ('admin@demo-a.test',  'demo-a', 'admin',  'Admin Démo A'),
+    ('super@demo-a.test',  'demo-a', 'admin',  'Super Admin Démo A'),
     ('membre@demo-b.test', 'demo-b', 'member', 'Membre Démo B'),
     ('admin@demo-b.test',  'demo-b', 'admin',  'Admin Démo B'),
     -- Compte sans CSE (aucune adhésion) : cas « compte sans CSE ».
@@ -52,6 +54,10 @@ select u.id, o.id, c.role, c.display_name
   from users u
   join comptes c on c.email = u.email
   join platform.organizations o on o.subdomain = c.cse;
+
+-- Super-admin (T6b) : le compte super@demo-a.test.
+insert into platform.platform_admins (user_id)
+select u.id from auth.users u where u.email = 'super@demo-a.test';
 
 -- -----------------------------------------------------------------------------
 -- Invitations de démonstration sur demo-b (T5b), valables 30 jours :
