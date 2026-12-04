@@ -35,6 +35,8 @@ test("modèle d'e-mail : lien « {{ .RedirectTo }}?token_hash={{ .TokenHash }}&t
   assert.ok(!/ConfirmationURL|SiteURL/.test(html), "pas de lien vers l'API Supabase ni vers le domaine racine");
   const toml = readFileSync("supabase/config.toml", "utf8");
   assert.match(toml, /\[auth\.email\.template\.magic_link\][^[]*content_path = "\.\/supabase\/templates\/connexion\.html"/);
+  // T5b : un compte tout juste créé reçoit « Confirm signup » : même sujet, même modèle.
+  assert.match(toml, /\[auth\.email\.template\.confirmation\]\nsubject = "Votre lien de connexion"\ncontent_path = "\.\/supabase\/templates\/connexion\.html"/);
   assert.match(toml, /^otp_expiry = 900$/m);
   assert.match(toml, /^enable_signup = false$/m);
   // Copie exacte à reporter sur hub-dev (docs/supabase-setup.md).
