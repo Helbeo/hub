@@ -50,26 +50,38 @@ export function roleLabel(role: string): string {
   return role === "admin" ? "admin" : "membre";
 }
 
-/**
- * Lien vers la page de connexion d'un autre CSE (écran « Votre compte appartient au CSE X »).
- *  - hôte sous le domaine racine : https://<cse>.<domaine>/connexion (http en local) ;
- *  - ailleurs, en dev (préversion Vercel, sans sous-domaine) : <origine>/connexion?cse=<cse> ;
- *  - sinon (production hors domaine racine) : https://<cse>.<domaine>/connexion.
- */
-export function orgLoginUrl(input: {
+/** Hôte et environnement de la requête, pour construire un lien vers un CSE. */
+export type OrgUrlInput = {
   subdomain: string;
   rootDomain?: string;
   protocol: "http:" | "https:";
   host: string;
   dev: boolean;
-}): string | null {
+};
+
+/**
+ * Lien vers une page d'un CSE (chemin et paramètres donnés) :
+ *  - hôte sous le domaine racine : https://<cse>.<domaine><chemin> (http en local) ;
+ *  - ailleurs, en dev (préversion Vercel, sans sous-domaine) : <origine><chemin>?cse=<cse>&… ;
+ *  - sinon (production hors domaine racine) : https://<cse>.<domaine><chemin>.
+ */
+export function orgUrl(input: OrgUrlInput & { path: string; params?: Record<string, string> }): string | null {
   const root = (input.rootDomain ?? "").trim().toLowerCase();
   const host = input.host.trim().toLowerCase();
+  const query = (extra: Record<string, string>) => {
+    const q = new URLSearchParams({ ...extra, ...(input.params ?? {}) }).toString();
+    return q ? `?${q}` : "";
+  };
   if (root && (host === root || host.endsWith(`.${root}`))) {
-    return `${input.protocol}//${input.subdomain}.${root}/connexion`;
+    return `${input.protocol}//${input.subdomain}.${root}${input.path}${query({})}`;
   }
-  if (input.dev) return `${input.protocol}//${host}/connexion?cse=${encodeURIComponent(input.subdomain)}`;
-  return root ? `https://${input.subdomain}.${root}/connexion` : null;
+  if (input.dev) return `${input.protocol}//${host}${input.path}${query({ cse: input.subdomain })}`;
+  return root ? `https://${input.subdomain}.${root}${input.path}${query({})}` : null;
+}
+
+/** Lien vers la page de connexion d'un CSE (écran « Votre compte appartient au CSE X », invitations). */
+export function orgLoginUrl(input: OrgUrlInput): string | null {
+  return orgUrl({ ...input, path: "/connexion" });
 }
 
 /** « Votre compte appartient au CSE X » (sans doubler « CSE » si le nom commence déjà par ce mot). */

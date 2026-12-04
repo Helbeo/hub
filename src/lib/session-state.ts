@@ -35,3 +35,8 @@ export function classifySession(input: {
   if (org.subdomain !== input.tenantSubdomain) return { kind: "wrong-org", myOrg: org };
   return { kind: "ok", membership, org };
 }
+
+/** Espace d'administration (T5c) : compte membre du CSE de l'adresse, avec le rôle admin. */
+export function estAdminDuCse<S extends SessionState>(s: S | null | undefined): s is S & { kind: "ok"; membership: Membership & { role: "admin" } } {
+  return s?.kind === "ok" && s.membership.role === "admin";
+}
