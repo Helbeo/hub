@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { EcranCse, Message, classeBouton, classeBoutonSecondaire, classeChamp } from "@/components/ecran-cse";
 import { CompteAutreCse } from "@/components/compte-autre-cse";
+import { INVITATION_COOKIE, TEXTES_ADHESION, normalizeInvitationCode } from "@/lib/adhesion";
 import { LOGIN_EMAIL_COOKIE, normalizeEmail } from "@/lib/auth-rules";
 import { getSession } from "@/lib/session";
 import { changerAdresse, demanderConnexion, validerCode } from "./actions";
@@ -15,6 +16,8 @@ const ERREURS: Record<string, string> = {
   code: "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu.",
   expire: "La demande a expiré. Saisissez à nouveau votre adresse.",
   "sans-cse": "Connexion impossible avec ce compte. Contactez votre CSE.",
+  invitation: "Lien d'invitation invalide. Vérifiez le lien reçu de votre CSE.",
+  ...TEXTES_ADHESION,
 };
 
 // Page de connexion unique de la plateforme, sur le sous-domaine du CSE (T4).
@@ -25,7 +28,9 @@ async function Connexion({ searchParams }: PageProps<"/connexion">) {
 
   const p = await searchParams;
   const erreur = typeof p.erreur === "string" ? ERREURS[p.erreur] : undefined;
-  const email = normalizeEmail((await cookies()).get(LOGIN_EMAIL_COOKIE)?.value);
+  const store = await cookies();
+  const email = normalizeEmail(store.get(LOGIN_EMAIL_COOKIE)?.value);
+  const invitation = normalizeInvitationCode(store.get(INVITATION_COOKIE)?.value) !== null;
   const etapeCode = p.etape === "code" && email !== null;
 
   return (
@@ -36,6 +41,9 @@ async function Connexion({ searchParams }: PageProps<"/connexion">) {
         <section className="flex flex-col gap-4">
           <h1 className="text-2xl font-bold tracking-tight">Connexion</h1>
           {erreur ? <Message type="erreur">{erreur}</Message> : null}
+          {invitation && !etapeCode ? (
+            <Message>Invitation reçue : saisissez votre adresse e-mail pour continuer.</Message>
+          ) : null}
 
           {etapeCode ? (
             <>

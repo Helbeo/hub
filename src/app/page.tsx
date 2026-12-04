@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { seDeconnecter } from "@/app/actions";
 import { CompteAutreCse } from "@/components/compte-autre-cse";
-import { EcranCse, Message, classeBouton, classeBoutonSecondaire } from "@/components/ecran-cse";
+import { EcranCse, classeBouton, classeBoutonSecondaire } from "@/components/ecran-cse";
 import { roleLabel } from "@/lib/auth-rules";
 import { getSession } from "@/lib/session";
 
@@ -21,6 +21,8 @@ async function Contenu() {
   const session = await getSession();
   // Filet de sécurité (CSE supprimé pendant les 60 s de cache du proxy, par exemple).
   if (!session) notFound();
+  // Compte vérifié sans CSE : il peut rejoindre celui-ci (T5b).
+  if (session.kind === "no-org") redirect("/bienvenue");
 
   return (
     <EcranCse nom={session.tenant.name} branding={session.tenant.branding}>
@@ -30,19 +32,16 @@ async function Contenu() {
           <p className="text-center" data-testid="connecte">
             Connecté : <strong>{session.membership.display_name}</strong> ({roleLabel(session.membership.role)})
           </p>
+          {session.membership.role === "admin" ? (
+            // La page elle-même arrive en 5c (d'ici là : 404).
+            <Link href="/administration" className={classeBouton}>Administration</Link>
+          ) : null}
           <form action={seDeconnecter}>
             <button type="submit" className={classeBoutonSecondaire}>Me déconnecter</button>
           </form>
         </section>
       ) : session.kind === "wrong-org" ? (
         <CompteAutreCse myOrg={session.myOrg} />
-      ) : session.kind === "no-org" ? (
-        <section className="flex flex-col gap-4">
-          <Message>Connexion impossible avec ce compte. Contactez votre CSE.</Message>
-          <form action={seDeconnecter}>
-            <button type="submit" className={classeBoutonSecondaire}>Me déconnecter</button>
-          </form>
-        </section>
       ) : (
         <Link href="/connexion" className={classeBouton}>Se connecter</Link>
       )}
