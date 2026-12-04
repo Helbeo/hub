@@ -1,0 +1,48 @@
+// Client serveur à la clé secrète (rôle service_role) — SERVEUR UNIQUEMENT.
+// Marqueur MODULE (chaîne utilisée par le code, donc conservée à la minification) :
+// check-client-bundle vérifie qu'il n'apparaît dans aucun fichier envoyé au navigateur.
+//
+// Trois usages, et seulement ceux-là (T5b) :
+//   • canJoin            → platform.can_join (cette adresse peut-elle rejoindre ce CSE ?)
+//   • recordJoinAttempt  → platform.record_join_attempt (essais avant connexion)
+//   • createPendingAccount → auth.admin.createUser, adresse NON confirmée, seulement
+//     après un « oui » de canJoin (les inscriptions publiques restent fermées).
+// Le client n'est pas exporté : aucun autre usage n'est possible sans modifier ce fichier.
+import "server-only";
+import { createClient } from "@supabase/supabase-js";
+import { getSupabaseEnv } from "./env";
+
+const MODULE = "hub-admin-serveur-uniquement";
+
+function adminClient() {
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+  if (!secretKey) throw new Error(`${MODULE} : SUPABASE_SECRET_KEY manquante (voir .env.example).`);
+  const { url } = getSupabaseEnv();
+  return createClient(url, secretKey, {
+    db: { schema: "platform" },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
+/** Vrai si join_org accepterait un compte vérifié ayant cette adresse (ne consomme rien). */
+export async function canJoin(subdomain: string, email: string, code: string | null): Promise<boolean> {
+  const { data, error } = await adminClient().rpc("can_join", { p_subdomain: subdomain, p_email: email, p_code: code });
+  if (error) throw new Error(`can_join : ${error.message}`);
+  return data === true;
+}
+
+/** Enregistre un essai (empreinte d'IP, CSE) et renvoie le nombre d'essais de l'heure. */
+export async function recordJoinAttempt(ipHash: string, subdomain: string): Promise<number> {
+  const { data, error } = await adminClient().rpc("record_join_attempt", { p_ip_hash: ipHash, p_subdomain: subdomain });
+  if (error) throw new Error(`record_join_attempt : ${error.message}`);
+  return Number(data);
+}
+
+/**
+ * Crée le compte (adresse non confirmée : c'est le lien ou le code de l'e-mail qui la
+ * confirmera). Adresse déjà connue : sans effet, la suite est la même.
+ */
+export async function createPendingAccount(email: string): Promise<void> {
+  const { error } = await adminClient().auth.admin.createUser({ email, email_confirm: false });
+  if (error && error.code !== "email_exists") console.warn(`Création de compte refusée (${error.code ?? error.status})`);
+}

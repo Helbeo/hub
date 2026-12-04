@@ -1,6 +1,6 @@
 // Variables Supabase PUBLIQUES uniquement (URL + clé publique « publishable »).
-// L'application n'utilise jamais la clé secrète : seuls les scripts super-admin
-// (dossier scripts/) s'en servent. Contrôlé à chaque build (scripts/check-client-bundle.mjs).
+// La clé secrète n'est lue que par src/lib/supabase/admin.ts (serveur uniquement, T5b).
+// Contrôlé à chaque build (scripts/check-client-bundle.mjs).
 
 export function isSupabaseConfigured() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
