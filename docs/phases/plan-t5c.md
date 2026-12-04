@@ -2,7 +2,7 @@
 
 > Réponse à `docs/phases/demande-t5c.md`. Plan validé par Lucas le 04/12/2026 (réponses enregistrées dans la demande).
 
-## Statut : en cours
+## Statut : terminé (04/12/2026)
 
 ## Aucune migration
 
@@ -66,8 +66,18 @@ Lien « Administration » → `/admin/invitations`.
 
 ## Application sur hub-dev
 
-À compléter après la CI.
+- Aucune migration : rien à appliquer. CI verte sur `39a1130` (lint, types, build, pgTAP 348, Playwright 30).
+- Advisors de hub-dev inchangés : sécurité = les 5 exceptions voulues ; performance = 10 INFO « index inutilisé » (base vide).
+- Fournisseurs de connexion de hub-dev : vérification manuelle par Lucas (liste dans `docs/supabase-setup.md`).
 
 ## Vérification manuelle
 
-À compléter après la CI.
+1. **Captures de la CI** (Actions → dernier passage → artefact `captures-ecrans`) : `08-admin-invitations` (lien créé, « Copié », liste avec statuts) et `09-admin-revocation` (dialogue de confirmation).
+2. **En local** (`npm run db:reset`, `npm run dev`, Mailpit sur http://127.0.0.1:54324) :
+   - connecté avec `admin@demo-b.test` sur http://demo-b.localhost:3000 → « Administration » → `/admin/invitations` : rappel « Les adresses @demo-b.test… », invitations du seed ;
+   - créer une invitation sans adresse → code et lien `http://demo-b.localhost:3000/rejoindre?code=…`, « Copier » ; dans une fenêtre privée, ouvrir le lien, se connecter avec une adresse quelconque, rejoindre → dans l'admin (recharger), « Utilisée par … » et code tronqué ;
+   - créer une invitation avec une adresse → consigne et lien `/connexion` ; la personne s'y connecte et rejoint ;
+   - « Révoquer » → dialogue → « Annuler » ne change rien ; « Confirmer la révocation » → « Révoquée » ; le lien ne fait plus rien (même message, aucun e-mail) ;
+   - date au-delà de 90 jours : refusée par le champ ;
+   - connecté avec `membre@demo-b.test` (ou non connecté), http://demo-b.localhost:3000/admin/invitations → « Page introuvable ».
+3. **hub-dev** : vérifier les fournisseurs désactivés (tableau de `docs/supabase-setup.md`).
