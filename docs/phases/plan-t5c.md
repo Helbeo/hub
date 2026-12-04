@@ -23,7 +23,9 @@ Les comptes créés par le serveur sont confirmés d'office : la seule preuve de
 
 - `src/app/admin/layout.tsx` : seule une session `ok` (compte membre du CSE de l'adresse) avec le rôle `admin` voit le contenu ; sinon `notFound()`. La page est rendue **à l'intérieur** de la garde : rien de l'espace admin n'est produit avant le contrôle.
 - La règle elle-même est dans `src/lib/admin.ts` (`estAdminDuCse`, testée seule) et `getAdminSession()` ; les actions serveur la revérifient (une action est appelable sans passer par le layout) ; la base vérifie encore (`create_invitation`, `revoke_invitation`).
-- Aucune métadonnée (titre d'onglet) propre à l'espace admin : elle partirait avant la garde.
+- **Complément découvert pendant la réalisation** : la documentation de Next 16 (guide *Authentication*, « Layouts and auth checks ») précise qu'un layout n'empêche pas la page de s'exécuter ni d'apparaître dans la réponse. La garde reste centralisée (une seule règle, `estAdminDuCse`, et un seul point d'entrée, `exigerAdmin`) et le layout l'appelle ; **chaque page et chaque action de `/admin` l'appelle aussi**. Un test unitaire le vérifie pour tout fichier de `src/app/admin` (et refuse tout autre type de fichier, comme une route d'API).
+- Aucune métadonnée (titre d'onglet) propre à l'espace admin : elle partirait avant la garde (contrôlé par le même test).
+- Les libellés de l'interface d'administration (« Nouvelle invitation »…) figurent dans un fichier JavaScript public, comme toute l'interface du site ; aucune donnée (code, nom, adresse) n'y est. Le contenu de la page « introuvable » n'y fait pas référence.
 - Page « introuvable » en français (`src/app/not-found.tsx`), la même pour toute adresse inconnue.
 - `/admin` seul : pas de page pour l'instant (introuvable pour tous).
 
@@ -54,7 +56,8 @@ Lien « Administration » → `/admin/invitations`.
   - invitation nominative créée puis utilisée ;
   - refus pour un visiteur, un membre, un compte sans CSE et un admin d'un autre CSE (cookies de session de demo-b recopiés vers demo-a : une connexion normale le déconnecte sur place) : « introuvable », `noindex`, aucun texte admin dans le HTML ;
   - capture `08-admin-invitations`.
-- **pgTAP** : inchangé (pas de migration).
+- **Preuves** : contrôle de `config.toml` cassé (connexion anonyme et Google activées) → échec ; garde retirée d'une page → échec du test unitaire ; garde ouverte à tous les membres → échec du test Playwright de refus (contenu admin envoyé au membre).
+- **pgTAP** : inchangé (pas de migration), 348 contrôles.
 
 ## Impact
 
