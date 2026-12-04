@@ -10,8 +10,8 @@ select plan(25);
 -- -----------------------------------------------------------------------------
 select has_schema('platform', 'le schéma platform existe');
 select tables_are('platform', array['organizations', 'entities', 'memberships', 'platform_admins',
-                                    'invitations', 'audit_log']::name[],
-  'platform : les tables du socle (T2), invitations et journal (T5a), et aucune autre');
+                                    'invitations', 'audit_log', 'invitation_uses']::name[],
+  'platform : les tables du socle (T2), invitations et journal (T5a), utilisations (T5d), et aucune autre');
 
 select schema_privs_are('platform', 'authenticated', array['USAGE'],
   'authenticated : accès au schéma platform (USAGE seulement)');
@@ -28,8 +28,8 @@ select schema_privs_are('platform', 'anon', array['USAGE'],
 -- vérifié à chaque lint par scripts/check-exposed-schemas.mjs : SQL ne lit pas ce fichier).
 -- -----------------------------------------------------------------------------
 select has_schema('platform_private', 'le schéma platform_private existe');
-select tables_are('platform_private', array['join_code_failures', 'join_attempts']::name[],
-  'platform_private : les 2 tables internes de limitation des essais (T5a), et aucune autre');
+select tables_are('platform_private', array['join_code_failures', 'join_attempts', 'org_removals']::name[],
+  'platform_private : limitation des essais (T5a), comptes retirés (T5d), et aucune autre');
 select functions_are('platform_private', array['current_org_id', 'is_org_admin', 'is_platform_admin',
                                                'audit', 'new_invitation_code', 'join_right']::name[],
   'platform_private : identité (T2) et fonctions internes (T5a), jamais appelées par l''API, et aucune autre');

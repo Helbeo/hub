@@ -14,7 +14,7 @@ select is(tests.tables_without_rows_of(tests.id('a.org')), '{}'::text[], 'jeu d'
 select is(tests.tables_without_rows_of(tests.id('b.org')), '{}'::text[], 'jeu d''essai : chaque table a des lignes du CSE B');
 select is(
   (select array_agg(relname order by relname) from tests.org_tables()),
-  array['audit_log', 'entities', 'invitations', 'memberships', 'organizations'],
+  array['audit_log', 'entities', 'invitation_uses', 'invitations', 'memberships', 'organizations'],
   'tables rattachées à un CSE : toutes couvertes par ces tests');
 
 -- RLS activé sur TOUTES les tables (détecte aussi les tables ajoutées plus tard).
@@ -31,13 +31,13 @@ select is(
 select tests.login_as('a.m1');
 select is(tests.tables_with_rows_of(tests.id('b.org')), '{}'::text[], 'membre du CSE A : aucune ligne du CSE B, dans aucune table');
 select is(tests.tables_with_rows_of(tests.id('a.org')), array['entities', 'memberships', 'organizations'],
-  'membre du CSE A : voit les données de son CSE, sans invitations ni journal (admins seulement)');
+  'membre du CSE A : voit les données de son CSE, sans invitations, utilisations ni journal (admins seulement)');
 select tests.logout();
 
 select tests.login_as('a.admin');
 select is(tests.tables_with_rows_of(tests.id('b.org')), '{}'::text[], 'admin du CSE A : aucune ligne du CSE B, dans aucune table');
-select is(tests.tables_with_rows_of(tests.id('a.org')), array['audit_log', 'entities', 'invitations', 'memberships', 'organizations'],
-  'admin du CSE A : voit toutes les tables de son CSE, invitations et journal compris');
+select is(tests.tables_with_rows_of(tests.id('a.org')), array['audit_log', 'entities', 'invitation_uses', 'invitations', 'memberships', 'organizations'],
+  'admin du CSE A : voit toutes les tables de son CSE, invitations, utilisations et journal compris');
 select tests.logout();
 
 select tests.login_as('b.m1');
@@ -157,9 +157,9 @@ select is(tests.writable_tables('service_role'), '{}'::text[], 'rôle serveur : 
 select is(tests.executable_functions('anon'), array['platform.get_org_public'],
   'visiteur non connecté : seule get_org_public est appelable (T3)');
 select is(tests.executable_functions('authenticated'),
-  array['platform.create_invitation', 'platform.get_org_public', 'platform.join_org', 'platform.revoke_invitation',
+  array['platform.create_invitation', 'platform.get_org_public', 'platform.join_org', 'platform.remove_member', 'platform.revoke_invitation',
         'platform_private.current_org_id', 'platform_private.is_org_admin', 'platform_private.is_platform_admin'],
-  'compte connecté : get_org_public, les 3 RPC de T5a et les 3 fonctions d''identité, et rien d''autre');
+  'compte connecté : get_org_public, les 3 RPC de T5a, remove_member (T5d) et les 3 fonctions d''identité, et rien d''autre');
 select is(tests.executable_functions('service_role'),
   array['platform.can_join', 'platform.record_join_attempt'],
   'rôle serveur : exactement can_join et record_join_attempt, dans platform (T5b, strict nécessaire)');
@@ -196,7 +196,10 @@ declare
     format($q$delete from platform.invitations where org_id = %L$q$, o),
     format($q$insert into platform.audit_log (org_id, action) values (%L, 'faux')$q$, o),
     format($q$update platform.audit_log set action = 'effacé' where org_id = %L$q$, o),
-    format($q$delete from platform.audit_log where org_id = %L$q$, o)
+    format($q$delete from platform.audit_log where org_id = %L$q$, o),
+    format($q$insert into platform.invitation_uses (invitation_id, org_id, user_id) values (%L, %L, %L)$q$, tests.id('a.inv'), o, tests.id('a.m2')),
+    format($q$update platform.invitation_uses set user_id = null where org_id = %L$q$, o),
+    format($q$delete from platform.invitation_uses where org_id = %L$q$, o)
   ];
 begin
   perform tests.login_as(p_who);

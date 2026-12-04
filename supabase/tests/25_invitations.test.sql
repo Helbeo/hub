@@ -190,7 +190,7 @@ select tests.logout();
 select tests.login_as('a.admin');
 select throws_ok($$select platform.can_join('cse-a', 'x@a.test')$$, '42501', null, 'compte connecté (admin) : can_join refusée');
 select throws_ok($$select platform.record_join_attempt(repeat('a', 64), 'cse-a')$$, '42501', null, 'compte connecté : record_join_attempt refusée');
-select throws_ok($$select platform_private.join_right(gen_random_uuid(), 'x@a.test', null)$$, '42501', null, 'compte connecté : join_right (interne) refusée');
+select throws_ok($$select platform_private.join_right(gen_random_uuid(), 'x@a.test', null, null)$$, '42501', null, 'compte connecté : join_right (interne) refusée');
 select throws_ok($$select platform_private.new_invitation_code()$$, '42501', null, 'compte connecté : new_invitation_code (interne) refusée');
 select tests.logout();
 select is(tests.as_service($$platform.can_join('cse-a', 'quelquun@a.test')$$), 'true'::jsonb, 'serveur : can_join appelable');
