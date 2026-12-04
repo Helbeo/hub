@@ -165,3 +165,21 @@ Nouveaux cas dans `tests/unit/tenant.test.ts` avec `ROOT_DOMAIN=hub.bressia.fr`,
 5. **Deployment Checks** : d'accord pour la solution Vercel (gratuite), avec la CLI dans la CI en repli si l'offre Hobby ne la propose pas ?
 
 Dès que tu valides, je code. Puis je pousse, j'attends la CI verte, j'applique la migration avec `db:push:dev` s'il y en a une, et je te donne la liste ordonnée OVH → Vercel → Supabase, puis la procédure de test sur ton téléphone.
+
+## Tests réalisés et preuves (04/12/2026)
+
+- Unitaires : 86 réussis (dont `tenant` avec `hub.bressia.fr`, `production-env`, `lectures-cse`, `demo-dev`).
+- pgTAP : 578 réussis, 8 fichiers, dont `45_invitation_role` (34) et `50_demo_dev` (26, le vrai script exécuté quatre fois).
+- Playwright : 35 réussis, dont `08-super-admin` (accueil, `/admin/invitations`, `/admin/membres`, `/pronos` : rien de demo-b dans le HTML).
+- Preuves par la casse :
+  - `join_org` forcé en `member` → `45_invitation_role` échoue ;
+  - filtre `org_id` retiré de `modules.ts` → `lectures-cse` échoue ;
+  - filtre `org_id` retiré de `/admin/membres` → `08-super-admin` échoue (« Démo B » apparaît) ;
+  - condition « déjà membre » retirée du script de démo → `50_demo_dev` échoue.
+- CI verte sur le commit `2e80952` (exécution 47448202946).
+
+## Application sur hub-dev (04/12/2026)
+
+- `db:push:dev` : essai à blanc (1 migration), puis `20261208000008_invitation_role.sql` appliquée.
+- Advisors sécurité : les 6 alertes connues (`get_org_public` ×2, `join_org`, `create_invitation`, `revoke_invitation`, `remove_member`), aucune nouvelle. Performance : index pas encore utilisés (INFO) seulement.
+- Droits vérifiés en lecture seule : `invite_admin` exécutable par `service_role` seulement (ni `anon` ni `authenticated`) ; colonne `invitations.role` présente.
