@@ -10,8 +10,8 @@ select plan(25);
 -- -----------------------------------------------------------------------------
 select has_schema('platform', 'le schéma platform existe');
 select tables_are('platform', array['organizations', 'entities', 'memberships', 'platform_admins',
-                                    'invitations', 'audit_log', 'invitation_uses']::name[],
-  'platform : les tables du socle (T2), invitations et journal (T5a), utilisations (T5d), et aucune autre');
+                                    'invitations', 'audit_log', 'invitation_uses', 'modules', 'org_modules']::name[],
+  'platform : les tables du socle (T2), invitations et journal (T5a), utilisations (T5d), modules (T6a), et aucune autre');
 
 select schema_privs_are('platform', 'authenticated', array['USAGE'],
   'authenticated : accès au schéma platform (USAGE seulement)');
@@ -31,8 +31,9 @@ select has_schema('platform_private', 'le schéma platform_private existe');
 select tables_are('platform_private', array['join_code_failures', 'join_attempts', 'org_removals']::name[],
   'platform_private : limitation des essais (T5a), comptes retirés (T5d), et aucune autre');
 select functions_are('platform_private', array['current_org_id', 'is_org_admin', 'is_platform_admin',
-                                               'audit', 'new_invitation_code', 'join_right']::name[],
-  'platform_private : identité (T2) et fonctions internes (T5a), jamais appelées par l''API, et aucune autre');
+                                               'audit', 'new_invitation_code', 'join_right', 'module_enabled',
+                                               'purge_join_attempts', 'purge_unused_accounts', 'purge_audit_log']::name[],
+  'platform_private : identité (T2), fonctions internes (T5a), aide RLS des modules et purges (T6a), jamais appelées par l''API, et aucune autre');
 select schema_privs_are('platform_private', 'service_role', array[]::text[],
   'service_role : aucun accès à platform_private (T5b : ses fonctions sont dans platform)');
 select schema_privs_are('platform_private', 'anon', array[]::text[],

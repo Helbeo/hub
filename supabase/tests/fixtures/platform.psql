@@ -3,7 +3,8 @@
 -- Inclus par les tests avec : \ir fixtures/platform.psql  (dans leur transaction).
 --
 -- Jeu d'essai : 2 CSE (a, b) ; dans chacun 1 entité, 2 membres (m1, m2),
--- 1 admin, 1 invitation (a.inv, b.inv) et 1 ligne de journal (T5a) ;
+-- 1 admin, 1 invitation (a.inv, b.inv), 1 ligne de journal (T5a) et 1 module
+-- (T6a : pronos actif sur a, kollex suspendu sur b) ;
 -- 1 super-admin (sans CSE) ; 1 compte sans CSE (nobody).
 -- Identifiants : tests.id('a.m1'), tests.id('b.org'), tests.id('super')…
 -- =============================================================================
@@ -141,6 +142,12 @@ begin
   insert into platform.invitation_uses (invitation_id, org_id, user_id) values (tests.id(p || '.inv'), o, m1);
   insert into platform.audit_log (org_id, actor_id, action, details)
     values (o, adm, 'essai', jsonb_build_object('invitation_id', tests.id(p || '.inv')));
+  -- Modules (T6a) : pronos actif sur a ; kollex suspendu sur b (ligne gardée).
+  if p = 'a' then
+    insert into platform.org_modules (org_id, module, settings) values (o, 'pronos', '{"essai": true}');
+  else
+    insert into platform.org_modules (org_id, module, disabled_at) values (o, 'kollex', now());
+  end if;
 end $$;
 
 create function tests.make_world() returns void

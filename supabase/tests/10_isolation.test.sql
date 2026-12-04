@@ -14,7 +14,7 @@ select is(tests.tables_without_rows_of(tests.id('a.org')), '{}'::text[], 'jeu d'
 select is(tests.tables_without_rows_of(tests.id('b.org')), '{}'::text[], 'jeu d''essai : chaque table a des lignes du CSE B');
 select is(
   (select array_agg(relname order by relname) from tests.org_tables()),
-  array['audit_log', 'entities', 'invitation_uses', 'invitations', 'memberships', 'organizations'],
+  array['audit_log', 'entities', 'invitation_uses', 'invitations', 'memberships', 'org_modules', 'organizations'],
   'tables rattachées à un CSE : toutes couvertes par ces tests');
 
 -- RLS activé sur TOUTES les tables (détecte aussi les tables ajoutées plus tard).
@@ -30,20 +30,20 @@ select is(
 -- -----------------------------------------------------------------------------
 select tests.login_as('a.m1');
 select is(tests.tables_with_rows_of(tests.id('b.org')), '{}'::text[], 'membre du CSE A : aucune ligne du CSE B, dans aucune table');
-select is(tests.tables_with_rows_of(tests.id('a.org')), array['entities', 'memberships', 'organizations'],
-  'membre du CSE A : voit les données de son CSE, sans invitations, utilisations ni journal (admins seulement)');
+select is(tests.tables_with_rows_of(tests.id('a.org')), array['entities', 'memberships', 'org_modules', 'organizations'],
+  'membre du CSE A : voit les données de son CSE (modules compris), sans invitations, utilisations ni journal (admins seulement)');
 select tests.logout();
 
 select tests.login_as('a.admin');
 select is(tests.tables_with_rows_of(tests.id('b.org')), '{}'::text[], 'admin du CSE A : aucune ligne du CSE B, dans aucune table');
-select is(tests.tables_with_rows_of(tests.id('a.org')), array['audit_log', 'entities', 'invitation_uses', 'invitations', 'memberships', 'organizations'],
+select is(tests.tables_with_rows_of(tests.id('a.org')), array['audit_log', 'entities', 'invitation_uses', 'invitations', 'memberships', 'org_modules', 'organizations'],
   'admin du CSE A : voit toutes les tables de son CSE, invitations, utilisations et journal compris');
 select tests.logout();
 
 select tests.login_as('b.m1');
 select is(tests.tables_with_rows_of(tests.id('a.org')), '{}'::text[], 'membre du CSE B : aucune ligne du CSE A, dans aucune table');
-select is(tests.tables_with_rows_of(tests.id('b.org')), array['entities', 'memberships', 'organizations'],
-  'membre du CSE B : voit les données de son CSE, sans invitations ni journal');
+select is(tests.tables_with_rows_of(tests.id('b.org')), array['entities', 'memberships', 'org_modules', 'organizations'],
+  'membre du CSE B : voit les données de son CSE (modules compris), sans invitations ni journal');
 select tests.logout();
 
 select tests.login_as('b.admin');
@@ -71,9 +71,9 @@ select throws_ok('select platform_private.is_platform_admin()', '42501', null, '
 select tests.logout();
 
 select tests.login_as('super');
-select is(tests.tables_with_rows_of(tests.id('a.org')), array['entities', 'memberships', 'organizations'],
-  'super-admin : voit les données du CSE A (invitations et journal : admins du CSE seulement, T5a)');
-select is(tests.tables_with_rows_of(tests.id('b.org')), array['entities', 'memberships', 'organizations'], 'super-admin : voit les données du CSE B');
+select is(tests.tables_with_rows_of(tests.id('a.org')), array['entities', 'memberships', 'org_modules', 'organizations'],
+  'super-admin : voit les données du CSE A, modules compris (invitations et journal : admins du CSE seulement, T5a)');
+select is(tests.tables_with_rows_of(tests.id('b.org')), array['entities', 'memberships', 'org_modules', 'organizations'], 'super-admin : voit les données du CSE B');
 select is((select count(*)::int from platform.memberships where org_id in (tests.id('a.org'), tests.id('b.org'))), 6, 'super-admin : voit les membres de tous les CSE');
 select is((select count(*)::int from platform.platform_admins), 1, 'super-admin : voit la liste des super-admins');
 select tests.logout();
@@ -158,11 +158,12 @@ select is(tests.executable_functions('anon'), array['platform.get_org_public'],
   'visiteur non connecté : seule get_org_public est appelable (T3)');
 select is(tests.executable_functions('authenticated'),
   array['platform.create_invitation', 'platform.get_org_public', 'platform.join_org', 'platform.remove_member', 'platform.revoke_invitation',
-        'platform_private.current_org_id', 'platform_private.is_org_admin', 'platform_private.is_platform_admin'],
-  'compte connecté : get_org_public, les 3 RPC de T5a, remove_member (T5d) et les 3 fonctions d''identité, et rien d''autre');
+        'platform_private.current_org_id', 'platform_private.is_org_admin', 'platform_private.is_platform_admin',
+        'platform_private.module_enabled'],
+  'compte connecté : get_org_public, les 3 RPC de T5a, remove_member (T5d), les 3 fonctions d''identité et module_enabled (T6a), et rien d''autre');
 select is(tests.executable_functions('service_role'),
-  array['platform.can_join', 'platform.record_join_attempt'],
-  'rôle serveur : exactement can_join et record_join_attempt, dans platform (T5b, strict nécessaire)');
+  array['platform.can_join', 'platform.record_join_attempt', 'platform.set_org_module'],
+  'rôle serveur : exactement can_join, record_join_attempt (T5b) et set_org_module (T6a), dans platform');
 select schema_privs_are('platform_private', 'authenticated', array['USAGE'], 'authenticated : USAGE seul sur platform_private');
 select schema_privs_are('platform_private', 'anon', array[]::text[], 'anon : aucun accès à platform_private');
 
