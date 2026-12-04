@@ -1,0 +1,67 @@
+# Ouvrir un nouveau CSE client
+
+Procédure d'ouverture d'un CSE (T6b). Tant que l'espace super-admin n'existe pas, elle passe par un script lancé contre la base, avec le garde-fou de cible : aujourd'hui **hub-dev seulement**, et seulement pour les deux CSE de démo (`npm run demo:dev`). Les étapes, elles, sont celles de tout futur CSE ; chacune est faite par une fonction de la base réservée au serveur et journalisée.
+
+## Les quatre étapes
+
+### 1. Créer le CSE
+
+Il faut :
+- un **sous-domaine** : lettres minuscules, chiffres et tirets, par exemple `acme`. Le CSE sera servi sur `https://acme.hub.bressia.fr` (plus tard : sur le domaine définitif) ;
+- un **nom affiché**, par exemple « CSE Acme » : il apparaît sur la page de connexion, l'accueil et l'affiche QR ;
+- une **couleur** (`branding.couleur`, par exemple `#2563eb`) : couleur de la page de connexion et de l'accueil.
+
+Une ligne dans `platform.organizations`. Le sous-domaine est unique. Le changer plus tard casse les liens déjà envoyés et les affiches imprimées : bien le choisir dès le départ.
+
+### 2. Domaines e-mail autorisés (facultatif)
+
+`email_domains` : liste des domaines dont toute adresse peut rejoindre le CSE sans invitation (par exemple `acme.fr`).
+- À ne mettre que si **tous** les porteurs d'une adresse de ce domaine sont des salariés couverts par le CSE (pas de domaine partagé avec une autre société, ni de domaine grand public comme `gmail.com`).
+- Sans domaine, on n'entre que par invitation : nominative, ou code collectif (affiche QR), créés ensuite par l'admin du CSE dans `/admin/invitations`.
+- Les CSE de démo n'en ont pas.
+
+### 3. Modules
+
+Activer les modules achetés : `platform.set_org_module(<sous-domaine>, <module>, true)`, réservée au serveur et journalisée (`enable_module`).
+
+Sur hub-dev : `npm run module:dev -- <sous-domaine> pronos on`.
+
+Suspendre : `off` (journalisé `suspend_module`). La ligne et les réglages du module sont gardés, et `on` le réactive.
+
+### 4. Inviter le premier admin
+
+`platform.invite_admin(<sous-domaine>, <adresse>)` :
+- réservée au serveur (`service_role`) : ni un admin de CSE ni un super-admin connecté ne peuvent l'appeler depuis l'application ;
+- crée une invitation **nominative**, à **usage unique**, valable **30 jours** (un an au plus), avec le rôle **admin** ;
+- est journalisée (`invite_admin`, sans l'adresse dans le journal).
+
+La personne se connecte ensuite sur `https://<sous-domaine>.hub.bressia.fr/connexion` avec cette adresse :
+1. elle reçoit le code par e-mail ;
+2. elle donne son nom sur `/bienvenue` ;
+3. elle devient **admin** du CSE (`join_org` applique le rôle de l'invitation ; journalisé `join_as_admin`).
+
+Ensuite, c'est elle qui invite les salariés : `/admin/invitations`, invitations **membre** uniquement. Un admin de CSE ne peut jamais créer d'invitation admin : `create_invitation` n'a pas de paramètre de rôle, et c'est vérifié par `supabase/tests/45_invitation_role.test.sql`.
+
+**Prérequis tant que le SMTP intégré de Supabase est utilisé** : il n'envoie qu'aux membres de l'équipe du projet Supabase. Un vrai CSE client exige d'abord un SMTP dédié (décision ouverte).
+
+## Aujourd'hui : les CSE de démo de hub-dev
+
+```bash
+npm run demo:dev -- --admin-email <adresse>
+```
+
+Le script (`scripts/demo-dev.mjs`, SQL dans `supabase/tests/fixtures/demo-dev.psql`) fait les quatre étapes pour `demo-a` et `demo-b` :
+- `demo-a` « CSE Démo A » (bleu) et `demo-b` « CSE Démo B » (vert), sans domaine e-mail ;
+- PRONOS sur demo-a ;
+- invitation du premier admin de demo-a pour l'adresse donnée ;
+- 5 membres fictifs sur demo-b, qui ne peuvent pas se connecter.
+
+Il donne aussi le rôle de super-admin à cette adresse, si le compte existe déjà : le relancer après la première connexion.
+
+Il est relançable sans doublon, et le même SQL est testé par pgTAP (`supabase/tests/50_demo_dev.test.sql`).
+
+L'adresse n'est passée qu'en argument : elle n'est écrite dans aucun fichier ni aucun commit (contrôlé par `tests/unit/demo-dev.test.ts`).
+
+## À venir
+
+Une commande générique (ou l'espace super-admin) pour ouvrir un CSE client quelconque, avec ces mêmes quatre étapes. Elle n'existe pas encore : décision à prendre avec la première vraie ouverture.
