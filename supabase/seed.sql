@@ -71,3 +71,9 @@ select o.id, i.email, i.code, now() + interval '30 days', m.user_id
     (null,                    'DEMB-6789')
   ) as i (email, code)
  where o.subdomain = 'demo-b';
+
+-- -----------------------------------------------------------------------------
+-- Modules (T6a) : PRONOS activé sur demo-a seulement, par la même fonction que
+-- sur hub-dev (journalisée). demo-b n'a aucun module.
+-- -----------------------------------------------------------------------------
+select platform.set_org_module('demo-a', 'pronos', true);
