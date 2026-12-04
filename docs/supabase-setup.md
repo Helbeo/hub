@@ -32,20 +32,31 @@ Ne jamais exposer `platform_private` (fonctions d'aide RLS), `public` ni `graphq
 
 Après chaque modification : **Save**, puis vérifier que l'appel à une table de `public` est refusé (l'API répond « Invalid schema: public »), de même pour `graphql_public`.
 
-## Auth de hub-dev (T4, réglages manuels)
+## Auth de hub-dev (T4, T6b, réglages manuels)
 
 À faire à la main dans le tableau de bord de hub-dev (ces réglages ne passent pas par une migration). En local et dans la CI, ils sont dans `supabase/config.toml` (section `[auth]`) et `supabase/templates/connexion.html`.
 
 | # | Où | Réglage | Valeur |
 |---|---|---|---|
-| 1 | **Authentication → URL Configuration** | **Site URL** | `http://localhost:3000` (provisoire : le domaine définitif et le déploiement viendront en T6) |
-| 2 | même page, **Redirect URLs** → **Add URL** | adresses de retour autorisées | `http://*.localhost:3000/**` (une seule ligne ; supprimer toute autre ligne) |
+| 1 | **Authentication → URL Configuration** | **Site URL** | `https://hub.bressia.fr` (T6b ; avant : `http://localhost:3000`) |
+| 2 | même page, **Redirect URLs** → **Add URL** | adresses de retour autorisées | exactement deux lignes, et aucune autre : `https://*.hub.bressia.fr/**` (T6b) et `http://*.localhost:3000/**` |
 | 3 | **Authentication → Sign In / Providers** (section *User Signups*) | **Allow new users to sign up** | **désactivé** |
 | 4 | même page, fournisseur **Email** | **Enable Email provider** | activé |
 | 5 | même page, fournisseur **Email** | **Email OTP Expiration** | `900` secondes (15 minutes) |
 | 6 | même page, fournisseur **Email** | **Email OTP Length** | `6` |
 | 7 | **Authentication → Emails → Templates → Magic Link** | **Subject** | `Votre lien de connexion` |
 | 8 | même page | **Body** (onglet *Source*) | copie exacte du modèle ci-dessous, puis **Save** |
+
+### Saisie exacte des lignes 1 et 2 (T6b, mise en ligne sur hub.bressia.fr)
+
+1. **Authentication → URL Configuration**.
+2. **Site URL** : effacer la valeur, saisir `https://hub.bressia.fr` (sans `/` final), **Save URL**.
+3. **Redirect URLs** : **Add URL** → `https://*.hub.bressia.fr/**` → **Save URLs**.
+4. Vérifier que la liste contient exactement ces deux lignes, et supprimer toute autre ligne (icône corbeille) :
+   - `https://*.hub.bressia.fr/**`
+   - `http://*.localhost:3000/**`
+
+Pourquoi : le lien de l'e-mail renvoie vers `https://<cse>.hub.bressia.fr/auth/confirmer`. Supabase n'accepte cette adresse de retour que si elle correspond à une ligne de la liste ; sinon, il la remplace par la *Site URL*, qui répond « CSE introuvable ». `*` ne couvre qu'un niveau (`demo-a`), jamais `x.demo-a`. La *Site URL* ne sert qu'en dernier recours ; elle ne contient aucun CSE.
 
 Ne rien changer d'autre : pas de fournisseur supplémentaire, pas de connexion anonyme (liste ci-dessous). Le service d'envoi intégré de Supabase reste utilisé (limité à quelques e-mails par heure, et uniquement vers les adresses des membres de l'équipe du projet) : le choix d'un service SMTP est une décision ouverte.
 
