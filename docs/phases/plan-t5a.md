@@ -1,6 +1,8 @@
 # Plan — T5a : invitations et adhésion, côté base
 
-> Réponse à `docs/phases/demande-t5a.md`. **Plan proposé, en attente de validation par Lucas.**
+> Réponse à `docs/phases/demande-t5a.md`. Plan validé par Lucas le 04/12/2026, avec les réponses enregistrées dans la demande (journal, limitation avant connexion, heure glissante).
+
+## Statut : en cours
 
 ## Ce que fait la tâche
 
@@ -14,7 +16,16 @@ Les trois voies d'entrée de Kollex, adresse vérifiée obligatoire dans tous le
 
 ## Contenu de la migration
 
-### 1. `platform.invitations`
+### 1. `platform.audit_log` (journal)
+
+Colonnes de Kollex : `id`, `org_id` (null = action plateforme), `actor_id` (→ `auth.users`, `set null`), `action`, `details` (objet JSON), `created_at`. Index `(org_id, created_at desc)` et `(actor_id)`.
+
+- **Écriture** : uniquement par `platform_private.audit(org, action, details)`, appelée par les fonctions `security definer` (exécutable par aucun rôle de l'API). Aucune écriture directe, pour personne.
+- **Lecture** : admins de leur CSE (`select` pour `authenticated` + politique RLS).
+- **Minimisation (RGPD)** : pour une invitation, `details = {"invitation_id": …}` seulement ; jamais l'adresse ni le code. Vérifié par un test.
+- Actions journalisées : `create_invitation`, `revoke_invitation` (comme Kollex ; une seconde révocation, sans effet, n'est pas journalisée).
+
+### 2. `platform.invitations`
 
 | Colonne | Type | Kollex |
 |---|---|---|
@@ -27,21 +38,20 @@ Les trois voies d'entrée de Kollex, adresse vérifiée obligatoire dans tous le
 | `created_at` | `timestamptz not null default now()` | identique |
 
 - `check (email is not null or code is not null)` (Kollex).
-- Clés étrangères composites `(used_by, org_id)` et `(created_by, org_id)` → `memberships (user_id, org_id)`, `on delete set null (colonne)` (Kollex : vers `profiles (id, org_id)`) : une invitation ne peut désigner que des membres de **son** CSE.
-- Index : `(org_id)`, `(email) where used_at is null` (Kollex), plus les index des deux clés étrangères (advisor « unindexed_foreign_keys »).
-- **RLS** : une seule politique `select`, `org_id = current_org_id() and is_org_admin()`. GRANT `select` seul pour `authenticated` ; rien pour `anon` ; aucune écriture directe pour personne.
-- **Différence avec Kollex** : le super-admin ne lit pas les invitations (demande : « admins de son CSE uniquement ») ; pas de colonne `display_name` (ajoutée dans Kollex par l'import CSV, migration 31 : à reprendre avec l'import). Les deux restent de simples ajouts pour la migration de Kollex.
+- Clés étrangères composites `(used_by, org_id)` et `(created_by, org_id)` → `memberships (user_id, org_id)`, `on delete set null (colonne)` : une invitation ne désigne que des membres de **son** CSE.
+- Index : `(org_id)`, `(email) where used_at is null` (Kollex), et ceux des deux clés étrangères.
+- **RLS** : politique `select` pour les admins de leur CSE ; `select` seul pour `authenticated` ; rien pour `anon` ni `service_role` ; aucune écriture directe.
 
-### 2. Règle d'entrée unique : `platform_private.join_right(p_org, p_email, p_code)`
+### 3. Règle d'entrée unique : `platform_private.join_right(org, email, code)`
 
-Pour que `join_org` et `can_join` soient **d'accord par construction**, la règle est écrite une seule fois, dans une fonction interne qui n'est exécutable par aucun rôle de l'API (appelée uniquement depuis les deux fonctions `security definer`). Elle renvoie l'invitation à consommer (verrouillée `for update`) et le résultat : `invitation`, `email_domain`, `invalid_code` ou `not_allowed`. Mêmes conditions que Kollex (migrations 25 et 32) :
+Écrite une seule fois et appelée par `join_org` **et** `can_join` : elles sont d'accord par construction (et un test le vérifie sur 24 cas). Interne : exécutable par aucun rôle de l'API. Renvoie `invitation_id` (verrouillée `for update`) et `via` : `invitation`, `email_domain`, `invalid_code` ou `not_allowed`. Conditions de Kollex (migrations 25 et 32) :
 
-- avec code : même CSE, `upper(code)` égal au code saisi (casse et espaces ignorés), non utilisé, non révoqué, non expiré, et `email` vide ou égal à l'adresse ;
-- sans code : invitation nominative non utilisée, non révoquée, non expirée (la plus ancienne), sinon domaine autorisé.
+- avec code : même CSE, code égal (casse et espaces ignorés), non utilisé, non révoqué, non expiré, adresse vide ou égale ; **un code saisi exclut les autres voies** (code faux = refus même si le domaine est autorisé, comme Kollex) ;
+- sans code : invitation nominative valide (la plus ancienne), sinon domaine autorisé.
 
-### 3. `platform.join_org(p_display_name text, p_subdomain text, p_code text default null) → jsonb`
+### 4. `platform.join_org(p_display_name text, p_subdomain text, p_code text default null) → jsonb`
 
-`security definer`, `search_path = ''`, `EXECUTE` pour `authenticated` seulement. Étapes et messages repris de Kollex (migration 32, état final) :
+`security definer`, `search_path = ''`, `EXECUTE` pour `authenticated` seulement.
 
 | Cas | Résultat |
 |---|---|
@@ -50,43 +60,37 @@ Pour que `join_org` et `can_join` soient **d'accord par construction**, la règl
 | déjà membre de ce CSE | `{"status": "member", "role": …}` (idempotent, rien ne change) |
 | membre d'un autre CSE | erreur 42501 « Ce compte appartient déjà à un autre CSE. » |
 | adresse non vérifiée | erreur 42501 « Votre adresse e-mail n'est pas vérifiée. » |
-| 10 codes erronés dans l'heure | erreur « Trop de codes erronés. Réessayez dans une heure. » |
+| 10 codes erronés dans l'heure glissante | erreur « Trop de codes erronés. Réessayez dans une heure. » |
 | code invalide, expiré, révoqué, utilisé, d'un autre CSE, réservé à une autre adresse | `{"status": "invalid_code"}` (pas d'erreur, pour que l'essai raté soit enregistré : Kollex S-05) |
 | ni invitation ni domaine | erreur « Votre adresse ne permet pas de rejoindre ce CSE. Demandez un code d'invitation à votre CSE. » |
-| accepté | membership `member`, invitation marquée `used_at`/`used_by` ; `{"status": "joined", "role": "member", "via": "invitation" \| "email_domain"}` |
+| nom affiché invalide | erreur 23514 « Nom affiché invalide : 1 à 60 caractères, sans retour à la ligne ni caractère de contrôle. » |
+| accepté | adhésion `member`, invitation marquée `used_at`/`used_by` ; `{"status": "joined", "role": "member", "via": "invitation" \| "email_domain"}` |
 
-- **Nom affiché** : `btrim(p_display_name)` ; s'il est vide (ou `null`), partie locale de l'e-mail mise en forme comme Kollex (`marie.dupont` → « Marie Dupont », 60 caractères au plus). Validation par la contrainte existante de `memberships` ; une violation est traduite en erreur 23514 « Nom affiché invalide : 1 à 60 caractères, sans retour à la ligne ni caractère de contrôle. » (le message brut de Postgres est en anglais).
-- **Limite d'essais (Kollex S-05)** : table interne `platform_private.join_code_failures (user_id, created_at)`, RLS activé, aucun droit pour aucun rôle de l'API. Dans `platform_private` (jamais exposé) plutôt que `platform`.
-- **Concurrence** : deux comptes qui utilisent le même code au même instant → le verrou `for update` fait attendre le second, qui obtient `invalid_code`. Deux appels du même compte → la clé primaire de `memberships` garantit une seule adhésion.
-- **Différences avec Kollex** : paramètre `p_display_name` ajouté (en tête, comme demandé) ; rôle `member` au lieu de `player`.
+- **Nom affiché** : celui saisi (espaces retirés aux extrémités), validé par la contrainte existante de `memberships` ; vide ou `null` → partie locale de l'adresse mise en forme comme Kollex (`marie.dupont` → « Marie Dupont »).
+- **Codes erronés** : table interne `platform_private.join_code_failures`. **Blocage pour une heure glissante**, pas définitif : 11e essai refusé, accepté de nouveau une heure après (test avec horloge simulée : les essais enregistrés sont reculés de 30 puis 61 minutes). Le blocage ne vise que les essais **avec code**. Lignes de plus de 24 h purgées à chaque nouvel essai raté.
+- **Concurrence** : même code utilisé par deux comptes au même instant → le verrou fait attendre le second, qui obtient `invalid_code`. Deux appels simultanés du même compte → le second répond `member`.
 
-### 4. `platform.create_invitation(p_email text default null, p_expires_at timestamptz default null) → jsonb` et `platform.revoke_invitation(p_id uuid) → jsonb`
+### 5. `platform.create_invitation(p_email text default null, p_expires_at timestamptz default null)` et `platform.revoke_invitation(p_id uuid)`
 
 `security definer`, `search_path = ''`, `EXECUTE` pour `authenticated` seulement. Reprises de Kollex (migration 25) :
 
-- refus « Action réservée aux admins du CSE. » (42501) si l'appelant n'est pas admin de son CSE ; tout se passe dans **son** CSE (jamais de paramètre `org_id`) ;
-- création : expiration par défaut 14 jours ; « La date d'expiration doit être dans le futur. » ; « Une invitation ne peut pas durer plus d'un an. » ; adresse normalisée (`lower(trim)`), « Adresse e-mail invalide. » ; code toujours généré ; renvoie `id`, `code`, `email`, `expires_at` ;
-- révocation : « Invitation introuvable. » (y compris pour une invitation d'un autre CSE : rien n'est révélé) ; « Cette invitation a déjà été utilisée : elle ne peut plus être révoquée. » ; révoquer deux fois est sans effet ; renvoie `id`, `revoked_at`.
-- **Code** (`platform_private.new_invitation_code()`, version de Kollex migration 33) : 8 caractères tirés par `extensions.gen_random_bytes` (sans biais), alphabet sans caractère ambigu `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, format `XXXX-XXXX`, unique. Exécutable par aucun rôle de l'API.
-- **Ordre des paramètres** : inversé par rapport à Kollex (`p_expires_at, p_email`), comme demandé. Sans effet pour l'application (appels par nom de paramètre).
+- « Action réservée aux admins du CSE. » (42501) pour un membre, un super-admin sans CSE, un compte sans CSE ; tout se passe dans le CSE de l'appelant (aucun paramètre `org_id`) ;
+- création : 14 jours par défaut ; « La date d'expiration doit être dans le futur. » ; « Une invitation ne peut pas durer plus d'un an. » ; adresse normalisée, « Adresse e-mail invalide. » ; code toujours généré ; renvoie `id`, `code`, `email`, `expires_at` ;
+- révocation : « Invitation introuvable. » (aussi pour une invitation d'un autre CSE : rien n'est révélé) ; « Cette invitation a déjà été utilisée : elle ne peut plus être révoquée. » ; révoquer deux fois est sans effet ;
+- **code** (`platform_private.new_invitation_code()`, Kollex migration 33) : 8 caractères tirés par `extensions.gen_random_bytes`, sans biais, alphabet sans caractère ambigu, format `XXXX-XXXX`, unique.
 
-### 5. `platform_private.can_join(p_subdomain text, p_email text, p_code text default null) → boolean`
+### 6. Fonctions du serveur (`service_role` uniquement)
 
-Pour le serveur (T5b), avant qu'un compte existe : « cette adresse a-t-elle le droit d'entrer ? ». `security definer`, `search_path = ''`. **Ne consomme rien** et n'enregistre aucun essai.
+- **`platform_private.can_join(p_subdomain, p_email, p_code default null) → boolean`** : vrai exactement quand `join_org` accepterait (`joined` ou `member`) un compte **vérifié** ayant cette adresse. Compte existant membre de ce CSE → vrai ; d'un autre CSE → faux ; sinon `join_right`. Ne consomme rien, n'enregistre rien. La vérification de l'adresse se fera par la connexion elle-même.
+- **`platform_private.record_join_attempt(p_ip_hash, p_subdomain, p_window default '1 hour') → integer`** : prépare la limite d'avant connexion de T5b, **en base** (Vercel = plusieurs instances). Enregistre l'essai dans `platform_private.join_attempts (ip_hash, subdomain, created_at)` et renvoie le nombre d'essais de cette empreinte sur ce sous-domaine dans la fenêtre (24 h au plus), celui-ci compris. Purge les lignes de plus de 24 h à chaque appel. L'empreinte doit faire 64 caractères hexadécimaux (HMAC-SHA-256 calculé par le serveur avec une clé secrète, en T5b) : une IP en clair est refusée. **Seuil et branchement : T5b.**
 
-Définition : `can_join` répond **vrai exactement quand `join_org` accepterait** (`joined` ou `member`) un compte **vérifié** ayant cette adresse :
+**Droits de `service_role`** (premier usage, strict nécessaire) : `USAGE` sur `platform_private` + `EXECUTE` sur ces deux fonctions. Aucune table, aucune autre fonction (test : liste fermée). Pas les `grant … on all tables/functions` de Kollex (migrations 18-19).
 
-- CSE inconnu, adresse vide → faux ;
-- un compte existe déjà avec cette adresse : membre de ce CSE → vrai ; membre d'un autre CSE → faux ;
-- sinon : `join_right` (même fonction que `join_org`) → vrai pour `invitation` et `email_domain`.
+### 7. Tables internes de `platform_private`
 
-La vérification de l'adresse n'est pas une entrée de `can_join` : elle sera faite par la connexion elle-même (code ou lien reçu à cette adresse).
+`join_code_failures` et `join_attempts` : clé primaire technique, RLS activé avec une politique explicite « personne » (`using (false)`), aucun droit pour aucun rôle de l'API. La politique explicite écrit l'intention et évite l'alerte 0008 « RLS sans politique », qui porte aussi sur les schémas non exposés.
 
-**Droits** (premier usage de `service_role`, strict nécessaire) : `USAGE` sur `platform_private` + `EXECUTE` sur `can_join`. Rien d'autre : pas les `grant … on all tables/functions` de Kollex (migrations 18-19). `service_role` garde son `USAGE` sur `platform` (T1) et aucune table.
-
-### 6. Advisors
-
-`join_org`, `create_invitation`, `revoke_invitation` : `security definer`, exécutables par `authenticated` (pas `anon`) → l'advisor signalera **0029** sur chacune (pas 0028). Ce sont des RPC voulues (écritures uniquement par fonctions `security definer`, règle de `CLAUDE.md`). La liste nommée de `plan-t3.md` devient la **liste des exceptions 0028/0029** :
+### 8. Advisors : liste des exceptions 0028/0029
 
 | Fonction | Rôles | Rôle de la fonction | Depuis |
 |---|---|---|---|
@@ -95,30 +99,50 @@ La vérification de l'adresse n'est pas une entrée de `can_join` : elle sera fa
 | `platform.create_invitation(text, timestamptz)` | `authenticated` | admin : créer une invitation dans son CSE | T5a |
 | `platform.revoke_invitation(uuid)` | `authenticated` | admin : révoquer une invitation de son CSE | T5a |
 
-`can_join` (dans `platform_private`, non exposé, `service_role` seul) n'est pas signalée.
+Toutes les écritures passent par des fonctions `security definer` (règle de `CLAUDE.md`) : ces trois RPC sont donc voulues. Elles ne donnent que 0029 (pas `anon`). Contrôlé par `20_org_public` : liste exacte pour 0028/0029, et `get_org_public` seule pour 0028.
 
-## Tests pgTAP
+**Advisor (splinter) en local**, schéma exposé `platform` : exactement ces 5 alertes (0028 ×1, 0029 ×4), aucune autre.
 
-- **`25_invitations` (nouveau)**, sur le jeu d'essai (CSE a et b) plus des comptes vérifiés hors CSE :
-  - chaque voie : code, code réservé à son adresse, invitation nominative sans code, domaine ; nom affiché fourni, vide (→ partie locale) ou invalide (→ refus) ; membership `member` dans le bon CSE ; invitation marquée utilisée par ce compte ;
-  - refus : code expiré, révoqué, déjà utilisé, d'un autre CSE, réservé à une autre adresse, inconnu (`invalid_code`) ; invitation nominative expirée ou révoquée ; adresse non vérifiée ; domaine non autorisé ; CSE inconnu ; visiteur non connecté ; membre d'un autre CSE ; 11e code erroné dans l'heure ;
-  - double appel → `member`, aucune ligne en plus ;
-  - création/révocation : format et unicité du code, expiration par défaut et bornes, adresse normalisée ou refusée, révocation idempotente, invitation utilisée non révocable ;
-  - membre non admin : ne crée pas, ne révoque pas, ne lit aucune invitation ; admin de A : ne voit pas celles de B, ne révoque pas celles de B (« introuvable ») ; personne n'écrit directement dans `invitations` ;
-  - `can_join` : `anon` et `authenticated` refusés (42501) ; `service_role` peut ; **tableau de concordance** : pour chaque cas (au moins 15), `can_join` est comparé au résultat réel de `join_org` d'un compte vérifié de même adresse ; `can_join` ne consomme rien (appelée deux fois, toujours vrai ; invitation toujours non utilisée) ;
-  - fonctions : `security definer`, `search_path` vide ; `join_right`, `new_invitation_code` exécutables par aucun rôle de l'API ; `service_role` exécute exactement `can_join`.
-- **Mis à jour** : `01_schema` (tables de `platform` et `platform_private`, fonctions de `platform_private`) ; `10_isolation` (jeu d'essai avec une invitation par CSE, `invitations` dans les tables couvertes par l'isolation, tentatives d'écriture directe, listes fermées des fonctions de `anon`, `authenticated`, `service_role`) ; `20_org_public` (le contrôle 0028/0029 compare à la liste ci-dessus).
+## Écarts avec Kollex (pour la migration de Kollex)
 
-## Fin de tâche
+- `invitations` : pas de colonne `display_name` (ajoutée dans Kollex par l'import CSV, migration 31 : à reprendre avec l'import) ; le super-admin ne lit pas les invitations (Kollex : oui).
+- `audit_log` : mêmes colonnes ; `details` doit être un objet JSON (contrainte ajoutée) ; lecture par les admins de leur CSE seulement (Kollex : aussi le super-admin) ; `details` des invitations sans adresse ni date d'expiration (Kollex : `email`, `expires_at`). Les lignes de Kollex qui contiennent des adresses devront être nettoyées lors de la migration.
+- `join_code_failures` : `public` → `platform_private`, avec une clé primaire `id`.
+- `join_org` : paramètre `p_display_name` en tête ; rôle `member` au lieu de `player` ; nom par défaut « Membre » (Kollex : « Joueur ») si la partie locale est vide ; essais ratés purgés après 24 h ; horloge `now()` (Kollex : `app_now()`, horloge simulable des tests du jeu).
+- `create_invitation` : ordre des paramètres inversé (`p_email, p_expires_at`) ; appels par nom de paramètre, sans effet pour l'application.
+- `_me_admin`, `_audit`, `_new_invitation_code` (`public`) → contrôles `current_org_id()`/`is_org_admin()`, `platform_private.audit`, `platform_private.new_invitation_code` ; codes déjà distribués conservés tels quels.
+- Nouveau, sans équivalent dans Kollex : `can_join`, `record_join_attempt`, `join_attempts`.
 
-`npm run lint`, `npm run build` ; CI verte (lint, build, pgTAP, Playwright) ; `npm run db:push:dev` (essai à blanc puis envoi) ; advisors de hub-dev (attendu : 0028 + 0029 sur `get_org_public`, 0029 sur les trois nouvelles fonctions, rien d'autre ; performance : aucune alerte) ; procédure de vérification manuelle dans ce plan.
+## Décisions ouvertes
+
+- **Durée de conservation du journal (`audit_log`)** : à décider (RGPD) ; ensuite, purge automatique.
+- **Purge planifiée** : `join_code_failures` et `join_attempts` sont purgées à chaque nouvel essai. Sans aucun essai pendant plusieurs jours, de vieilles lignes restent jusqu'au suivant. Une tâche pg_cron quotidienne (`platform_*`) réglerait ce point, avec celle du journal.
+- **Seuil d'essais avant connexion** et branchement dans le formulaire : T5b.
+
+## Tests
+
+- **`25_invitations` (nouveau, 153 contrôles)** :
+  - création : format et unicité du code, 14 jours par défaut, date passée, plus d'un an, adresse invalide ou normalisée ; révocation, révocation idempotente, invitation inconnue ou d'un autre CSE introuvable ; invitation utilisée non révocable ;
+  - journal : 8 créations, 2 révocations, auteur = l'admin, `details` = `invitation_id` seulement, aucune adresse ni code ;
+  - membre non admin : ne crée pas, ne révoque pas, ne lit ni invitations ni journal ; admin B : ne voit ni ne révoque celles de A ; super-admin, compte sans CSE, visiteur, serveur : refusés ;
+  - `can_join`, `record_join_attempt` : `anon` et `authenticated` refusés, `service_role` autorisé ; `join_right`, `new_invitation_code`, `audit` : aucun rôle de l'API ; le serveur ne lit aucune table directement ;
+  - **concordance sur 24 cas** : pour chacun, résultat attendu de `join_org` (appelée puis annulée) **et** `can_join` identique (code valide, en minuscules avec espaces, inconnu, expiré, révoqué, utilisé, d'un autre CSE, réservé à une autre adresse ou à la sienne ; invitation nominative valide, d'un autre CSE, expirée, révoquée, adresse en majuscules ; domaine autorisé, d'un autre CSE, avec code faux ; déjà membre, avec ou sans code ; membre d'un autre CSE ; CSE inconnu ; sous-domaine en majuscules) ; rien consommé par ces essais ; `can_join` sans compte, adresse vide ou `null`, appelée deux fois sans rien consommer ;
+  - adhésion réelle par les trois voies ; nom saisi, vide (« Nomme », « Marie Dupont », « Jean Martin »), 60 caractères accepté, 61 ou retour à la ligne refusés ; double et triple appel idempotents ; second CSE refusé ; un code ne sert qu'une fois ; adresse non vérifiée refusée (domaine et code valide) ; membre de B refusé sur A, même avec un code valide (non consommé) ;
+  - **heure glissante** : 10 codes faux, 11e refusé même avec un code valide, toujours refusé 30 min plus tard, sans code le blocage ne s'applique pas, accepté 61 min après ; purge après 24 h ;
+  - `record_join_attempt` : comptage par empreinte et sous-domaine (normalisé), IP en clair refusée, fenêtre de plus de 24 h refusée, fenêtres d'1 h et de 3 h, purge après 24 h.
+- **Mis à jour** : `01_schema` (tables de `platform` et `platform_private`, fonctions de `platform_private`, `USAGE` de `service_role`) ; `10_isolation` (une invitation et une ligne de journal par CSE dans le jeu d'essai ; `invitations` et `audit_log` dans le contrôle d'isolation : rien vu d'un autre CSE, visibles des seuls admins ; tentatives d'écriture directe ; toutes les fonctions `security definer` à `search_path` vide ; listes fermées des fonctions de `anon`, `authenticated` et `service_role`) ; `20_org_public` (liste 0028/0029).
+- **Preuve que les tests détectent une erreur** (en local, puis base remise à zéro) : `can_join` remplacée par « toujours vrai » → échecs sur les cas de concordance et « sous-domaine null » ; contrôle de l'empreinte retiré → échec du test « IP en clair ».
+- Total : 346 contrôles pgTAP.
+
+## Application sur hub-dev
+
+À compléter après la CI.
 
 ## Impact
 
-- **Isolation entre CSE** : `invitations` porte `org_id`, RLS en double verrou, clés étrangères composites ; les fonctions d'admin n'agissent que dans le CSE de l'appelant ; `join_org` ne crée que l'adhésion de l'appelant ; `can_join` n'est pas joignable depuis le navigateur.
-- **Migration de Kollex** : `invitations` → `platform.invitations` colonne pour colonne (sans `display_name`, à ajouter avec l'import CSV) ; `join_code_failures` → `platform_private.join_code_failures`. Appels à adapter : `join_org` prend `p_display_name` et renvoie le rôle `member` ; codes déjà distribués conservés tels quels.
+- **Isolation entre CSE** : `invitations` et `audit_log` portent `org_id`, RLS en double verrou, clés étrangères composites pour les invitations, et elles sont couvertes par le test d'isolation général. Les fonctions d'admin n'agissent que dans le CSE de l'appelant ; `join_org` ne crée que l'adhésion de l'appelant ; `can_join` et `record_join_attempt` ne sont pas joignables depuis le navigateur.
+- **Migration de Kollex** : voir « Écarts avec Kollex ».
 
-## Questions pour Lucas
+## Vérification manuelle
 
-1. **Journal (`audit_log`)** : Kollex journalise la création et la révocation d'invitations. `platform.audit_log` n'existe pas encore dans le HUB. Proposition : **la créer dans cette migration**, compatible avec Kollex (`org_id`, `actor_id`, `action`, `details`, `created_at`), lisible par les admins de son CSE, écrite seulement par les fonctions ; y journaliser `create_invitation` et `revoke_invitation` comme Kollex. Sinon : pas de journal en T5a, ajouté plus tard (et ces deux fonctions retouchées à ce moment).
-2. **Anti-force brute pour `can_join`** : elle ne compte pas les essais (pas de compte à qui les rattacher). La limite pour le formulaire d'avant connexion sera donc à faire en T5b (côté serveur). D'accord ?
+À compléter après la CI.

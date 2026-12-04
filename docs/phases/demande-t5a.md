@@ -16,3 +16,15 @@ Une migration :
 Tests pgTAP (25_invitations) : chaque voie d'adhésion fonctionne ; code expiré, révoqué, déjà utilisé, d'un autre CSE = refus ; adresse non vérifiée = refus ; membre d'un autre CSE = refus ; double appel = idempotent ; un membre (non admin) ne peut ni créer ni révoquer ni lire les invitations ; un admin de A ne voit ni ne révoque celles de B ; anon et authenticated ne peuvent pas appeler can_join ; service_role peut ; can_join et join_org sont d'accord sur tous les cas.
 
 Pas de code applicatif dans cette tâche (ce sera 5b). Plan avant de coder. Fin : CI verte, db:push:dev, advisors, procédure de vérification.
+
+## Réponses de Lucas au plan
+
+> Plan validé. Réponses :
+>
+> 1. audit_log : oui, dans cette migration. Compatible avec celui de Kollex (note les écarts dans plan-t5a.md pour la migration). Écritures uniquement par les fonctions security definer, aucune écriture directe ; lecture par les admins de leur CSE. Minimisation RGPD : pour une invitation, n'enregistre que l'identifiant de l'invitation, pas l'adresse e-mail ni le code en clair. Ajoute à la liste des décisions ouvertes : durée de conservation du journal.
+>
+> 2. Limite avant connexion : oui en 5b, mais persistante en base, pas en mémoire (Vercel = plusieurs instances). Prépare-la dès 5a : table platform_private.join_attempts (empreinte de l'IP, sous-domaine, horodatage), accessible seulement via une fonction réservée à service_role, avec purge des lignes de plus de 24 h. Le seuil et le branchement dans le formulaire viendront en 5b.
+>
+> Une précision sur join_org : après 10 codes faux, le compte est bloqué pour une heure glissante, pas définitivement. Vérifie-le dans un test (11e essai refusé, essai accepté une fois l'heure passée, en simulant l'horloge).
+>
+> Lance.
