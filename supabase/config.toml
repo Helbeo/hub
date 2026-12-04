@@ -267,6 +267,12 @@ otp_expiry = 900
 subject = "Votre lien de connexion"
 content_path = "./supabase/templates/connexion.html"
 
+# HUB (T5b) : un compte tout juste créé par le serveur (adresse non confirmée) reçoit ce
+# modèle au lieu du précédent. Même sujet, même contenu : le salarié ne voit aucune différence.
+[auth.email.template.confirmation]
+subject = "Votre lien de connexion"
+content_path = "./supabase/templates/connexion.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

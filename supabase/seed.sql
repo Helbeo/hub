@@ -52,3 +52,22 @@ select u.id, o.id, c.role, c.display_name
   from users u
   join comptes c on c.email = u.email
   join platform.organizations o on o.subdomain = c.cse;
+
+-- -----------------------------------------------------------------------------
+-- Invitations de démonstration sur demo-b (T5b), valables 30 jours :
+--   • nominative pour invite@exterieur.test (sans code à saisir) ;
+--   • code DEMB-2345 (tests Playwright) : http://demo-b.localhost:3000/rejoindre?code=DEMB-2345
+--   • code DEMB-6789 (vérification manuelle) : http://demo-b.localhost:3000/rejoindre?code=DEMB-6789
+-- Un code ne sert qu'une fois : pour recommencer, « npm run db:reset ».
+-- (demo-a accepte déjà toute adresse @demo-a.test : email_domains, plus haut.)
+-- -----------------------------------------------------------------------------
+insert into platform.invitations (org_id, email, code, expires_at, created_by)
+select o.id, i.email, i.code, now() + interval '30 days', m.user_id
+  from platform.organizations o
+  join platform.memberships m on m.org_id = o.id and m.role = 'admin'
+  cross join (values
+    ('invite@exterieur.test', 'DEMB-A234'),
+    (null,                    'DEMB-2345'),
+    (null,                    'DEMB-6789')
+  ) as i (email, code)
+ where o.subdomain = 'demo-b';

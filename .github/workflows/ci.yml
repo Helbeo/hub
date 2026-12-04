@@ -39,6 +39,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
       ROOT_DOMAIN: localhost:3000
+      # Valeur de test, publique (CI uniquement) ; la vraie clé est dans Vercel.
+      JOIN_ATTEMPT_SECRET: ci-test-join-attempt-secret-0123456789
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v7
@@ -97,6 +99,7 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
             echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
             echo "ROOT_DOMAIN=localhost:3000"
+            echo "JOIN_ATTEMPT_SECRET=ci-test-join-attempt-secret-0123456789"
           } > .env.local
       - name: Tests de bout en bout
         run: npm run test:e2e

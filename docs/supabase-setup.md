@@ -46,12 +46,16 @@ Après chaque modification : **Save**, puis vérifier que l'appel à une table d
 | 6 | même page, fournisseur **Email** | **Email OTP Length** | `6` |
 | 7 | **Authentication → Emails → Templates → Magic Link** | **Subject** | `Votre lien de connexion` |
 | 8 | même page | **Body** (onglet *Source*) | copie exacte du modèle ci-dessous, puis **Save** |
+| 9 | **Authentication → Emails → Templates → Confirm signup** (T5b) | **Subject** | `Votre lien de connexion` |
+| 10 | même page | **Body** (onglet *Source*) | **le même** modèle ci-dessous (copie exacte), puis **Save** |
 
 Ne rien changer d'autre : pas de fournisseur supplémentaire, pas de connexion anonyme. Le service d'envoi intégré de Supabase reste utilisé (limité à quelques e-mails par heure, et uniquement vers les adresses des membres de l'équipe du projet) : le choix d'un service SMTP est une décision ouverte.
 
 Le modèle est le même que `supabase/templates/connexion.html` (vérifié par `tests/unit/auth-rules.test.ts`). Le lien commence par `{{ .RedirectTo }}` : l'adresse de la page `/auth/confirmer` du CSE où la connexion a été demandée, qui ne contient jamais de paramètre.
 
-Modèle **Magic Link** (Body) :
+Pourquoi deux modèles (T5b) : un salarié qui rejoint son CSE pour la première fois n'a pas encore de compte. Le serveur le crée (adresse non confirmée) ; Supabase lui envoie alors « Confirm signup » au lieu de « Magic Link ». Les deux doivent être identiques (même lien vers `/auth/confirmer`, même code), ce que `tests/unit/auth-rules.test.ts` vérifie en local (`config.toml`).
+
+Modèle **Magic Link** et **Confirm signup** (Body, identique pour les deux) :
 
 ```html
 <!doctype html>
@@ -67,4 +71,4 @@ Modèle **Magic Link** (Body) :
 </html>
 ```
 
-Vérification après **Save** : *Authentication → Emails → Templates → Magic Link → Preview* affiche « Ouvrir la page de connexion » et un code à 6 chiffres.
+Vérification après **Save** : *Authentication → Emails → Templates → Magic Link → Preview*, puis *Confirm signup → Preview* : les deux affichent « Ouvrir la page de connexion » et un code à 6 chiffres.
