@@ -30,3 +30,15 @@ Tâche 6a du HUB : modules par CSE et purges planifiées. Lis CLAUDE.md et docs/
    - Playwright : membre de demo-a voit la tuile et la page /pronos ; membre de demo-b n'a ni tuile ni page (introuvable, sans contenu du module) ; visiteur non connecté = introuvable ; capture 12-accueil-modules.
 
 Plan avant de coder. Fin : CI verte, db:push:dev, advisors, vérification que les jobs pg_cron existent sur hub-dev, procédure de vérification.
+
+## Réponses de Lucas au plan
+
+Réponses :
+
+1. Option A, avec la marque dans app_metadata (jamais user_metadata, modifiable par l'utilisateur lui-même). Exemple : app_metadata.created_by = 'hub_join'. Test pgTAP : un compte marqué est purgé, un compte non marqué ne l'est jamais, un super-admin non plus.
+
+2. Commande npm run module:dev <sous-domaine> <module> on|off, avec le même garde-fou de cible que db:push:dev. Le script de démo de T6b la réutilisera.
+
+3. Option B : suspension. Ajoute disabled_at timestamptz null à org_modules. set_org_module(off) remplit disabled_at et garde la ligne et les réglages ; set_org_module(on) le remet à null. module_enabled et les tuiles ne tiennent compte que des modules sans disabled_at. Le journal enregistre l'activation, la suspension et la réactivation. L'effacement définitif des données d'un module sera une action séparée, plus tard : note-le comme décision ouverte dans plan-t6a.md.
+
+Lance.

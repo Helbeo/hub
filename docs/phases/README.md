@@ -17,3 +17,4 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | T5b | Parcours d'adhésion côté salarié : `/rejoindre`, création de compte par le serveur, `/bienvenue` | [demande](demande-t5b.md) | [plan](plan-t5b.md) |
 | T5c | Administration des invitations : `/admin/invitations`, verrou des méthodes de connexion | [demande](demande-t5c.md) | [plan](plan-t5c.md) |
 | T5d | Codes collectifs et affiche QR, `/admin/membres` et retrait d'un membre | [demande](demande-t5d.md) | [plan](plan-t5d.md) |
+| T6a | Modules par CSE (catalogue, activation et suspension, garde, tuiles) et purges planifiées (pg_cron) | [demande](demande-t6a.md) | [plan](plan-t6a.md) |

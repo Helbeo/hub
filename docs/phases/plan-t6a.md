@@ -1,6 +1,8 @@
 # Plan — T6a : modules par CSE et purges planifiées
 
-> Réponse à `docs/phases/demande-t6a.md`. **En attente de validation** (questions en fin de document).
+> Réponse à `docs/phases/demande-t6a.md`. Plan validé par Lucas le 04/12/2026 (réponses enregistrées dans la demande).
+
+## Statut : en cours (application et tests terminés en local ; hub-dev à suivre)
 
 ## 0. Vérifications préalables
 
@@ -23,19 +25,27 @@
   - `select` pour `authenticated`, aucun droit d'écriture.
   - RLS : lecture pour tout compte connecté.
   - Le format du code est contrôlé : `^[a-z][a-z0-9_]{1,30}$`, utilisable tel quel dans le préfixe des tâches et le nom d'un schéma.
-- **`platform.org_modules`** (`org_id` → organizations, `module` → modules.code, `enabled_at timestamptz not null default now()`, `settings jsonb not null default '{}'`, objet uniquement, clé primaire `(org_id, module)`).
+- **`platform.org_modules`** (`org_id` → organizations, `module` → modules.code, `enabled_at timestamptz not null default now()` (première activation), `disabled_at timestamptz` (suspension, réponse 3), `settings jsonb not null default '{}'`, objet uniquement, clé primaire `(org_id, module)`).
   - RLS : lecture par les membres de leur CSE (et par les super-admins, comme les autres tables du socle).
   - `select` pour `authenticated`, aucune écriture.
-- **`platform_private.module_enabled(p_module text) → boolean`** : vrai si le CSE de l'appelant (`current_org_id()`) a ce module.
+- **`platform_private.module_enabled(p_module text) → boolean`** : vrai si le CSE de l'appelant (`current_org_id()`) a ce module, **non suspendu**.
   - `stable`, `security definer`, `search_path = ''` ;
   - `execute` pour `authenticated` (aide RLS, comme `current_org_id()`) ;
   - faux sans CSE ou pour un module inconnu.
 - **`platform.set_org_module(p_subdomain, p_module, p_enabled) → boolean`** (état final) : `execute` pour `service_role` seul.
-  - Erreurs : « CSE introuvable. », « Module inconnu. ».
-  - Activer un module déjà actif ne change rien et n'est pas journalisé, de même pour désactiver un module déjà inactif.
-  - Journal : `enable_module` / `disable_module {module}`, avec `org_id` du CSE et `actor_id` vide (action plateforme).
-  - La liste fermée des fonctions réservées à `service_role` devient `can_join`, `record_join_attempt`, `set_org_module` (`20_org_public`). Ce n'est pas une alerte advisor : ni `anon` ni `authenticated` ne peuvent l'appeler.
-  - Pas encore d'interface pour l'appeler : ce sera l'espace super-admin. En attendant, on l'appelle par une requête SQL dans l'éditeur Supabase. C'est un appel de fonction, pas une modification de schéma, mais **voir question 2**.
+  - Verrou du CSE (deux appels simultanés passent l'un après l'autre).
+  - Erreurs : « CSE introuvable. », « Module inconnu. », « État invalide : on ou off. ».
+  - **on** : crée la ligne (journal `enable_module`) ou, si elle est suspendue, remet `disabled_at` à null (journal `resume_module`). `enabled_at` garde la date de la première activation.
+  - **off** : **suspension** (réponse 3) : remplit `disabled_at` (journal `suspend_module`) ; la ligne et ses réglages sont gardés.
+  - Demander l'état déjà en place ne change rien et n'est pas journalisé.
+  - Journal : `{module}` seulement, avec `org_id` du CSE et `actor_id` vide (action plateforme).
+  - La liste fermée des fonctions réservées à `service_role` devient `can_join`, `record_join_attempt`, `set_org_module` (`20_org_public`, `10_isolation`). Ce n'est pas une alerte advisor : ni `anon` ni `authenticated` ne peuvent l'appeler.
+  - En attendant l'espace super-admin : **`npm run module:dev -- <sous-domaine> <module> on|off`** (réponse 2).
+    - Même garde-fou de cible que `db:push:dev`.
+    - Arguments vérifiés avant tout envoi (format du sous-domaine et du module, `on`/`off`).
+    - Appel de `set_org_module` par l'API d'administration Supabase, sous le propriétaire de la fonction ; journalisé comme tout appel.
+    - Le script de démo de T6b le réutilisera.
+- **Décision ouverte : effacement définitif des données d'un module.** Une suspension ne supprime rien. L'effacement définitif (ligne `org_modules`, réglages, données du schéma du module pour ce CSE) sera une action séparée, à concevoir plus tard (avec PRONOS, quand il aura des données).
 - **Pas de rôles par module** pour l'instant. Si PRONOS en a besoin (par exemple un « animateur » distinct de l'admin du CSE), ils seront ajoutés avec PRONOS, dans `org_modules.settings` ou dans une table dédiée.
 
 ### Purges (fonctions de `platform_private`, sans droit pour l'API)
@@ -44,7 +54,7 @@ Chaque fonction prend une date de référence `p_now timestamptz default now()` 
 
 - **`purge_join_attempts(p_now)`** : `join_attempts` de plus de 24 h. `record_join_attempt` purge déjà au passage ; la tâche couvre les nuits sans essai.
 - **`purge_unused_accounts(p_now)`** : comptes `auth.users` qui remplissent toutes ces conditions :
-  - créés par le serveur (**voir question 1**) ;
+  - créés par le serveur : marque `app_metadata.created_by = 'hub_join'`, posée par `createPendingAccount` (réponse 1). La marque est dans `app_metadata`, que seule la clé secrète peut écrire, jamais dans `user_metadata`, modifiable par l'utilisateur lui-même. Un compte créé à la main dans Supabase, ou avant T6a, n'est donc jamais purgé ;
   - sans adhésion ;
   - jamais connectés (`last_sign_in_at is null`) ;
   - créés depuis plus de 7 jours ;
@@ -77,12 +87,14 @@ pg_cron sur Supabase compte en UTC : un horaire fixe en UTC tombe toujours en pl
   - Chaque `page`/`layout` doit appeler `exigerModule("<module>")` avec **son** code. Chaque fichier d'actions doit appeler `getModuleSession("<module>")` au début de chaque fonction exportée.
   - Tout autre type de fichier (route d'API, métadonnées) est refusé.
   - Preuve : je retirerai la garde d'une page pour vérifier que le test échoue.
-- **Accueil** : pour une session « ok », une tuile par module activé (nom et lien `/pronos`), dans l'ordre du catalogue. Aucun bloc si aucun module. `kollex` n'a pas encore de page : sa tuile n'est affichée que si une page existe (liste `MODULES_DISPONIBLES = ["pronos"]` dans le code).
+- **Accueil** : pour une session « ok », une tuile par module actif et non suspendu (nom et lien `/pronos`), dans l'ordre du catalogue. Aucun bloc si aucun module. `kollex` n'a pas encore de page : sa tuile n'est affichée que si une page existe (liste `MODULES_DISPONIBLES = ["pronos"]` dans le code).
 - **Statut HTTP** : même écart accepté qu'en T5c. Avec `cacheComponents`, un refus affiche « introuvable » avec `noindex`, mais le statut reste 200. Les tests vérifient l'absence de tout texte du module dans le HTML.
 
 ## 3. Seed local
 
-`pronos` est activé sur demo-a seulement (dans `seed.sql`, et dans la fixture pgTAP pour les tests). Rien n'est envoyé sur hub-dev : `pronos` y sera activé par `set_org_module` quand vous le déciderez.
+`pronos` est activé sur demo-a seulement, par `set_org_module` dans `seed.sql` (journalisé comme sur hub-dev).
+- Fixture pgTAP : `pronos` actif sur a, `kollex` suspendu sur b.
+- Rien n'est envoyé sur hub-dev : `pronos` y sera activé par `npm run module:dev` quand vous le déciderez.
 
 ## 4. Tests
 
@@ -113,14 +125,34 @@ pg_cron sur Supabase compte en UTC : un horaire fixe en UTC tombe toujours en pl
 - **Migration de Kollex** : aucune table de Kollex n'est concernée. Lors de la migration, chaque CSE Kollex recevra une ligne `org_modules (org_id, 'kollex')`, et les tâches `kollek-*` deviendront `kollek_*`.
 - **RGPD** : les purges réduisent ce qui est conservé (essais, comptes jamais utilisés, journal de plus d'un an).
 
-## Questions
+## Tests réalisés et preuves
 
-1. **Comment reconnaître un « compte créé par le serveur » ?** Rien ne les marque aujourd'hui.
-   - **A (recommandé)** : `createPendingAccount` ajoute un marqueur dans `app_metadata` (`hub_origine: "connexion"`), que seule la clé secrète peut écrire. La purge ne touche que les comptes marqués. Un compte créé à la main dans Supabase (un futur super-admin, par exemple) n'est jamais supprimé. Les comptes déjà créés sur hub-dev ne sont pas marqués, donc jamais purgés (nettoyage manuel si besoin).
-   - **B** : pas de marqueur. Tout compte sans adhésion, jamais connecté, de plus de 7 jours et non super-admin est purgé. C'est plus simple, mais un compte préparé à la main pourrait disparaître.
-2. **Activer un module sur hub-dev** : en attendant l'espace super-admin, `set_org_module` s'appelle par une requête SQL (`select platform.set_org_module('demo', 'pronos', true)`) dans l'éditeur Supabase. Est-ce acceptable au regard de la règle « jamais de modification manuelle dans l'interface Supabase » ? C'est une donnée, pas le schéma, et c'est journalisé. Sinon, je fournis un petit script `npm run module:dev -- <cse> <module> on|off`, qui vérifie la cible comme `db:push:dev`.
-3. **Désactiver un module** : la demande ne prévoit pas de colonne d'état. Désactiver supprime donc la ligne et ses `settings`.
-   - **A (recommandé, conforme à la demande)** : suppression ; les réglages repartent de zéro à la réactivation.
-   - **B** : ajouter `disabled_at`, pour garder les réglages pendant une suspension commerciale.
+- **pgTAP** : 519 contrôles, dont 70 dans `40_modules_purges`.
+  - Suspension et réactivation : réglages gardés, `module_enabled` faux pendant la suspension.
+  - Journal : `enable_module`, `suspend_module`, `resume_module`, rien pour un appel sans effet.
+  - Purge des comptes : un compte marqué est purgé ; jamais un compte non marqué, un super-admin, un compte dont la marque est dans `user_metadata`, un membre, un compte connecté ou un compte de moins de 7 jours.
+  - Les 3 tâches pg_cron existent, sous `postgres`.
+- **Unitaires** : 72, dont :
+  - règles des tuiles ;
+  - garde des modules (chaque layout, page et action, avec **son** code) ;
+  - marque `hub_join` à la création de compte, et aucune dans `user_metadata` ;
+  - arguments de `module:dev` et garde-fou avant toute requête.
+- **Playwright** : 34, dont `07-modules`.
+  - Tuile et page sur demo-a.
+  - Refus avec page « introuvable », `noindex` et aucun texte du module dans le HTML : membre de demo-b, visiteur, compte sans CSE, membre d'un autre CSE dont les cookies sont recopiés.
+  - Aucune tuile pour un visiteur.
+  - Capture `12-accueil-modules`.
+- **Les 8 comptes créés par le vrai parcours des tests e2e portent `created_by = hub_join`**, les 5 comptes du seed non.
+- **Preuves par la casse** (non commitées) :
+  - condition de marque retirée de la purge, puis condition de suspension retirée de `module_enabled` → 6 contrôles pgTAP échouent ;
+  - garde retirée de la page `/pronos`, ou mauvais code de module dans le layout → le test unitaire échoue ;
+  - garde ouverte à tout membre → le test Playwright de refus échoue.
+- **Advisor local (splinter)** : exactement les 6 exceptions déjà connues, rien de nouveau.
 
-Dès que tu valides, je code, je pousse sur `main`, puis je vérifie la CI, j'applique avec `db:push:dev`, je contrôle les advisors et les tâches pg_cron sur hub-dev, et je te donne la procédure de vérification.
+## Application sur hub-dev
+
+À compléter après la CI verte.
+
+## Vérification manuelle
+
+À compléter.
