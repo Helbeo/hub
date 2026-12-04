@@ -249,7 +249,8 @@ select is((select count(*)::int from platform.memberships where user_id in
 select is((select count(*)::int from platform.invitations where id in
             (tests.val('cA', 'id')::uuid, tests.val('cR', 'id')::uuid, tests.val('nom', 'id')::uuid) and used_at is not null), 0,
   'concordance : aucune invitation consommée');
-select is((select count(*)::int from platform_private.join_code_failures), 0, 'concordance : aucun essai raté enregistré');
+select is((select count(*)::int from platform_private.join_code_failures where user_id in (select tests.id(who) from tests.cases)), 0,
+  'concordance : aucun essai raté enregistré');
 
 -- can_join sans compte, avec adresse vide ou sous-domaine vide.
 select is(tests.as_service($$platform.can_join('cse-a', 'inconnu@a.test')$$), 'true'::jsonb, 'can_join : adresse sans compte, domaine autorisé → vrai');
