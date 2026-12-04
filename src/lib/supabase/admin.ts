@@ -5,8 +5,8 @@
 // Trois usages, et seulement ceux-là (T5b) :
 //   • canJoin            → platform.can_join (cette adresse peut-elle rejoindre ce CSE ?)
 //   • recordJoinAttempt  → platform.record_join_attempt (essais avant connexion)
-//   • createPendingAccount → auth.admin.createUser, adresse NON confirmée, seulement
-//     après un « oui » de canJoin (les inscriptions publiques restent fermées).
+//   • createPendingAccount → auth.admin.createUser, seulement après un « oui » de canJoin
+//     (les inscriptions publiques restent fermées).
 // Le client n'est pas exporté : aucun autre usage n'est possible sans modifier ce fichier.
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
@@ -39,10 +39,14 @@ export async function recordJoinAttempt(ipHash: string, subdomain: string): Prom
 }
 
 /**
- * Crée le compte (adresse non confirmée : c'est le lien ou le code de l'e-mail qui la
- * confirmera). Adresse déjà connue : sans effet, la suite est la même.
+ * Crée le compte, adresse marquée confirmée. Pourquoi : inscriptions fermées, Supabase
+ * refuse tout e-mail de connexion à un compte NON confirmé (« signup_disabled »).
+ * Sans danger : il n'existe aucun mot de passe, la seule façon d'ouvrir une session est
+ * le lien ou le code envoyé à cette adresse — la possession de la boîte est donc
+ * toujours prouvée avant tout accès (et join_org n'agit que pour une session ouverte).
+ * Adresse déjà connue : sans effet, la suite est la même (même e-mail, même délai).
  */
 export async function createPendingAccount(email: string): Promise<void> {
-  const { error } = await adminClient().auth.admin.createUser({ email, email_confirm: false });
+  const { error } = await adminClient().auth.admin.createUser({ email, email_confirm: true });
   if (error && error.code !== "email_exists") console.warn(`Création de compte refusée (${error.code ?? error.status})`);
 }

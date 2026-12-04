@@ -113,8 +113,9 @@ test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"serve
   assert.match(texte, /^import "server-only";$/m);
   assert.deepEqual([...texte.matchAll(/^export (?:async )?function (\w+)/gm)].map((m) => m[1]), ["canJoin", "recordJoinAttempt", "createPendingAccount"]);
   assert.deepEqual([...texte.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]), ["can_join", "record_join_attempt"]);
-  // Compte créé NON confirmé : c'est l'e-mail (lien ou code) qui confirme l'adresse.
-  assert.match(texte, /createUser\(\{ email, email_confirm: false \}\)/);
+  // Compte créé confirmé (sinon Supabase refuse l'e-mail : inscriptions fermées) ;
+  // la session n'existe qu'après le lien ou le code reçu à cette adresse.
+  assert.match(texte, /createUser\(\{ email, email_confirm: true \}\)/);
   assert.match(texte, /error\.code !== "email_exists"/);
   // Importé seulement par l'action de connexion (serveur).
   const importeurs = fichiers("src").filter((f) => f !== admin && readFileSync(f, "utf8").includes("@/lib/supabase/admin"));
