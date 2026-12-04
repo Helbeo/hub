@@ -1,4 +1,5 @@
-// /admin/invitations (T5c) : liste des invitations du CSE, création, lien à copier,
+// /admin/invitations (T5c, T5d) : liste des invitations du CSE, création (code
+// individuel ou collectif), lien à copier, compteur d'utilisations, affiche,
 // révocation. Lecture sous RLS (admins de leur CSE) ; écritures par les fonctions
 // de la base (actions.ts). Tout le contenu est produit après exigerAdmin().
 import { Suspense } from "react";
@@ -25,8 +26,10 @@ export default function PageInvitations() {
 }
 
 type Ligne = InvitationLue & {
+  max_uses: number;
   utilisateur: { display_name: string } | null;
   createur: { display_name: string } | null;
+  utilisations: { used_at: string; membre: { display_name: string } | null }[];
 };
 
 async function Contenu() {
@@ -36,9 +39,10 @@ async function Contenu() {
     supabase
       .from("invitations")
       .select(
-        "id, email, code, expires_at, used_at, revoked_at, created_at, " +
+        "id, email, code, expires_at, used_at, revoked_at, created_at, max_uses, " +
           "utilisateur:memberships!invitations_used_by_org_id_fkey(display_name), " +
-          "createur:memberships!invitations_created_by_org_id_fkey(display_name)",
+          "createur:memberships!invitations_created_by_org_id_fkey(display_name), " +
+          "utilisations:invitation_uses(used_at, membre:memberships(display_name))",
       )
       .order("created_at", { ascending: false })
       .limit(200)
@@ -52,7 +56,8 @@ async function Contenu() {
   const lienConnexion = await lienCse(session.subdomain, "/connexion");
   const lignes: LigneInvitation[] = await Promise.all(
     (invitations.data ?? []).map(async (i) => {
-      const statut = statutInvitation(i, maintenant);
+      const nombre = i.utilisations.length;
+      const statut = statutInvitation(i, maintenant, nombre);
       const type = typeInvitation(i);
       // Lien complet seulement pour une invitation active (le code entier ne part que dans ce cas).
       const lien =
@@ -68,6 +73,15 @@ async function Contenu() {
         creeLe: dateCourte(i.created_at),
         expireLe: dateCourte(i.expires_at),
         lien,
+        places: i.max_uses,
+        utilisations: nombre,
+        // Code collectif : qui l'a utilisé (nom affiché, date), plus récent d'abord.
+        membres:
+          type === "collectif"
+            ? [...i.utilisations]
+                .sort((a, b) => b.used_at.localeCompare(a.used_at))
+                .map((u) => ({ nom: u.membre?.display_name ?? "ancien membre", le: dateCourte(u.used_at) }))
+            : [],
       };
     }),
   );

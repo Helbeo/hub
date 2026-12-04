@@ -6,12 +6,13 @@
 // est appelable sans passer par le layout de /admin).
 import { refresh } from "next/cache";
 import { getAdminSession } from "@/lib/espace-admin";
-import { emailFacultatif, messageErreurBase, validerExpiration } from "@/lib/invitations";
+import { emailFacultatif, messageErreurBase, validerExpiration, validerPlaces } from "@/lib/invitations";
 import { lienCse } from "@/lib/liens-cse";
 import { createClient } from "@/lib/supabase/server";
 
 export type ResultatCreation =
   | { ok: true; type: "code"; code: string; lien: string | null }
+  | { ok: true; type: "collectif"; id: string; code: string; places: number; lien: string | null }
   | { ok: true; type: "nominative"; email: string; lien: string | null }
   | { ok: false; erreur: string }
   | null;
@@ -25,19 +26,35 @@ export async function creerInvitation(_precedent: ResultatCreation, formData: Fo
   const session = await getAdminSession();
   if (!session) return { ok: false, erreur: REFUS };
 
-  // 30 jours par défaut (formulaire), 90 au plus : contrôlé ici aussi.
+  // 30 jours par défaut (formulaire), 90 au plus : contrôlé ici aussi (codes collectifs compris).
   const expiration = validerExpiration(formData.get("expiration"), new Date());
   if (!expiration.ok) return { ok: false, erreur: expiration.erreur };
 
+  // Code collectif (affichage) : jamais nominatif, 2 à 2000 utilisations (200 par défaut).
+  const collectif = formData.get("genre") === "collectif";
+  const places = collectif ? validerPlaces(formData.get("places")) : ({ ok: true, places: 1 } as const);
+  if (!places.ok) return { ok: false, erreur: places.erreur };
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_invitation", {
-    p_email: emailFacultatif(formData.get("email")),
+    p_email: collectif ? null : emailFacultatif(formData.get("email")),
     p_expires_at: expiration.expiresAt,
+    p_max_uses: places.places,
   });
   if (error || !data) return { ok: false, erreur: messageErreurBase(error) };
-  const cree = data as { code: string; email: string | null };
+  const cree = data as { id: string; code: string; email: string | null; max_uses: number };
 
   refresh();
+  if (cree.max_uses > 1) {
+    return {
+      ok: true,
+      type: "collectif",
+      id: cree.id,
+      code: cree.code,
+      places: cree.max_uses,
+      lien: await lienCse(session.subdomain, "/rejoindre", { code: cree.code }),
+    };
+  }
   if (cree.email) {
     // Nominative : la personne se connecte simplement sur la page de connexion du CSE.
     return { ok: true, type: "nominative", email: cree.email, lien: await lienCse(session.subdomain, "/connexion") };
