@@ -22,6 +22,8 @@ import {
 export type LigneInvitation = {
   id: string;
   type: TypeInvitation;
+  /** Invitation du premier admin, créée par le serveur (T6b). */
+  admin: boolean;
   email: string | null;
   /** Code en clair si l'invitation est active ; sinon « DEMB-… ». */
   code: string;
@@ -196,7 +198,7 @@ function Liste({ lignes }: { lignes: LigneInvitation[] }) {
             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TON_STATUT[l.statut]}`} data-testid="statut">
               {l.statut === "utilisee" && l.utiliseePar ? `Utilisée par ${l.utiliseePar}` : LIBELLE_STATUT[l.statut]}
             </span>
-            <span className="text-xs text-muted-foreground">{LIBELLE_TYPE[l.type]}</span>
+            <span className="text-xs text-muted-foreground">{LIBELLE_TYPE[l.type]}{l.admin ? " · admin" : ""}</span>
             {l.type === "nominative" ? <span className="text-sm font-medium">{l.email}</span> : null}
             <span className="font-mono text-sm tracking-wider" data-testid="code">{l.type === "nominative" ? "" : l.code}</span>
           </div>

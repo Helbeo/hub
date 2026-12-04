@@ -27,6 +27,7 @@ export default function PageInvitations() {
 
 type Ligne = InvitationLue & {
   max_uses: number;
+  role: "member" | "admin";
   utilisateur: { display_name: string } | null;
   createur: { display_name: string } | null;
   utilisations: { used_at: string; membre: { display_name: string } | null }[];
@@ -39,7 +40,7 @@ async function Contenu() {
     supabase
       .from("invitations")
       .select(
-        "id, email, code, expires_at, used_at, revoked_at, created_at, max_uses, " +
+        "id, email, code, expires_at, used_at, revoked_at, created_at, max_uses, role, " +
           "utilisateur:memberships!invitations_used_by_org_id_fkey(display_name), " +
           "createur:memberships!invitations_created_by_org_id_fkey(display_name), " +
           "utilisations:invitation_uses(used_at, membre:memberships(display_name))",
@@ -66,6 +67,7 @@ async function Contenu() {
       return {
         id: i.id,
         type,
+        admin: i.role === "admin",
         email: i.email,
         code: codeAffiche(i.code, statut),
         statut,
