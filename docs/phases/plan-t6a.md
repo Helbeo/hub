@@ -2,7 +2,7 @@
 
 > Réponse à `docs/phases/demande-t6a.md`. Plan validé par Lucas le 04/12/2026 (réponses enregistrées dans la demande).
 
-## Statut : en cours (application et tests terminés en local ; hub-dev à suivre)
+## Statut : terminé (04/12/2026)
 
 ## 0. Vérifications préalables
 
@@ -151,8 +151,35 @@ pg_cron sur Supabase compte en UTC : un horaire fixe en UTC tombe toujours en pl
 
 ## Application sur hub-dev
 
-À compléter après la CI verte.
+- CI verte sur `d856450` (lint, types, build, unitaires 72, pgTAP 519, Playwright 34).
+- Essai à blanc puis `db:push:dev` (cible vérifiée : hub-dev) : `20261207000007_modules_purges.sql` appliquée.
+- **Tâches pg_cron présentes sur hub-dev**, actives, sous `postgres` :
+  - `platform_purge_join_attempts` (`10 1 * * *`) ;
+  - `platform_purge_unused_accounts` (`20 1 * * *`) ;
+  - `platform_purge_audit_log` (`30 1 * * *`).
+- Advisors de hub-dev :
+  - sécurité : les 6 exceptions voulues, rien de nouveau ;
+  - performance : 16 INFO « index inutilisé » (base vide), dont `org_modules_module_idx`.
+- Droits vérifiés en lecture seule :
+  - RLS active sur `modules` et `org_modules` ;
+  - `set_org_module` : `service_role` seul (ni `anon` ni `authenticated`) ;
+  - `module_enabled` : `authenticated` ;
+  - aucune écriture directe dans `org_modules`, aucune lecture pour `anon` ;
+  - purges inaccessibles à l'API ;
+  - `postgres` peut supprimer dans `auth.users`.
+- `npm run module:dev -- cse-inexistant-t6a pronos on` sur hub-dev : cible vérifiée, puis « CSE introuvable. ». Rien de modifié (0 ligne `org_modules`, 0 ligne de journal).
+- hub-dev n'a **encore aucun CSE** : PRONOS y sera activé après la création d'un CSE (script de démo, T6b).
 
 ## Vérification manuelle
 
-À compléter.
+1. **Capture de la CI** (Actions → dernier passage → artefact `captures-ecrans`) : `12-accueil-modules`, l'accueil de demo-a avec la tuile PRONOS.
+2. **En local** (`npm run db:reset`, `npm run dev`, Mailpit sur http://127.0.0.1:54324) :
+   - `membre@demo-a.test` sur http://demo-a.localhost:3000 : tuile « PRONOS » → page « PRONOS — bientôt disponible » ;
+   - `membre@demo-b.test` sur http://demo-b.localhost:3000 : aucune tuile ; http://demo-b.localhost:3000/pronos → « Page introuvable » ;
+   - fenêtre privée, sans connexion : http://demo-a.localhost:3000/pronos → « Page introuvable ».
+3. **Suspension en local** : dans un terminal, lance la commande ci-dessous, puis recharge l'accueil de demo-a : la tuile disparaît et `/pronos` est introuvable. Remplace `false` par `true` pour réactiver : la tuile revient.
+
+   ```bash
+   psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c "select platform.set_org_module('demo-a', 'pronos', false)"
+   ```
+4. **Tâches pg_cron sur hub-dev** : Supabase → *Integrations* → *Cron* (ou *Database* → *Cron Jobs*) : les 3 tâches `platform_purge_*`, actives, tous les jours entre 01:10 et 01:30 (UTC).
