@@ -2,7 +2,7 @@
 
 > Réponse à `docs/phases/demande-t5b.md`. Plan validé par Lucas le 04/12/2026 (réponses enregistrées dans la demande), avec un changement découvert pendant la réalisation : voir « Comptes créés déjà confirmés ».
 
-## Statut : en cours
+## Statut : terminé (04/12/2026)
 
 ## Deux blocages relevés dans la demande
 
@@ -109,7 +109,10 @@ Rôle admin → lien « Administration » (`/administration`, 404 jusqu'à 5c).
 
 ## Application sur hub-dev
 
-À compléter après la CI.
+- CI verte sur `b86b999` (lint, types, build, pgTAP, Playwright).
+- Migration `20261205000005_server_functions.sql` appliquée par `npm run db:push:dev` (essai à blanc d'abord : cible hub-dev vérifiée, une seule migration, `seed.sql` jamais envoyé).
+- Contrôle en lecture sur hub-dev : `platform.can_join` et `platform.record_join_attempt` exécutables par `service_role` seulement (ni `anon` ni `authenticated`) ; `service_role` n'a pas d'accès à `platform_private`.
+- Advisors sécurité : les 5 avertissements voulus, rien d'autre (`get_org_public` pour `anon` et `authenticated` ; `join_org`, `create_invitation`, `revoke_invitation` pour `authenticated`). Performance : 10 INFO « index inutilisé » (base vide, attendu).
 
 ## Impact
 
@@ -123,4 +126,10 @@ Rôle admin → lien « Administration » (`/administration`, 404 jusqu'à 5c).
 
 ## Vérification manuelle
 
-À compléter après la CI.
+1. **Captures de la CI** : sur GitHub, onglet Actions, dernier passage, artefact des captures : `06-bienvenue` (nom affiché proposé, bouton « Rejoindre CSE Démo A ») et `07-adhesion-refusee` (message de refus sur `/connexion`, plus de session).
+2. **En local** (`npm run db:reset`, puis `npm run dev`, Mailpit sur http://127.0.0.1:54324) :
+   - http://demo-a.localhost:3000/connexion, adresse `prenom.nom@demo-a.test` → e-mail reçu → « Me connecter » → `/bienvenue` propose « Prenom Nom » → « Rejoindre » → accueil, « membre » ;
+   - http://demo-b.localhost:3000/rejoindre?code=DEMB-6789 → « Invitation reçue » → n'importe quelle adresse → code à 6 chiffres → `/bienvenue` → nom de votre choix → membre de demo-b ; l'adresse du navigateur et le lien de l'e-mail ne contiennent jamais le code ;
+   - demo-b, adresse `invite@exterieur.test` (invitation nominative) → membre de demo-b ;
+   - demo-a, adresse `quelquun@ailleurs.test` → même message, aucun e-mail dans Mailpit ;
+   - connecté avec `admin@demo-a.test` → lien « Administration » sur l'accueil (la page arrive en 5c).
