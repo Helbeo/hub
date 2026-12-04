@@ -12,6 +12,7 @@ Lucas n'est pas développeur : explique brièvement ce que tu fais, livre des fi
 - `platform.organizations` et `platform.memberships` restent compatibles avec `organizations` et `profiles` de Kollex (mêmes noms de colonnes et types quand le concept est le même) : la future migration doit être un simple mapping. Signale toute divergence.
 - Toute modification de base passe par une migration versionnée dans `supabase/migrations/`. Jamais de modification manuelle dans l'interface Supabase.
 - Rien dans le schéma `public`. GRANT explicites par schéma.
+- Aucune autre méthode de connexion (mot de passe, anonyme, OAuth, téléphone) ne doit être activée sans revoir join_org et la création de compte par le serveur. (Contrôlé dans la CI : `tests/unit/auth-config.test.ts`.)
 
 ## Stack
 Next.js 16 (App Router, Server Actions, `src/proxy.ts`), React 19, TypeScript strict, Tailwind 4, shadcn/base-ui, motion, PWA.

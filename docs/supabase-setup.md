@@ -47,7 +47,7 @@ Après chaque modification : **Save**, puis vérifier que l'appel à une table d
 | 7 | **Authentication → Emails → Templates → Magic Link** | **Subject** | `Votre lien de connexion` |
 | 8 | même page | **Body** (onglet *Source*) | copie exacte du modèle ci-dessous, puis **Save** |
 
-Ne rien changer d'autre : pas de fournisseur supplémentaire, pas de connexion anonyme. Le service d'envoi intégré de Supabase reste utilisé (limité à quelques e-mails par heure, et uniquement vers les adresses des membres de l'équipe du projet) : le choix d'un service SMTP est une décision ouverte.
+Ne rien changer d'autre : pas de fournisseur supplémentaire, pas de connexion anonyme (liste ci-dessous). Le service d'envoi intégré de Supabase reste utilisé (limité à quelques e-mails par heure, et uniquement vers les adresses des membres de l'équipe du projet) : le choix d'un service SMTP est une décision ouverte.
 
 Le modèle est le même que `supabase/templates/connexion.html` (vérifié par `tests/unit/auth-rules.test.ts`). Le lien commence par `{{ .RedirectTo }}` : l'adresse de la page `/auth/confirmer` du CSE où la connexion a été demandée, qui ne contient jamais de paramètre.
 
@@ -70,3 +70,26 @@ Modèle **Magic Link** (Body) :
 ```
 
 Vérification après **Save** : *Authentication → Emails → Templates → Magic Link → Preview* affiche « Ouvrir la page de connexion » et un code à 6 chiffres.
+
+## Méthodes de connexion qui doivent rester désactivées (T5c)
+
+Les comptes créés par le serveur sont confirmés d'office (T5b) : la seule preuve que la personne possède l'adresse est l'ouverture de session par le lien ou le code reçu par e-mail. Toute autre méthode de connexion contournerait cette preuve. **Règle (`CLAUDE.md`) : aucune ne doit être activée sans revoir `join_org` et la création de compte par le serveur.** En local et dans la CI, `tests/unit/auth-config.test.ts` fait échouer le build si `supabase/config.toml` en active une.
+
+À vérifier à la main sur hub-dev (**Authentication → Sign In / Providers**, et pages citées), après chaque changement de réglage Auth :
+
+| Où | Réglage | Valeur attendue |
+|---|---|---|
+| **Sign In / Providers**, section *User Signups* | **Allow new users to sign up** | désactivé |
+| même section | **Allow manual linking** | désactivé |
+| même section | **Allow anonymous sign-ins** | désactivé |
+| **Sign In / Providers**, fournisseur **Email** | **Enable Email provider** | **activé** (seule méthode permise) |
+| **Sign In / Providers**, fournisseur **Phone** | **Enable Phone provider** | désactivé |
+| **Sign In / Providers**, tous les fournisseurs OAuth : Apple, Azure (Microsoft), Bitbucket, Discord, Facebook, Figma, GitHub, GitLab, Google, Kakao, Keycloak, LinkedIn (OIDC), Notion, Slack (OIDC), Spotify, Twitch, Twitter / X, WorkOS, Zoom | **Enabled** | désactivé, pour chacun |
+| **Sign In / Providers**, section *Web3 Wallet* : Solana, Ethereum | **Enabled** | désactivé |
+| **Authentication → SSO** (SAML 2.0) | fournisseurs SSO | aucun |
+| **Authentication → Third-party Auth** : Firebase, Auth0, AWS Cognito, Clerk, WorkOS | intégrations | aucune |
+| **Authentication → Multi-Factor** | **Phone** | désactivé |
+| **Authentication → OAuth Server** | serveur OAuth | désactivé |
+
+**Mot de passe** : Supabase n'a pas d'interrupteur séparé (le fournisseur *Email* couvre lien, code et mot de passe). Le verrou est double : inscriptions fermées (ligne 1) et aucun mot de passe posé par le serveur (`createUser({ email, email_confirm: true })`, contrôlé par `tests/unit/adhesion.test.ts`). Un membre déjà connecté pourrait se choisir un mot de passe : sans danger, il a déjà prouvé qu'il possède l'adresse.
+
