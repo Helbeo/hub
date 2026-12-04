@@ -162,8 +162,8 @@ select is(tests.executable_functions('authenticated'),
         'platform_private.module_enabled'],
   'compte connecté : get_org_public, les 3 RPC de T5a, remove_member (T5d), les 3 fonctions d''identité et module_enabled (T6a), et rien d''autre');
 select is(tests.executable_functions('service_role'),
-  array['platform.can_join', 'platform.record_join_attempt', 'platform.set_org_module'],
-  'rôle serveur : exactement can_join, record_join_attempt (T5b) et set_org_module (T6a), dans platform');
+  array['platform.can_join', 'platform.invite_admin', 'platform.record_join_attempt', 'platform.set_org_module'],
+  'rôle serveur : exactement can_join, record_join_attempt (T5b), set_org_module (T6a) et invite_admin (T6b), dans platform');
 select schema_privs_are('platform_private', 'authenticated', array['USAGE'], 'authenticated : USAGE seul sur platform_private');
 select schema_privs_are('platform_private', 'anon', array[]::text[], 'anon : aucun accès à platform_private');
 
