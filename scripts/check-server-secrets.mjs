@@ -1,35 +1,32 @@
 // Contrôle lancé au début de chaque build (Vercel compris), sur le modèle de
-// check-site-access.mjs de Kollex : en PRODUCTION Vercel, l'adhésion (T5b) a besoin
-//   • de SUPABASE_SECRET_KEY (src/lib/supabase/admin.ts : can_join, essais, création de compte) ;
-//   • de JOIN_ATTEMPT_SECRET (empreinte des IP), 32 caractères minimum.
-// Sans elles, plus aucun e-mail de connexion ne partirait : le build échoue, et le
-// déploiement précédent reste en ligne. Hors production : simple avertissement
-// (sans la clé, l'étape 1 de /connexion n'envoie rien et l'écrit au journal du serveur).
-const MIN = 32;
-const prod = process.env.VERCEL_ENV === "production";
-const secretKey = (process.env.SUPABASE_SECRET_KEY ?? "").trim();
-const joinSecret = (process.env.JOIN_ATTEMPT_SECRET ?? "").trim();
+// check-site-access.mjs de Kollex. En PRODUCTION Vercel, le build échoue si une
+// variable manque ou est mal formée (scripts/lib/production-env.mjs) :
+//   • SUPABASE_SECRET_KEY et JOIN_ATTEMPT_SECRET (T5b) : sans elles, plus aucun
+//     e-mail de connexion ne partirait ;
+//   • ROOT_DOMAIN, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+//     SUPABASE_ENV (T6b) : sans elles, le site serait « CSE introuvable » partout.
+// Le déploiement précédent reste alors en ligne. Hors production : simple
+// avertissement (en local, .env.local n'est lu que par Next.js au démarrage).
+import { problemesProduction } from "./lib/production-env.mjs";
 
-const problems = [];
-if (!secretKey) problems.push("SUPABASE_SECRET_KEY est absente.");
-if (!joinSecret) problems.push("JOIN_ATTEMPT_SECRET est absente.");
-else if (joinSecret.length < MIN) problems.push(`JOIN_ATTEMPT_SECRET est trop courte (${joinSecret.length} caractères, ${MIN} minimum).`);
+const prod = process.env.VERCEL_ENV === "production";
+const problems = problemesProduction(process.env);
 
 if (problems.length && prod) {
-  console.error("\n⛔ Secrets du serveur (production) : ÉCHEC");
+  console.error("\n⛔ Variables de production : ÉCHEC");
   for (const p of problems) console.error(`   • ${p}`);
   console.error(
-    "   Ajoutez-les dans Vercel → Settings → Environment Variables (Production), puis relancez le déploiement." +
+    "   Corrigez-les dans Vercel → Settings → Environment Variables (Production), puis relancez le déploiement" +
+      " (Deployments → ⋯ → Redeploy). Voir docs/vercel-setup.md." +
       "\n   Générer JOIN_ATTEMPT_SECRET : node -e \"console.log(require('crypto').randomBytes(32).toString('base64url'))\"\n",
   );
   process.exit(1);
 }
 if (problems.length) {
-  // En local, .env.local n'est pas lu ici (Next.js le lit au démarrage) : avertissement normal.
   console.warn(
-    `⚠️  Secrets du serveur (hors production, contrôle informatif) : ${problems.join(" ")}` +
-      " Si elles manquent aussi au démarrage (.env.local, Vercel), l'étape 1 de /connexion n'enverra aucun e-mail.",
+    `⚠️  Variables de production (hors production, contrôle informatif) : ${problems.join(" ")}` +
+      " Si les secrets manquent aussi au démarrage (.env.local, Vercel), l'étape 1 de /connexion n'enverra aucun e-mail.",
   );
 } else {
-  console.log("✅ Secrets du serveur : SUPABASE_SECRET_KEY et JOIN_ATTEMPT_SECRET présentes.");
+  console.log("✅ Variables de production : présentes et bien formées.");
 }

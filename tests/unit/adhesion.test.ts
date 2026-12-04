@@ -136,7 +136,14 @@ function controle(env: Record<string, string>): { ok: boolean; sortie: string } 
 
 test("build en production Vercel : échoue sans SUPABASE_SECRET_KEY ou JOIN_ATTEMPT_SECRET (32 caractères minimum)", () => {
   const cle = "x".repeat(32);
-  const prod = { VERCEL_ENV: "production" };
+  // Variables publiques bien formées (contrôlées depuis T6b : tests/unit/production-env.test.ts).
+  const prod = {
+    VERCEL_ENV: "production",
+    ROOT_DOMAIN: "hub.bressia.fr",
+    NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklmnop.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    SUPABASE_ENV: "dev",
+  };
   assert.equal(controle({ ...prod, SUPABASE_SECRET_KEY: "sb_secret_test", JOIN_ATTEMPT_SECRET: cle }).ok, true);
   const sansCle = controle({ ...prod, JOIN_ATTEMPT_SECRET: cle });
   assert.equal(sansCle.ok, false);
