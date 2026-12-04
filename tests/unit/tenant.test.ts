@@ -117,3 +117,48 @@ test("en-tête forgé : la résolution ne dépend que de l'hôte, de ?cse= et du
   assert.equal(resolve(PROD, "hub.example").subdomain, null);
   assert.equal(resolve(PROD, "autre.example").subdomain, null);
 });
+
+// -----------------------------------------------------------------------------
+// T6b : mise en ligne de dev sur hub.bressia.fr (domaine racine à plusieurs niveaux).
+// Variables du déploiement Vercel : SUPABASE_ENV=dev, VERCEL_ENV=production,
+// ROOT_DOMAIN=hub.bressia.fr → règles de production (ni ?cse= ni cookie).
+// -----------------------------------------------------------------------------
+const BRESSIA = readAppEnv({ SUPABASE_ENV: "dev", VERCEL_ENV: "production", ROOT_DOMAIN: "hub.bressia.fr" });
+
+test("hub.bressia.fr : le déploiement de dev suit les règles de production", () => {
+  assert.equal(isDevEnvironment(BRESSIA), false);
+  assert.equal(resolve(BRESSIA, "hub.bressia.fr", "demo-a").subdomain, null, "?cse= ignoré");
+  assert.equal(resolve(BRESSIA, "hub.bressia.fr", null, "demo-a").subdomain, null, "cookie ignoré");
+  assert.equal(resolve(BRESSIA, "hub.bressia.fr", null, "demo-a").clearCookie, true, "et effacé");
+});
+
+test("hub.bressia.fr : un seul CSE par sous-domaine direct de hub.bressia.fr", () => {
+  assert.equal(resolve(BRESSIA, "demo-a.hub.bressia.fr").subdomain, "demo-a");
+  assert.equal(resolve(BRESSIA, "DEMO-A.HUB.BRESSIA.FR").subdomain, "demo-a");
+  assert.equal(resolve(BRESSIA, "demo-b.hub.bressia.fr").subdomain, "demo-b");
+  // Aucun CSE → 404 « CSE introuvable » (proxy) :
+  assert.equal(resolve(BRESSIA, "hub.bressia.fr").subdomain, null, "domaine racine du HUB");
+  assert.equal(resolve(BRESSIA, "x.demo-a.hub.bressia.fr").subdomain, null, "deux niveaux");
+  assert.equal(resolve(BRESSIA, "demo-a.bressia.fr").subdomain, null, "sous-domaine de bressia.fr (vitrine)");
+  assert.equal(resolve(BRESSIA, "bressia.fr").subdomain, null, "vitrine");
+  assert.equal(resolve(BRESSIA, "www.bressia.fr").subdomain, null, "vitrine");
+  assert.equal(resolve(BRESSIA, "www.hub.bressia.fr").subdomain, null, "réservé");
+  assert.equal(resolve(BRESSIA, "demo-ahub.bressia.fr").subdomain, null, "sans point");
+  assert.equal(resolve(BRESSIA, "demo-a.hub.bressia.fr.evil.example").subdomain, null, "autre domaine");
+  assert.equal(resolve(BRESSIA, "hub-git-main.vercel.app", "demo-a").subdomain, null, "adresse Vercel : aucun CSE en production");
+});
+
+test("hub.bressia.fr : ports (le port fait partie du domaine racine, règle stricte)", () => {
+  // Sans port dans ROOT_DOMAIN : un hôte avec port n'est jamais un CSE (un navigateur n'envoie pas :443).
+  assert.equal(resolve(BRESSIA, "demo-a.hub.bressia.fr:443").subdomain, null);
+  assert.equal(resolve(BRESSIA, "demo-a.hub.bressia.fr:3000").subdomain, null);
+  assert.equal(resolve(BRESSIA, "hub.bressia.fr:443").subdomain, null);
+  // Avec port dans ROOT_DOMAIN : seul ce port.
+  const avecPort = { ...BRESSIA, rootDomain: "hub.bressia.fr:3000" };
+  assert.equal(resolve(avecPort, "demo-a.hub.bressia.fr:3000").subdomain, "demo-a");
+  assert.equal(resolve(avecPort, "demo-a.hub.bressia.fr").subdomain, null);
+  assert.equal(resolve(avecPort, "demo-a.hub.bressia.fr:3001").subdomain, null);
+  assert.equal(resolve(avecPort, "x.demo-a.hub.bressia.fr:3000").subdomain, null);
+  assert.equal(resolve(avecPort, "demo-a.bressia.fr:3000").subdomain, null);
+  assert.equal(resolve(avecPort, "hub.bressia.fr:3000").subdomain, null);
+});

@@ -77,6 +77,15 @@ test("domaines autorisés, en phrase", () => {
 
 test("liens : sous-domaine du CSE ; ?cse= seulement en dev hors domaine racine", () => {
   const base = { subdomain: "demo-b", protocol: "https:" as const, dev: false };
+  // T6b : domaine racine à plusieurs niveaux (hub.bressia.fr).
+  assert.equal(
+    orgUrl({ ...base, subdomain: "demo-a", rootDomain: "hub.bressia.fr", host: "demo-a.hub.bressia.fr", path: "/connexion" }),
+    "https://demo-a.hub.bressia.fr/connexion",
+  );
+  assert.equal(
+    orgUrl({ ...base, subdomain: "demo-a", rootDomain: "hub.bressia.fr", host: "demo-b.hub.bressia.fr", path: "/rejoindre", params: { code: "ABCD-2345" } }),
+    "https://demo-a.hub.bressia.fr/rejoindre?code=ABCD-2345",
+  );
   assert.equal(
     orgUrl({ ...base, rootDomain: "hub.example", host: "demo-b.hub.example", path: "/rejoindre", params: { code: "DEMB-2345" } }),
     "https://demo-b.hub.example/rejoindre?code=DEMB-2345",
