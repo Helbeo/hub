@@ -1,6 +1,21 @@
 # Plan — T6b : mise en ligne de dev sur Vercel, sur hub.bressia.fr
 
-> Réponse à `docs/phases/demande-t6b.md`. **En attente de validation** (questions en fin de document).
+> Réponse à `docs/phases/demande-t6b.md`. Plan validé par Lucas le 04/12/2026 (réponses enregistrées dans la demande).
+
+## Statut : code terminé ; mise en place OVH, Vercel, Supabase par Lucas, puis test sur téléphone
+
+## Décisions (réponses de Lucas)
+
+1. **Rôle sur les invitations (option A)** : colonne `role` (`member` par défaut ; `admin` seulement pour une invitation nominative à usage unique, contrainte `invitations_admin_check`). `join_org` applique le rôle (journal `join_as_admin`). `platform.invite_admin(sous-domaine, adresse, expiration)` est réservée à `service_role` et journalisée (`invite_admin`). `create_invitation` (admins de CSE) n'a pas de paramètre de rôle : invitations membre seulement, testé. Procédure d'ouverture d'un CSE : `docs/ouvrir-un-cse.md`.
+2. **Super-admin (option A)** : le script le donne dès que le compte existe ; Lucas se connecte d'abord par le vrai parcours, puis le script est relancé.
+3. **Qui lance le script (option A)** : Claude, avec l'adresse donnée par Lucas au moment de l'exécution. Elle n'est écrite dans aucun fichier ni aucun commit (`tests/unit/demo-dev.test.ts` refuse toute adresse réelle dans le dépôt).
+4. **Ports** : règle stricte gardée (`demo-a.hub.bressia.fr:443` → aucun CSE).
+5. **Mise en ligne** : Deployment Checks de Vercel ; déploiement par la CI en repli. Constat Kollex sur Hobby (auteur des commits) documenté dans `docs/vercel-setup.md`, section 7.3.
+6. **Règle ajoutée à `CLAUDE.md`** : toute lecture applicative filtre explicitement sur l'`org_id` du CSE résolu, même si la RLS le ferait déjà (un super-admin voit tous les CSE par la RLS). Contrôlée par `tests/unit/lectures-cse.test.ts` (exception nommée : lecture de sa propre adhésion dans `src/lib/session.ts`, par `user_id`).
+
+**Exceptions de l'advisor** (CLAUDE.md, « security definer function executable ») : aucune nouvelle. `invite_admin` n'est exécutable que par `service_role` ; la liste fermée des fonctions réservées au serveur devient `can_join`, `invite_admin`, `record_join_attempt`, `set_org_module` (contrôlée par `10_isolation` et `20_org_public`).
+
+**Impact Kollex** : une colonne de plus sur les invitations (`role`) ; toute invitation reprise de Kollex devient `member`. `organizations` et `memberships` : inchangées.
 
 ## 0. Constats préalables
 
@@ -73,7 +88,7 @@ Nouveaux cas dans `tests/unit/tenant.test.ts` avec `ROOT_DOMAIN=hub.bressia.fr`,
   - même garde-fou de cible que `db:push:dev` (`assertDevTarget`), appelé avant toute requête ;
   - adresse obligatoire, vérifiée (format), passée seulement en argument : jamais écrite dans le dépôt ni dans `.env.local`. Un test vérifie que le dépôt ne contient aucune adresse de personne réelle dans les scripts ;
   - seul l'argument `--admin-email` est accepté.
-- **Une seule requête SQL, dans une transaction** : le fichier `scripts/sql/demo-dev.sql`, où l'adresse est insérée comme littéral SQL échappé.
+- **Une seule requête SQL** : le fichier `supabase/tests/fixtures/demo-dev.psql` (rangé avec les tests, car `supabase test db` ne voit que `supabase/tests`), où l'adresse est insérée comme littéral SQL échappé.
 - **Idempotent** : tout est « créer si absent » ; rien n'est supprimé ni écrasé, sauf le nom et la couleur des deux CSE de démo, remis à leur valeur de démo.
 - **Contenu** :
   - `demo-a` « CSE Démo A » (bleu `#2563eb`) et `demo-b` « CSE Démo B » (vert `#16a34a`), sans domaine d'adresse autorisé (on n'entre que par invitation) ;
@@ -131,7 +146,7 @@ Nouveaux cas dans `tests/unit/tenant.test.ts` avec `ROOT_DOMAIN=hub.bressia.fr`,
 - **Seed local** : un compte `super@demo-a.test`, admin de demo-a **et** super-admin. Nouveau test Playwright : sur ses pages (accueil, tuiles, `/admin/membres`, `/admin/invitations`), rien de demo-b n'apparaît. Le même contrôle porte sur demo-b vu depuis ce compte (« Votre compte appartient au CSE Démo A »).
 - Migration si l'option A de la question 1 est retenue.
 
-## Questions
+## Questions (posées avant validation ; réponses : section « Décisions »)
 
 1. **Adhérer directement en admin** :
    - **A (recommandé)** : une colonne `role` sur les invitations (`member` par défaut ; `admin` seulement pour une invitation nominative à usage unique).

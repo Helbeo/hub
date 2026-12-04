@@ -39,3 +39,19 @@ Contexte :
    - bressia.fr est provisoire : liste de ce qu'il faudra changer le jour où le domaine définitif sera choisi (ROOT_DOMAIN, domaines Vercel, Site URL et Redirect URLs Supabase, autre ?).
 
 Plan avant de coder. Fin : CI verte, liste exacte et ordonnée de ce que je dois faire dans OVH, Vercel et Supabase, puis la procédure de test de bout en bout sur https://demo-a.hub.bressia.fr depuis mon téléphone : connexion par code reçu par e-mail, accueil, tuile PRONOS, administration, affiche QR scannée avec le téléphone, et vérification que https://demo-b.hub.bressia.fr ne montre rien de demo-a.
+
+## Réponses de Lucas au plan
+
+1. Option A : rôle sur les invitations, appliqué par join_org. La fonction qui crée une invitation admin est réservée à service_role et journalisée ; un admin de CSE ne peut toujours créer que des invitations membre (teste-le). C'est la procédure d'ouverture d'un nouveau CSE client : documente-la dans docs/ouvrir-un-cse.md (création du CSE, domaines e-mail, modules, invitation du premier admin), même si elle passe par le script pour l'instant.
+
+2. Option A : je me connecte d'abord par le vrai parcours, tu relances ensuite le script, qui me passe super-admin.
+
+3. Option A : c'est toi qui lances le script. Je te donne mon adresse au moment de l'exécution ; elle ne doit être écrite dans aucun fichier ni aucun commit.
+
+4. Port strict : oui.
+
+5. Deployment Checks, avec le déploiement par la CI en repli : oui. Documente aussi, dans vercel-setup.md, le constat Kollex sur Hobby (commit dont l'auteur n'est pas le titulaire du compte) : comment le reconnaître et quoi faire.
+
+Ajoute aussi à CLAUDE.md la règle « toute lecture applicative filtre explicitement sur l'org_id du CSE résolu, même si la RLS le ferait déjà ». Le test Playwright avec un compte admin + super-admin doit couvrir l'accueil, /admin/invitations, /admin/membres et /pronos.
+
+Lance.

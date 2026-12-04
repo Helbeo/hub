@@ -3,9 +3,11 @@
 Plateforme multi-applications pour CSE (nom de code). Projet de Lucas et Antoine.
 Règles du projet : [`CLAUDE.md`](CLAUDE.md). Historique des tâches : [`docs/phases/`](docs/phases/README.md).
 
-## État actuel (T6a — modules par CSE et purges planifiées)
+## État actuel (T6b — mise en ligne de dev sur hub.bressia.fr)
 
 - Next.js 16, React 19, Tailwind 4, shadcn/base-ui, motion.
+- En ligne (dev, base hub-dev, données fictives) : `https://<cse>.hub.bressia.fr` sur Vercel, mise en ligne seulement si la CI est verte (Deployment Checks). Mise en place : [`docs/vercel-setup.md`](docs/vercel-setup.md) et [`docs/supabase-setup.md`](docs/supabase-setup.md). Le build de production échoue si une variable manque ou est mal formée (`scripts/check-server-secrets.mjs`).
+- Ouverture d'un CSE (création, domaines, modules, premier admin par `invite_admin`, réservée au serveur) : [`docs/ouvrir-un-cse.md`](docs/ouvrir-un-cse.md). Sur hub-dev : `npm run demo:dev -- --admin-email <adresse>` (demo-a avec PRONOS, demo-b avec 5 membres fictifs, premier admin de demo-a, super-admin après la première connexion).
 - Chaque CSE est servi sur `<cse>.<ROOT_DOMAIN>` (en local : `demo-a.localhost:3000`) ; en dev, aussi par `?cse=demo-a`. Le proxy (`src/proxy.ts`) résout le CSE et vérifie qu'il existe : sinon 404 « CSE introuvable » (domaine racine compris), et 503 si la base ne répond pas. Il rafraîchit ensuite la session.
 - Connexion sur `<cse>.<domaine>/connexion` : e-mail, puis lien (`/auth/confirmer`, bouton « Me connecter ») ou code à 6 chiffres. Cookie de session limité au sous-domaine. Inscriptions publiques fermées : le serveur crée le compte seulement si l'adresse peut rejoindre le CSE (domaine autorisé, invitation nominative, ou code reçu par le lien `/rejoindre?code=…`). Au plus 20 demandes par heure, par IP et par CSE.
 - Premier passage : `/bienvenue` (nom affiché, « Rejoindre <CSE> »).
@@ -14,7 +16,8 @@ Règles du projet : [`CLAUDE.md`](CLAUDE.md). Historique des tâches : [`docs/ph
 - Purges de nuit (pg_cron, `platform_purge_*`) : essais avant connexion de plus de 24 h, comptes créés par le serveur jamais utilisés depuis 7 jours, journal de plus de 12 mois.
 - Seule la connexion par e-mail (lien ou code) est permise : `tests/unit/auth-config.test.ts` fait échouer la CI si `supabase/config.toml` active une autre méthode (liste à garder désactivée sur hub-dev : `docs/supabase-setup.md`).
 - Supabase : schéma `platform` (CSE, entités, membres, super-admins, invitations, journal ; RLS et isolation entre CSE ; `get_org_public` lisible avant connexion ; RPC `join_org`, `create_invitation`, `revoke_invitation`, `remove_member` ; `set_org_module` réservée au serveur ; utilisations des codes dans `invitation_uses`) ; `platform_private` (fonctions d'aide RLS et internes, limitation des essais ; non exposé) ; `can_join` et `record_join_attempt` (dans `platform`) réservées au serveur (`src/lib/supabase/admin.ts`, clé secrète) ; `public` vide et fermé à l'API.
-- Base locale et CI : CSE `demo-a` (module PRONOS actif) et `demo-b`, avec `membre@demo-x.test` et `admin@demo-x.test`, et `sans-cse@hub.test` ; sur demo-b, une invitation pour `invite@exterieur.test` et les codes `DEMB-2345` (tests) et `DEMB-6789` (`supabase/seed.sql`, jamais envoyé sur hub-dev ; un code ne sert qu'une fois : `npm run db:reset` pour recommencer). E-mails lisibles dans Mailpit : http://127.0.0.1:54324.
+- Toute lecture des pages filtre sur l'`org_id` du CSE résolu, même si la RLS le ferait déjà (un super-admin voit tous les CSE par la RLS) : `tests/unit/lectures-cse.test.ts`.
+- Base locale et CI : CSE `demo-a` (module PRONOS actif) et `demo-b`, avec `membre@demo-x.test` et `admin@demo-x.test`, `super@demo-a.test` (admin de demo-a et super-admin), et `sans-cse@hub.test` ; sur demo-b, une invitation pour `invite@exterieur.test` et les codes `DEMB-2345` (tests) et `DEMB-6789` (`supabase/seed.sql`, jamais envoyé sur hub-dev ; un code ne sert qu'une fois : `npm run db:reset` pour recommencer). E-mails lisibles dans Mailpit : http://127.0.0.1:54324.
 
 ## Commandes
 
@@ -29,6 +32,7 @@ Règles du projet : [`CLAUDE.md`](CLAUDE.md). Historique des tâches : [`docs/ph
 | `npm run db:check-dev` | vérifie que la cible est bien hub-dev |
 | `npm run db:push:dev` | applique les migrations sur hub-dev (après vérification de la cible ; `-- --dry-run` : essai à blanc) |
 | `npm run module:dev -- <cse> <module> on\|off` | active ou suspend un module pour un CSE de hub-dev (après vérification de la cible) |
+| `npm run demo:dev -- --admin-email <adresse>` | crée ou remet en état les CSE de démo de hub-dev, invite le premier admin de demo-a ; relancé après sa première connexion : super-admin (après vérification de la cible) |
 
 Configuration : copier `.env.example` en `.env.local` ; voir [`docs/supabase-setup.md`](docs/supabase-setup.md).
 
