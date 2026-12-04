@@ -162,5 +162,5 @@ test("accueil : lien « Administration » pour un admin", async ({ page }) => {
   await demanderConnexion(page, A, "admin@demo-a.test");
   await saisirCode(page, "admin@demo-a.test");
   await expect(connecte(page)).toHaveText("Connecté : Admin Démo A (admin)");
-  await expect(page.getByRole("link", { name: "Administration" })).toHaveAttribute("href", "/administration");
+  await expect(page.getByRole("link", { name: "Administration" })).toHaveAttribute("href", "/admin/invitations");
 });

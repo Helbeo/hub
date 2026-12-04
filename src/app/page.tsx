@@ -33,8 +33,7 @@ async function Contenu() {
             Connecté : <strong>{session.membership.display_name}</strong> ({roleLabel(session.membership.role)})
           </p>
           {session.membership.role === "admin" ? (
-            // La page elle-même arrive en 5c (d'ici là : 404).
-            <Link href="/administration" className={classeBouton}>Administration</Link>
+            <Link href="/admin/invitations" className={classeBouton}>Administration</Link>
           ) : null}
           <form action={seDeconnecter}>
             <button type="submit" className={classeBoutonSecondaire}>Me déconnecter</button>
