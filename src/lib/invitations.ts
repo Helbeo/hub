@@ -17,21 +17,58 @@ export type InvitationLue = {
   used_at: string | null;
   revoked_at: string | null;
   created_at: string;
+  /** 1 = usage unique (T5c) ; plus = code collectif (T5d). */
+  max_uses?: number;
 };
 
-export type StatutInvitation = "active" | "utilisee" | "expiree" | "revoquee";
+export type StatutInvitation = "active" | "utilisee" | "complet" | "expiree" | "revoquee";
 
-/** Statut : révoquée, sinon utilisée, sinon expirée (à l'instant donné), sinon active. */
-export function statutInvitation(i: Pick<InvitationLue, "expires_at" | "used_at" | "revoked_at">, maintenant: Date): StatutInvitation {
+/**
+ * Statut : révoquée, sinon utilisée (usage unique), sinon complet (toutes les places
+ * prises), sinon expirée (à l'instant donné), sinon active.
+ */
+export function statutInvitation(
+  i: Pick<InvitationLue, "expires_at" | "used_at" | "revoked_at" | "max_uses">,
+  maintenant: Date,
+  utilisations = 0,
+): StatutInvitation {
   if (i.revoked_at) return "revoquee";
   if (i.used_at) return "utilisee";
+  if ((i.max_uses ?? 1) > 1 && utilisations >= (i.max_uses ?? 1)) return "complet";
   if (new Date(i.expires_at).getTime() <= maintenant.getTime()) return "expiree";
   return "active";
 }
 
-/** Nominative (réservée à une adresse) ou code (quiconque a le lien). */
-export function typeInvitation(i: Pick<InvitationLue, "email">): "nominative" | "code" {
-  return i.email ? "nominative" : "code";
+export type TypeInvitation = "nominative" | "code" | "collectif";
+
+/** Nominative (réservée à une adresse), code individuel, ou code collectif (affiché). */
+export function typeInvitation(i: Pick<InvitationLue, "email" | "max_uses">): TypeInvitation {
+  if (i.email) return "nominative";
+  return (i.max_uses ?? 1) > 1 ? "collectif" : "code";
+}
+
+/** Code collectif : places proposées par défaut, et bornes (la base accepte 1 à 2000). */
+export const PLACES_PAR_DEFAUT = 200;
+export const PLACES_MIN_COLLECTIF = 2;
+export const PLACES_MAX = 2000;
+
+/** Risque d'un code affiché, rappelé dans le formulaire (décision 5 de Lucas, T5d). */
+export const AVERTISSEMENT_COLLECTIF =
+  "Toute personne qui voit ce code pourra rejoindre votre CSE. Limitez le nombre d'utilisations et la durée, et surveillez la liste des membres qui l'ont utilisé.";
+
+/** Nombre maximal d'utilisations d'un code collectif saisi (entier de 2 à 2000), ou message d'erreur. */
+export function validerPlaces(valeur: unknown): { ok: true; places: number } | { ok: false; erreur: string } {
+  const v = String(valeur ?? "").trim();
+  const n = /^\d{1,4}$/.test(v) ? Number(v) : NaN;
+  if (!Number.isInteger(n) || n < PLACES_MIN_COLLECTIF || n > PLACES_MAX) {
+    return { ok: false, erreur: `Nombre d'utilisations invalide : entre ${PLACES_MIN_COLLECTIF} et ${PLACES_MAX}.` };
+  }
+  return { ok: true, places: n };
+}
+
+/** « 37 / 200 utilisations ». */
+export function compteurUtilisations(utilisations: number, max: number): string {
+  return `${utilisations} / ${max} utilisation${max > 1 ? "s" : ""}`;
 }
 
 /** Code affiché : en clair si l'invitation est active ; sinon les 4 premiers caractères (« DEMB-… »). */
@@ -101,4 +138,9 @@ export function phraseDomaines(domaines: readonly string[] | null | undefined): 
 export function messageErreurBase(erreur: { code?: string; message?: string } | null | undefined): string {
   if (erreur && (erreur.code === "P0001" || erreur.code === "42501") && erreur.message) return erreur.message;
   return "Action impossible pour le moment. Réessayez.";
+}
+
+/** Date en toutes lettres, heure de Paris (« 3 janvier 2027 »). */
+export function dateLongue(iso: string): string {
+  return new Intl.DateTimeFormat("fr-FR", { timeZone: FUSEAU, day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
 }
