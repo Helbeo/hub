@@ -109,7 +109,8 @@ test("autre appareil : code saisi dans un navigateur qui n'a gardé que l'adress
 });
 
 test("adresse inconnue : même message, aucun e-mail", async ({ page }) => {
-  const inconnue = "personne@demo-a.test";
+  // Hors du domaine autorisé de demo-a (T5b : une adresse @demo-a.test reçoit un compte).
+  const inconnue = "personne@ailleurs.test";
   await viderBoite(inconnue);
   await demanderConnexion(page, A, inconnue);
   await page.waitForTimeout(1_500);
@@ -132,12 +133,17 @@ test("membre de demo-a qui se connecte sur demo-b : « autre CSE », puis décon
   await expect(page.getByRole("link", { name: "Se connecter" })).toBeVisible();
 });
 
-test("compte sans CSE : message neutre, déconnecté", async ({ page }) => {
+test("compte sans CSE, non autorisé : /bienvenue, puis refus de join_org et déconnexion (T5b)", async ({ page }) => {
   await demanderConnexion(page, A, "sans-cse@hub.test");
   const { code } = await dernierEmail("sans-cse@hub.test");
   await page.getByLabel("Code reçu par e-mail").fill(code);
   await page.getByRole("button", { name: "Me connecter" }).click();
-  await expect(alerte(page)).toHaveText("Connexion impossible avec ce compte. Contactez votre CSE.");
+  await expect(page).toHaveURL(`${A}/bienvenue`);
+  await page.getByRole("button", { name: "Rejoindre CSE Démo A" }).click();
+  await expect(alerte(page)).toHaveText(
+    "Votre adresse ne permet pas de rejoindre ce CSE. Demandez un code d'invitation à votre CSE.",
+  );
+  await capturer(page, "07-adhesion-refusee");
   expect(await sessionCookies(page.context())).toHaveLength(0);
 });
 
