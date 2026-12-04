@@ -14,6 +14,7 @@
     "test:db": "supabase db reset && supabase test db",
     "db:check-dev": "node scripts/assert-dev-target.mjs",
     "db:push:dev": "node scripts/push-migrations-dev.mjs",
+    "module:dev": "node scripts/set-module-dev.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

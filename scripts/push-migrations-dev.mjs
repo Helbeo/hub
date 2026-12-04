@@ -17,29 +17,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { assertDevTarget, loadEnvLocal } from "./lib/dev-guard.mjs";
+import { managementQuery } from "./lib/management-api.mjs";
 import { selectMigrationFiles } from "./lib/migrations.mjs";
 
 loadEnvLocal();
 // Garde-fou : s'arrête net si la cible n'est pas hub-dev.
 const ref = assertDevTarget();
-const token = process.env.SUPABASE_ACCESS_TOKEN;
-const viaProxy = process.env.SUPABASE_API_VIA_PROXY === "1";
+const query = managementQuery(ref);
 const dryRun = process.argv.includes("--dry-run");
-if (!token && !viaProxy) {
-  console.error("⛔ SUPABASE_ACCESS_TOKEN manquant (jeton personnel Supabase).");
-  process.exit(1);
-}
-
-async function query(sql, readOnly = false) {
-  const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/database/query`, {
-    method: "POST",
-    headers: { ...(viaProxy ? {} : { Authorization: `Bearer ${token}` }), "Content-Type": "application/json" },
-    body: JSON.stringify({ query: sql, read_only: readOnly }),
-  });
-  const body = await res.text();
-  if (!res.ok) throw new Error(`HTTP ${res.status} : ${body}`);
-  return JSON.parse(body);
-}
 
 const dollarQuote = (s) => {
   let tag = "mig";
