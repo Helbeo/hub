@@ -2,7 +2,11 @@
 
 > Réponse à `docs/phases/demande-t5a.md`. Plan validé par Lucas le 04/12/2026, avec les réponses enregistrées dans la demande (journal, limitation avant connexion, heure glissante).
 
-## Statut : en cours
+## Statut : terminé (04/12/2026)
+
+- Migration `20261204000004_invitations.sql` appliquée sur hub-dev.
+- CI verte (lint, types, build, pgTAP, Playwright) sur le commit de la migration et des tests.
+- 346 contrôles pgTAP (153 nouveaux dans `25_invitations`).
 
 ## Ce que fait la tâche
 
@@ -134,9 +138,13 @@ Toutes les écritures passent par des fonctions `security definer` (règle de `C
 - **Preuve que les tests détectent une erreur** (en local, puis base remise à zéro) : `can_join` remplacée par « toujours vrai » → échecs sur les cas de concordance et « sous-domaine null » ; contrôle de l'empreinte retiré → échec du test « IP en clair ».
 - Total : 346 contrôles pgTAP.
 
-## Application sur hub-dev
+## Application sur hub-dev (04/12/2026)
 
-À compléter après la CI.
+- CI verte, puis `npm run db:push:dev` : essai à blanc (`Jamais envoyés : supabase/seed.sql` ; 3 migrations déjà appliquées, 1 à appliquer), puis migration appliquée. Avant l'envoi, la cible a été vérifiée en lecture seule (migrations du HUB, aucune table dans `public`).
+- Vérifié en lecture seule : 4 migrations ; 0 CSE, 0 invitation, 0 ligne de journal ; RLS activé sur toutes les tables de `platform` et `platform_private` ; fonctions exécutables : `anon` → `get_org_public` ; `authenticated` → `get_org_public`, `join_org`, `create_invitation`, `revoke_invitation` et les 3 fonctions d'identité ; `service_role` → `can_join`, `record_join_attempt` ; aucune écriture directe pour aucun des trois rôles, aucune lecture de table pour `anon` et `service_role`.
+- **Advisors de sécurité** : exactement les 5 exceptions listées (0028 sur `get_org_public` ; 0029 sur `get_org_public`, `join_org`, `create_invitation`, `revoke_invitation`).
+- **Advisors de performance** : 10 alertes INFO « unused_index » sur les index des nouvelles tables. Attendues sur une base vide (aucune requête encore) : elles disparaîtront à l'usage ; les retirer ferait apparaître « unindexed_foreign_keys ». À revoir après T5b.
+- Note : `db:push:dev` depuis l'environnement de Claude demande `NODE_USE_ENV_PROXY=1` (le `fetch` de Node ne passe pas par le proxy sans elle).
 
 ## Impact
 
@@ -145,4 +153,22 @@ Toutes les écritures passent par des fonctions `security definer` (règle de `C
 
 ## Vérification manuelle
 
-À compléter après la CI.
+Aucun écran dans cette tâche (5b) : on vérifie la CI, la base et l'API.
+
+### 1. Tests dans la CI
+
+GitHub → `Helbeo/hub` → **Actions** → dernière exécution « CI » → tâche **Tests de la base (pgTAP, RLS)** → étape **Tests pgTAP**. Attendu : `25_invitations.test.sql .. ok`, `All tests successful`, `Tests=346`. Les lignes `cas 1 … cas 24 — can_join d'accord avec join_org` sont la preuve de la concordance ; « une heure passée : code valide accepté » celle de l'heure glissante.
+
+### 2. Tableau de bord hub-dev
+
+1. **Table Editor**, schéma `platform` : les tables `invitations` et `audit_log` existent, avec la mention RLS activé (pas de badge « RLS disabled »).
+2. **Advisors → Security Advisor** : 5 avertissements, tous sur `get_org_public`, `join_org`, `create_invitation`, `revoke_invitation` (exceptions voulues, tableau ci-dessus). Rien d'autre.
+3. **Advisors → Performance Advisor** : seulement des « Unused Index » (INFO), attendus sur une base vide.
+
+### 3. L'API refuse ce qui doit l'être (navigateur)
+
+Remplacer `xxxx` par l'identifiant du projet et `CLE` par la clé `sb_publishable_…` :
+
+- `https://xxxx.supabase.co/rest/v1/invitations?apikey=CLE` → erreur « permission denied for table invitations » (un visiteur ne lit pas les invitations) ;
+- `https://xxxx.supabase.co/rest/v1/audit_log?apikey=CLE` → erreur « permission denied for table audit_log » ;
+- `https://xxxx.supabase.co/rest/v1/rpc/can_join?p_subdomain=x&p_email=y&apikey=CLE` → erreur « Could not find the function » (`can_join` est dans un schéma non exposé : impossible à appeler depuis un navigateur).
