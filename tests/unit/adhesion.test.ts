@@ -115,7 +115,9 @@ test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"serve
   assert.deepEqual([...texte.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]), ["can_join", "record_join_attempt"]);
   // Compte créé confirmé (sinon Supabase refuse l'e-mail : inscriptions fermées) ;
   // la session n'existe qu'après le lien ou le code reçu à cette adresse.
-  assert.match(texte, /createUser\(\{ email, email_confirm: true \}\)/);
+  // Marque dans app_metadata (jamais user_metadata) : seuls ces comptes sont purgés (T6a).
+  assert.match(texte, /createUser\(\{ email, email_confirm: true, app_metadata: \{ created_by: "hub_join" \} \}\)/);
+  assert.ok(!/user_metadata/.test(texte.replace(/^\s*(\/\/|\*).*$/gm, "")), "aucune marque dans user_metadata");
   assert.match(texte, /error\.code !== "email_exists"/);
   // Importé seulement par l'action de connexion (serveur).
   const importeurs = fichiers("src").filter((f) => f !== admin && readFileSync(f, "utf8").includes("@/lib/supabase/admin"));

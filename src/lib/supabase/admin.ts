@@ -45,8 +45,11 @@ export async function recordJoinAttempt(ipHash: string, subdomain: string): Prom
  * le lien ou le code envoyé à cette adresse — la possession de la boîte est donc
  * toujours prouvée avant tout accès (et join_org n'agit que pour une session ouverte).
  * Adresse déjà connue : sans effet, la suite est la même (même e-mail, même délai).
+ * Marque « créé par le serveur » dans app_metadata (que seule la clé secrète peut
+ * écrire ; jamais user_metadata, modifiable par l'utilisateur) : la purge des comptes
+ * jamais utilisés (T6a, platform_private.purge_unused_accounts) ne touche qu'eux.
  */
 export async function createPendingAccount(email: string): Promise<void> {
-  const { error } = await adminClient().auth.admin.createUser({ email, email_confirm: true });
+  const { error } = await adminClient().auth.admin.createUser({ email, email_confirm: true, app_metadata: { created_by: "hub_join" } });
   if (error && error.code !== "email_exists") console.warn(`Création de compte refusée (${error.code ?? error.status})`);
 }
