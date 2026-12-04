@@ -31,11 +31,10 @@ select has_schema('platform_private', 'le schéma platform_private existe');
 select tables_are('platform_private', array['join_code_failures', 'join_attempts']::name[],
   'platform_private : les 2 tables internes de limitation des essais (T5a), et aucune autre');
 select functions_are('platform_private', array['current_org_id', 'is_org_admin', 'is_platform_admin',
-                                               'audit', 'new_invitation_code', 'join_right',
-                                               'can_join', 'record_join_attempt']::name[],
-  'platform_private : identité (T2), fonctions internes et serveur (T5a), et aucune autre');
-select schema_privs_are('platform_private', 'service_role', array['USAGE'],
-  'service_role : USAGE seul sur platform_private (T5a, pour can_join et record_join_attempt)');
+                                               'audit', 'new_invitation_code', 'join_right']::name[],
+  'platform_private : identité (T2) et fonctions internes (T5a), jamais appelées par l''API, et aucune autre');
+select schema_privs_are('platform_private', 'service_role', array[]::text[],
+  'service_role : aucun accès à platform_private (T5b : ses fonctions sont dans platform)');
 select schema_privs_are('platform_private', 'anon', array[]::text[],
   'anon : aucun accès à platform_private');
 

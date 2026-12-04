@@ -184,16 +184,16 @@ reset role;
 -- 3. can_join : réservée au serveur (service_role)
 -- =============================================================================
 select tests.login_anon();
-select throws_ok($$select platform_private.can_join('cse-a', 'x@a.test')$$, '42501', null, 'visiteur : can_join refusée');
-select throws_ok($$select platform_private.record_join_attempt(repeat('a', 64), 'cse-a')$$, '42501', null, 'visiteur : record_join_attempt refusée');
+select throws_ok($$select platform.can_join('cse-a', 'x@a.test')$$, '42501', null, 'visiteur : can_join refusée');
+select throws_ok($$select platform.record_join_attempt(repeat('a', 64), 'cse-a')$$, '42501', null, 'visiteur : record_join_attempt refusée');
 select tests.logout();
 select tests.login_as('a.admin');
-select throws_ok($$select platform_private.can_join('cse-a', 'x@a.test')$$, '42501', null, 'compte connecté (admin) : can_join refusée');
-select throws_ok($$select platform_private.record_join_attempt(repeat('a', 64), 'cse-a')$$, '42501', null, 'compte connecté : record_join_attempt refusée');
+select throws_ok($$select platform.can_join('cse-a', 'x@a.test')$$, '42501', null, 'compte connecté (admin) : can_join refusée');
+select throws_ok($$select platform.record_join_attempt(repeat('a', 64), 'cse-a')$$, '42501', null, 'compte connecté : record_join_attempt refusée');
 select throws_ok($$select platform_private.join_right(gen_random_uuid(), 'x@a.test', null)$$, '42501', null, 'compte connecté : join_right (interne) refusée');
 select throws_ok($$select platform_private.new_invitation_code()$$, '42501', null, 'compte connecté : new_invitation_code (interne) refusée');
 select tests.logout();
-select is(tests.as_service($$platform_private.can_join('cse-a', 'quelquun@a.test')$$), 'true'::jsonb, 'serveur : can_join appelable');
+select is(tests.as_service($$platform.can_join('cse-a', 'quelquun@a.test')$$), 'true'::jsonb, 'serveur : can_join appelable');
 select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'platform_private' and p.proname in ('audit', 'join_right', 'new_invitation_code')
@@ -234,7 +234,7 @@ insert into tests.cases values
 
 create table tests.results as
   select c.*, tests.join_outcome(c.who, c.sub, c.code) as join_res,
-         (tests.as_service(format('platform_private.can_join(%L, %L, %L)', c.sub, c.email, c.code)))::boolean as can
+         (tests.as_service(format('platform.can_join(%L, %L, %L)', c.sub, c.email, c.code)))::boolean as can
     from tests.cases c;
 
 select is(join_res, expected, format('cas %s — join_org : %s → %s', n, label, expected)) from tests.results order by n;
@@ -252,16 +252,16 @@ select is((select count(*)::int from platform.invitations where id in
 select is((select count(*)::int from platform_private.join_code_failures), 0, 'concordance : aucun essai raté enregistré');
 
 -- can_join sans compte, avec adresse vide ou sous-domaine vide.
-select is(tests.as_service($$platform_private.can_join('cse-a', 'inconnu@a.test')$$), 'true'::jsonb, 'can_join : adresse sans compte, domaine autorisé → vrai');
-select is(tests.as_service($$platform_private.can_join('cse-a', 'inconnu@ailleurs.test')$$), 'false'::jsonb, 'can_join : adresse sans compte, sans droit → faux');
-select is(tests.as_service($$platform_private.can_join('cse-a', '')$$), 'false'::jsonb, 'can_join : adresse vide → faux');
-select is(tests.as_service($$platform_private.can_join('cse-a', null)$$), 'false'::jsonb, 'can_join : adresse null → faux');
-select is(tests.as_service($$platform_private.can_join(null, 'x@a.test')$$), 'false'::jsonb, 'can_join : sous-domaine null → faux');
-select is(tests.as_service($$platform_private.can_join('cse-a', '@a.test')$$), 'true'::jsonb,
+select is(tests.as_service($$platform.can_join('cse-a', 'inconnu@a.test')$$), 'true'::jsonb, 'can_join : adresse sans compte, domaine autorisé → vrai');
+select is(tests.as_service($$platform.can_join('cse-a', 'inconnu@ailleurs.test')$$), 'false'::jsonb, 'can_join : adresse sans compte, sans droit → faux');
+select is(tests.as_service($$platform.can_join('cse-a', '')$$), 'false'::jsonb, 'can_join : adresse vide → faux');
+select is(tests.as_service($$platform.can_join('cse-a', null)$$), 'false'::jsonb, 'can_join : adresse null → faux');
+select is(tests.as_service($$platform.can_join(null, 'x@a.test')$$), 'false'::jsonb, 'can_join : sous-domaine null → faux');
+select is(tests.as_service($$platform.can_join('cse-a', '@a.test')$$), 'true'::jsonb,
   'can_join : « @a.test » (partie locale vide) → vrai pour le domaine, comme join_org (l''adresse est vérifiée par la connexion)');
 -- Ne consomme rien : deux appels, toujours vrai, invitation intacte.
-select is(tests.as_service(format('platform_private.can_join(%L, %L, %L)', 'cse-a', 'x@ailleurs.test', tests.val('cX', 'code'))), 'true'::jsonb, 'can_join : 1er appel');
-select is(tests.as_service(format('platform_private.can_join(%L, %L, %L)', 'cse-a', 'x@ailleurs.test', tests.val('cX', 'code'))), 'true'::jsonb, 'can_join : 2e appel, toujours vrai');
+select is(tests.as_service(format('platform.can_join(%L, %L, %L)', 'cse-a', 'x@ailleurs.test', tests.val('cX', 'code'))), 'true'::jsonb, 'can_join : 1er appel');
+select is(tests.as_service(format('platform.can_join(%L, %L, %L)', 'cse-a', 'x@ailleurs.test', tests.val('cX', 'code'))), 'true'::jsonb, 'can_join : 2e appel, toujours vrai');
 select ok((select used_at is null from platform.invitations where id = tests.val('cX', 'id')::uuid), 'can_join : l''invitation n''est pas consommée');
 
 -- =============================================================================
@@ -382,22 +382,22 @@ select is((select count(*)::int from platform_private.join_code_failures where c
 -- =============================================================================
 -- 7. record_join_attempt (serveur, avant connexion ; seuil en T5b)
 -- =============================================================================
-select is(tests.as_service(format('platform_private.record_join_attempt(%L, %L)', repeat('a', 64), 'cse-a')), '1'::jsonb, 'essai 1');
-select is(tests.as_service(format('platform_private.record_join_attempt(%L, %L)', repeat('a', 64), ' CSE-A ')), '2'::jsonb,
+select is(tests.as_service(format('platform.record_join_attempt(%L, %L)', repeat('a', 64), 'cse-a')), '1'::jsonb, 'essai 1');
+select is(tests.as_service(format('platform.record_join_attempt(%L, %L)', repeat('a', 64), ' CSE-A ')), '2'::jsonb,
   'essai 2, même empreinte, même sous-domaine (normalisé)');
-select is(tests.as_service(format('platform_private.record_join_attempt(%L, %L)', repeat('a', 64), 'cse-b')), '1'::jsonb, 'autre sous-domaine : compté à part');
-select is(tests.as_service(format('platform_private.record_join_attempt(%L, %L)', repeat('b', 64), 'cse-a')), '1'::jsonb, 'autre empreinte : comptée à part');
-select throws_ok(format('select tests.as_service(%L)', format('platform_private.record_join_attempt(%L, %L)', '192.168.1.10', 'cse-a')),
+select is(tests.as_service(format('platform.record_join_attempt(%L, %L)', repeat('a', 64), 'cse-b')), '1'::jsonb, 'autre sous-domaine : compté à part');
+select is(tests.as_service(format('platform.record_join_attempt(%L, %L)', repeat('b', 64), 'cse-a')), '1'::jsonb, 'autre empreinte : comptée à part');
+select throws_ok(format('select tests.as_service(%L)', format('platform.record_join_attempt(%L, %L)', '192.168.1.10', 'cse-a')),
   '23514', null, 'adresse IP en clair : refusée (empreinte de 64 caractères hexadécimaux)');
-select throws_ok(format('select tests.as_service(%L)', format('platform_private.record_join_attempt(%L, %L, %L)', repeat('a', 64), 'cse-a', '25 hours')),
+select throws_ok(format('select tests.as_service(%L)', format('platform.record_join_attempt(%L, %L, %L)', repeat('a', 64), 'cse-a', '25 hours')),
   'P0001', 'Fenêtre invalide : entre 0 et 24 heures.', 'fenêtre de plus de 24 h : refusée');
 update platform_private.join_attempts set created_at = now() - interval '2 hours' where ip_hash = repeat('a', 64) and subdomain = 'cse-a';
-select is(tests.as_service(format('platform_private.record_join_attempt(%L, %L)', repeat('a', 64), 'cse-a')), '1'::jsonb,
+select is(tests.as_service(format('platform.record_join_attempt(%L, %L)', repeat('a', 64), 'cse-a')), '1'::jsonb,
   'fenêtre d''1 h : les essais d''il y a 2 h ne comptent plus');
-select is(tests.as_service(format('platform_private.record_join_attempt(%L, %L, %L)', repeat('a', 64), 'cse-a', '3 hours')), '4'::jsonb,
+select is(tests.as_service(format('platform.record_join_attempt(%L, %L, %L)', repeat('a', 64), 'cse-a', '3 hours')), '4'::jsonb,
   'fenêtre de 3 h : ils comptent');
 insert into platform_private.join_attempts (ip_hash, subdomain, created_at) values (repeat('c', 64), 'cse-a', now() - interval '25 hours');
-select lives_ok(format('select tests.as_service(%L)', format('platform_private.record_join_attempt(%L, %L)', repeat('d', 64), 'cse-a')), 'nouvel essai');
+select lives_ok(format('select tests.as_service(%L)', format('platform.record_join_attempt(%L, %L)', repeat('d', 64), 'cse-a')), 'nouvel essai');
 select is((select count(*)::int from platform_private.join_attempts where created_at < now() - interval '24 hours'), 0,
   'essais de plus de 24 h purgés');
 

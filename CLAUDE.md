@@ -25,15 +25,17 @@ Tests : pgTAP (`supabase test db`) pour RLS/isolation, Playwright pour l'e2e.
 - Connexion par lien magique, centralisée dans la plateforme, sur le sous-domaine du CSE : `<cse>.<domaine>/connexion`, page unique aux couleurs du CSE (`get_org_public`). Aucun module n'a sa propre page de connexion. Domaine racine : toujours 404.
 - Cookie de session limité au sous-domaine (host-only, comme Kollex), `httpOnly`, `secure` hors local, `sameSite=lax`. Déconnexion locale (`scope: "local"`) : elle ne ferme pas les sessions des autres sous-domaines.
 - Résistance aux filtres anti-phishing (Safe Links…) : ouvrir le lien ne consomme rien. Le lien de l'e-mail pointe vers `/auth/confirmer?token_hash=…&type=email`, qui affiche un bouton « Me connecter » ; c'est le clic (Server Action, POST) qui appelle `verifyOtp`. L'e-mail contient aussi le code à 6 chiffres, saisissable sur `/connexion`. Pas de flux PKCE (il échoue si l'e-mail est ouvert sur un autre appareil). L'adresse de retour (`RedirectTo`) ne contient jamais de paramètre.
-- `shouldCreateUser: false`. Réponse identique que le compte existe ou non : aucune énumération des comptes.
-- Après connexion : compte membre d'un autre CSE → page « Votre compte appartient au CSE X » avec lien vers son sous-domaine, et déconnexion sur ce sous-domaine ; compte sans CSE → message neutre, déconnexion.
+- `shouldCreateUser: false` et inscriptions publiques fermées : un compte n'est créé que par le serveur (clé secrète, `src/lib/supabase/admin.ts`), et seulement si `platform.can_join` l'autorise (T5b). Réponse identique, en un temps comparable, que le compte existe ou non : aucune énumération des comptes.
+- Après connexion : compte membre d'un autre CSE → page « Votre compte appartient au CSE X » avec lien vers son sous-domaine, et déconnexion sur ce sous-domaine ; compte sans CSE → page `/bienvenue` (nom affiché, `join_org`) ; refus de `join_org` → son message, puis déconnexion locale.
 - Socle `platform` : organizations (subdomain, email_domains, settings, branding), memberships (user_id, org_id, role), org_modules (modules activés + rôles par module), invitations, platform_admins, notifications, badges, audit_log.
 - V1 : un compte = un CSE (unique sur `memberships.user_id`).
 - `platform_private.current_org_id()` et `platform_private.is_org_admin()` lisent `platform.memberships`. Pas de hook de claims JWT en v1.
 - Isolation : `org_id` sur toute table métier, RLS en double verrou (GRANT + politiques), FK composites `(id, org_id)`, écritures uniquement via fonctions `security definer` (avec `set search_path = ''`).
 - Storage : bucket public pour assets communs, buckets privés avec politiques par `org_id`.
 - Tâches pg_cron préfixées par module (`pronos_*`, `kollek_*`).
-- Fonctions : aide RLS (`current_org_id()`, `is_org_admin()`, `is_platform_admin()`…) → schéma `platform_private`, jamais exposé par l'API (`scripts/check-exposed-schemas.mjs`), USAGE + EXECUTE pour `authenticated` sur ces seules fonctions. Fonctions appelées par l'app (RPC, ex. `join_org`) → schéma `platform` : l'alerte advisor « security definer function executable » y est une exception voulue, documentée dans le plan de la tâche.
+- Fonctions et schémas :
+  - `platform_private` = fonctions jamais appelées par l'API (aide RLS comme `current_org_id()`, `is_org_admin()`, `is_platform_admin()` ; fonctions internes) et tables internes. Jamais exposé par l'API (`scripts/check-exposed-schemas.mjs`). USAGE + EXECUTE pour `authenticated` sur les seules fonctions d'aide RLS.
+  - `platform` = toute fonction appelée par l'API, y compris celles réservées à `service_role` (ex. `join_org` pour `authenticated`, `can_join` pour `service_role`). L'alerte advisor « security definer function executable » (0028/0029, `anon`/`authenticated`) y est une exception voulue, listée nommément dans le plan de la tâche et contrôlée par les tests pgTAP ; la liste des fonctions réservées à `service_role` est fermée de la même façon.
 - Extension `pg_graphql` désactivée (le HUB n'utilise pas GraphQL ; sinon l'advisor signale chaque table lisible).
 
 ## Façon de travailler

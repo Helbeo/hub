@@ -115,6 +115,24 @@ select is(
   array['get_org_public']::text[],
   'advisor 0028 (anon) : get_org_public seule');
 
+-- Fonctions de platform réservées au serveur (service_role seul, ni anon ni
+-- authenticated) : liste fermée (règle de CLAUDE.md, T5b).
+select is(
+  (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'platform' and has_function_privilege('service_role', p.oid, 'EXECUTE')
+      and not has_function_privilege('anon', p.oid, 'EXECUTE')
+      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')),
+  array['can_join', 'record_join_attempt']::text[],
+  'fonctions de platform réservées à service_role : exactement can_join et record_join_attempt');
+select is(
+  (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
+     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'platform' and p.proname in ('can_join', 'record_join_attempt')
+      and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))),
+  '{}'::text[],
+  'can_join et record_join_attempt : ni anon ni authenticated');
+
 -- Le contrôle détecte une ouverture (objet créé ici, annulé au rollback).
 create table platform.t3_essai (id int);
 grant select on platform.t3_essai to anon;
