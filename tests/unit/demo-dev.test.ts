@@ -50,8 +50,9 @@ test("le script vérifie la cible (hub-dev) avant toute requête, et seulement -
 });
 
 // Domaines factices autorisés dans le dépôt : réservés (.test, .local, .example) ou
-// exemples de formulaire et de tests ; plus l'adresse sans réponse des co-auteurs.
+// exemples de formulaire et de tests ; plus l'adresse sans réponse de l'auteur des commits (Claude).
 const DOMAINES_FACTICES = /(\.test|\.local|\.example|^(a|b|c)\.fr|^email\.com|^exemple\.fr|^entreprise\.fr|^example\.(com|org))$/i;
+const ADRESSES_PERMISES = new Set(["noreply@anthropic.com"]);
 
 test("aucune adresse e-mail réelle dans le dépôt (l'adresse du premier admin n'arrive qu'à l'exécution)", () => {
   const fichiers = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
@@ -65,7 +66,7 @@ test("aucune adresse e-mail réelle dans le dépôt (l'adresse du premier admin 
       continue;
     }
     for (const [adresse, domaine] of t.matchAll(/[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/g)) {
-      if (!DOMAINES_FACTICES.test(domaine)) trouvees.push(`${f} : ${adresse}`);
+      if (!DOMAINES_FACTICES.test(domaine) && !ADRESSES_PERMISES.has(adresse)) trouvees.push(`${f} : ${adresse}`);
     }
   }
   assert.deepEqual(trouvees, []);
