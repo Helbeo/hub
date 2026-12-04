@@ -2,7 +2,7 @@
 
 > Réponse à `docs/phases/demande-t5d.md`. Plan validé par Lucas le 04/12/2026 (réponses enregistrées dans la demande).
 
-## Statut : en cours (application et CI terminées en local ; hub-dev à suivre)
+## Statut : terminé (04/12/2026)
 
 ## 1. Migration `20261206000006_collective_codes.sql`
 
@@ -113,8 +113,27 @@
 
 ## 6. Application sur hub-dev
 
-À compléter après la CI verte : essai à blanc, puis `db:push:dev`, advisors.
+- CI verte sur `da2b44f` (lint, types, build, unitaires 66, pgTAP 449, Playwright 32).
+- Essai à blanc puis `db:push:dev` (cible vérifiée : hub-dev) : `20261206000006_collective_codes.sql` appliquée.
+- Advisors de hub-dev :
+  - sécurité : exactement les 6 exceptions voulues (`get_org_public` ×2, `create_invitation`, `join_org`, `remove_member`, `revoke_invitation`) ;
+  - performance : 15 INFO « index inutilisé » (base vide).
+- Droits vérifiés en lecture seule :
+  - RLS active sur `invitation_uses` et `org_removals` ;
+  - `invitation_uses` : lecture seule pour `authenticated` (aucune écriture), rien pour `anon` ;
+  - `org_removals` : aucun droit pour `anon` et `authenticated` ;
+  - `remove_member` : exécutable par `authenticated`, pas par `anon` ;
+  - une seule version de `create_invitation` (à 3 paramètres).
 
 ## 7. Vérification manuelle
 
-À compléter.
+1. **Captures de la CI** (Actions → dernier passage → artefact `captures-ecrans`) : `10-affiche-qr` (affiche A4) et `11-admin-membres` (dialogue de retrait avec la case « Révoquer aussi le code… »).
+2. **En local** (`npm run db:reset`, `npm run dev`, Mailpit sur http://127.0.0.1:54324), connecté avec `admin@demo-b.test` sur http://demo-b.localhost:3000 → « Administration » :
+   - « Code collectif (affichage) » : la phrase d'avertissement apparaît, 200 par défaut, expiration obligatoire (90 jours au plus) → « Créer le code collectif » ;
+   - « Ouvrir l'affiche à imprimer » : nom du CSE, QR, code, 3 étapes, date ; « Imprimer » → l'aperçu ne montre que l'affiche ;
+   - scanner le QR avec un téléphone : il ouvre `demo-b.localhost:3000/rejoindre?code=…` (le lien ne s'ouvre pas depuis le téléphone en local ; il s'ouvrira en vrai sur le domaine du CSE) ;
+   - dans deux fenêtres privées, ouvrir le lien, se connecter avec deux adresses quelconques, rejoindre → dans l'admin : « 2 / 200 utilisations » et les deux noms dans « Membres qui l'ont utilisé » ;
+   - « Membres » : retirer l'une des deux personnes en cochant « Révoquer aussi le code… » → elle disparaît, le code est « Révoquée », toujours « 2 / 200 » avec « ancien membre » ;
+   - dans sa fenêtre, recharger : page `/bienvenue` ; « Rejoindre » → refus ;
+   - créer une invitation nominative à son adresse → elle peut rejoindre de nouveau.
+3. **Gardes** : pas de bouton « Retirer » sur sa propre ligne ; avec un seul admin, pas de bouton sur l'admin.
