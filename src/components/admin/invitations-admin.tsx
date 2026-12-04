@@ -131,8 +131,8 @@ function Revocation({ ligne }: { ligne: LigneInvitation }) {
     <AlertDialog.Root open={ouvert} onOpenChange={(o) => { setOuvert(o); setErreur(null); }}>
       <AlertDialog.Trigger className={`${classePetitBouton} text-destructive`}>Révoquer</AlertDialog.Trigger>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 bg-black/30" />
-        <AlertDialog.Popup className="fixed top-1/2 left-1/2 flex w-96 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl bg-background p-5 shadow-xl">
+        <AlertDialog.Backdrop className="fixed inset-0 bg-black/60" />
+        <AlertDialog.Popup className="fixed top-1/2 left-1/2 flex w-96 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl border border-border bg-background p-5 shadow-xl">
           <AlertDialog.Title className="text-lg font-semibold">Révoquer l&apos;invitation {cible} ?</AlertDialog.Title>
           <AlertDialog.Description className="text-sm text-muted-foreground">
             Le lien ne permettra plus de rejoindre le CSE. Cette action est définitive.
