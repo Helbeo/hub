@@ -15,6 +15,7 @@
     "db:check-dev": "node scripts/assert-dev-target.mjs",
     "db:push:dev": "node scripts/push-migrations-dev.mjs",
     "module:dev": "node scripts/set-module-dev.mjs",
+    "demo:dev": "node scripts/demo-dev.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

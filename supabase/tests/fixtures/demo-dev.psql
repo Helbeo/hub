@@ -1,0 +1,119 @@
+-- =============================================================================
+-- HUB — T6b — Jeu de démonstration de hub-dev (relançable sans doublon)
+-- -----------------------------------------------------------------------------
+-- Lancé par « npm run demo:dev -- --admin-email <adresse> » (scripts/demo-dev.mjs),
+-- qui remplace la variable psql admin_email (ligne set_config ci-dessous) par
+-- l'adresse, en littéral SQL échappé.
+-- Testé tel quel par supabase/tests/50_demo_dev.test.sql (psql : \set admin_email).
+-- Rangé ici, avec les fichiers inclus par les tests, parce que « supabase test db »
+-- ne voit que le dossier supabase/tests ; l'extension .psql l'exclut des tests lancés.
+-- L'adresse n'est écrite dans aucun fichier : elle n'arrive qu'à l'exécution.
+--
+-- Crée ou remet en état :
+--   • demo-a « CSE Démo A » (bleu) et demo-b « CSE Démo B » (vert), sans domaine
+--     e-mail : on n'entre que par invitation ;
+--   • PRONOS actif sur demo-a (set_org_module, journalisée) ; rien sur demo-b ;
+--   • invitation du premier admin de demo-a pour l'adresse donnée (invite_admin,
+--     journalisée), sauf si une invitation est déjà en cours ou si le compte est
+--     déjà membre d'un CSE ;
+--   • 5 membres fictifs sur demo-b (sans adresse, bloqués : aucune connexion
+--     possible ; app_metadata.created_by = 'hub_demo', jamais purgés) ;
+--   • super-admin pour l'adresse donnée, si le compte existe (après la première
+--     connexion) ; sinon le résumé dit de relancer.
+-- Se termine par une seule ligne de résumé (jsonb).
+-- =============================================================================
+
+select set_config('hub_demo.admin_email', lower(btrim(:'admin_email')), false);
+
+-- 1. Les deux CSE de démonstration (nom et couleur remis à chaque passage).
+insert into platform.organizations (name, subdomain, branding) values
+  ('CSE Démo A', 'demo-a', '{"couleur": "#2563eb"}'),
+  ('CSE Démo B', 'demo-b', '{"couleur": "#16a34a"}')
+on conflict (subdomain) do update
+  set name = excluded.name,
+      branding = platform.organizations.branding || excluded.branding;
+
+-- 2. Modules : PRONOS sur demo-a (sans effet ni journal s'il est déjà actif).
+select platform.set_org_module('demo-a', 'pronos', true);
+
+-- 3. Membres fictifs de demo-b : identifiants fixes, sans adresse ni identité,
+--    bloqués jusqu'en 2999 : ils ne peuvent pas se connecter.
+insert into auth.users (
+  instance_id, id, aud, role, email, banned_until,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  email_change_token_current, phone_change, phone_change_token, reauthentication_token
+)
+select '00000000-0000-0000-0000-000000000000', f.id, 'authenticated', 'authenticated', null,
+       '2999-12-31 00:00:00+00', '{"created_by": "hub_demo"}', '{}', now(), now(),
+       '', '', '', '', '', '', '', ''
+  from (values
+    ('de300000-0000-4000-8000-000000000001'::uuid),
+    ('de300000-0000-4000-8000-000000000002'::uuid),
+    ('de300000-0000-4000-8000-000000000003'::uuid),
+    ('de300000-0000-4000-8000-000000000004'::uuid),
+    ('de300000-0000-4000-8000-000000000005'::uuid)
+  ) as f (id)
+on conflict (id) do nothing;
+
+insert into platform.memberships (user_id, org_id, role, display_name)
+select f.id, o.id, 'member', f.nom
+  from (values
+    ('de300000-0000-4000-8000-000000000001'::uuid, 'Nora'),
+    ('de300000-0000-4000-8000-000000000002'::uuid, 'Théo'),
+    ('de300000-0000-4000-8000-000000000003'::uuid, 'Jade'),
+    ('de300000-0000-4000-8000-000000000004'::uuid, 'Malik'),
+    ('de300000-0000-4000-8000-000000000005'::uuid, 'Zoé')
+  ) as f (id, nom)
+  join platform.organizations o on o.subdomain = 'demo-b'
+on conflict (user_id) do nothing;
+
+-- 4. Premier admin de demo-a et super-admin.
+do $$
+declare
+  v_email text := current_setting('hub_demo.admin_email');
+  v_org   uuid := (select o.id from platform.organizations o where o.subdomain = 'demo-a');
+  v_user  uuid := (select u.id from auth.users u where lower(u.email) = v_email);
+begin
+  -- Invitation : seulement si le compte n'est membre d'aucun CSE et qu'aucune
+  -- invitation admin n'est en cours pour cette adresse.
+  if not exists (select 1 from platform.memberships m where m.user_id = v_user)
+     and not exists (
+       select 1 from platform.invitations i
+        where i.org_id = v_org and i.email = v_email and i.role = 'admin'
+          and i.used_at is null and i.revoked_at is null and i.expires_at > now())
+  then
+    perform platform.invite_admin('demo-a', v_email);
+  end if;
+
+  -- Super-admin : seulement une fois le compte créé (première connexion faite).
+  if v_user is not null then
+    insert into platform.platform_admins (user_id) values (v_user) on conflict (user_id) do nothing;
+  end if;
+end
+$$;
+
+-- 5. Résumé (aucune adresse : seulement des états).
+select jsonb_build_object(
+  'cse', (select jsonb_agg(o.subdomain order by o.subdomain) from platform.organizations o
+           where o.subdomain in ('demo-a', 'demo-b')),
+  'pronos_demo_a', exists (select 1 from platform.org_modules om join platform.organizations o on o.id = om.org_id
+                            where o.subdomain = 'demo-a' and om.module = 'pronos' and om.disabled_at is null),
+  'membres_fictifs_demo_b', (select count(*) from platform.memberships m join auth.users u on u.id = m.user_id
+                              where u.raw_app_meta_data ->> 'created_by' = 'hub_demo'),
+  'compte_existe', exists (select 1 from auth.users u where lower(u.email) = current_setting('hub_demo.admin_email')),
+  'role_demo_a', (select m.role from platform.memberships m
+                    join auth.users u on u.id = m.user_id
+                    join platform.organizations o on o.id = m.org_id
+                   where lower(u.email) = current_setting('hub_demo.admin_email') and o.subdomain = 'demo-a'),
+  'autre_cse', exists (select 1 from platform.memberships m
+                         join auth.users u on u.id = m.user_id
+                         join platform.organizations o on o.id = m.org_id
+                        where lower(u.email) = current_setting('hub_demo.admin_email') and o.subdomain <> 'demo-a'),
+  'invitation_en_cours', exists (select 1 from platform.invitations i join platform.organizations o on o.id = i.org_id
+                                  where o.subdomain = 'demo-a' and i.email = current_setting('hub_demo.admin_email')
+                                    and i.role = 'admin' and i.used_at is null and i.revoked_at is null
+                                    and i.expires_at > now()),
+  'super_admin', exists (select 1 from platform.platform_admins pa join auth.users u on u.id = pa.user_id
+                          where lower(u.email) = current_setting('hub_demo.admin_email'))
+) as resume;
