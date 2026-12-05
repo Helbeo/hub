@@ -1,0 +1,80 @@
+# Plan — T6d : aucun e-mail de connexion pour une adresse qui n'a rien à faire sur ce CSE
+
+> Réponse à `docs/phases/demande-t6d.md`.
+
+## Statut : plan à valider (3 décisions en section 6), aucun code écrit
+
+## 1. Constat : le cas n'est pas couvert, et c'est même l'inverse qui est voulu et testé
+
+- `src/app/connexion/actions.ts`, `envoyerSiAutorise` : appelle `canJoin` (fonction `platform.can_join`), puis `decideEnvoi` (`src/lib/adhesion.ts`). Si `can_join` répond non, **l'e-mail part quand même** dès que le compte existe : `decideEnvoi` renvoie `{ envoyer: true, creerCompte: false }` et `signInWithOtp` (avec `shouldCreateUser: false`) envoie à tout compte existant.
+- Conséquence : un membre de demo-a qui demande un lien sur demo-b le reçoit. Après le clic, `terminerConnexion` (`src/lib/connexion.ts`) le déconnecte sur demo-b et affiche « Votre compte appartient au CSE Démo A ».
+- C'est le comportement prévu en T4 (`CLAUDE.md`, section Architecture : « compte membre d'un autre CSE → page « Votre compte appartient au CSE X » ») et prouvé par le test e2e `03-connexion.spec.ts`, « membre de demo-a qui se connecte sur demo-b : « autre CSE », puis déconnecté sur demo-b ».
+- Un compte existant sans CSE et sans droit (ex. membre retiré) reçoit aussi un e-mail aujourd'hui, puis `join_org` le refuse sur `/bienvenue` (tests `03-connexion` « compte sans CSE, non autorisé » et `04-adhesion` « code d'invitation faux, compte existant sans CSE »).
+- Les e-mails envoyés n'ouvrent rien d'interdit (la session est refusée ou fermée) : il n'y a pas de fuite de données. Mais recevoir l'e-mail, ou non, révèle à la personne qui possède la boîte que l'adresse existe sur la plateforme. La nouvelle règle supprime cet e-mail.
+
+## 2. Bonne nouvelle : la règle existe déjà en SQL
+
+`platform.can_join(p_subdomain, p_email, p_code)` (dernière version : `20261206000006_collective_codes.sql`, réservée à `service_role`) répond déjà exactement à la question « cette adresse a-t-elle sa place sur CE CSE ? » :
+
+| Cas | `can_join` |
+|---|---|
+| compte membre de ce CSE | oui |
+| compte membre d'un **autre** CSE | **non** (même avec une invitation ou le bon domaine) |
+| invitation en cours vers ce CSE (nominative, ou code du cookie `hub_invitation`, collectif compris) | oui |
+| domaine e-mail autorisé de ce CSE | oui (sauf membre retiré) |
+| membre retiré de ce CSE | non (sauf nouvelle invitation nominative) |
+| sinon (adresse inconnue, etc.) | non |
+
+Elle est testée en pgTAP cas par cas pour concorder avec `join_org` (`25_invitations.test.sql`, section 4). **Aucune nouvelle fonction SQL n'est donc nécessaire** (si la décision 1 est A) : il suffit que le serveur arrête d'envoyer quand elle répond non.
+
+## 3. Changements prévus
+
+### 3.1 Étape 1 (demande de lien) : un seul chemin de refus
+- `decideEnvoi` (`src/lib/adhesion.ts`) : `envoyer = essais sous la limite ET peutRejoindre`. Plus de « sinon, envoyer si le compte existe ». `creerCompte` reste égal à `envoyer` (sans effet si le compte existe : `email_exists`, comme aujourd'hui).
+- Le contrôle reste où il est : dans la Server Action `demanderConnexion`, côté serveur, **avant** tout appel à `signInWithOtp`. `can_join` est appelée avec la clé secrète (`src/lib/supabase/admin.ts`, `server-only`) ; rien ne part vers le navigateur, son résultat n'est jamais renvoyé.
+- **Réponse identique dans tous les cas** (déjà en place, inchangé) : même redirection `303` vers `/connexion?etape=code`, même cookie `hub_login_email`, même texte « Si un compte existe pour cette adresse… », délai minimal de 1,5 s.
+- **Temps de réponse** : adresse inconnue et adresse d'un autre CSE suivent exactement le même code : `record_join_attempt`, puis `can_join` (une requête SQL chacune), puis rien, puis l'attente jusqu'à 1,5 s. Seule différence : à l'intérieur de `can_join`, un retour anticipé pour l'autre CSE, contre une recherche d'invitation pour l'adresse inconnue. L'écart est inférieur à la milliseconde et noyé dans le plancher de 1,5 s. Mieux qu'aujourd'hui : un refus n'appelle plus du tout Supabase Auth, alors qu'avant l'adresse inconnue faisait un appel `signInWithOtp` refusé.
+- Écart résiduel, déjà présent et hors du périmètre de T6d : quand l'e-mail part vraiment, l'envoi peut dépasser 1,5 s. Cela distingue « envoyé » de « refusé », mais pas « inconnue » de « autre CSE ».
+
+### 3.2 Code ou lien utilisé sur le mauvais CSE : refus neutre
+Cas restant : une personne demande un code sur demo-a, puis le saisit sur `demo-b/connexion` (après y avoir tapé son adresse, ce qui n'envoie rien). Le code est valable pour Supabase, qui n'attache pas un code à un CSE. Même cas pour un lien de demo-a dont on modifie le sous-domaine.
+- `terminerConnexion` reçoit l'origine (`"code"` ou `"lien"`). Cas `wrong-org` : déconnexion locale (comme aujourd'hui), puis **le même message qu'un code faux** (`/connexion?etape=code&erreur=code` : « Code incorrect ou expiré… ») ou qu'un lien invalide (`/auth/confirmer?erreur=lien`). Plus de redirection vers `/connexion/autre-cse`. Rien ne révèle que le code était bon.
+- Le code est consommé par `verifyOtp` (il faut le vérifier pour savoir à qui il appartient) ; la personne en redemande un sur son propre CSE. Acceptable : c'est elle qui s'est trompée de CSE.
+
+### 3.3 Tests
+- **Unitaires** : `tests/unit/adhesion.test.ts`, nouvelle table de `decideEnvoi` (refusé → rien, ni création ni envoi).
+- **e2e (Playwright)**, `03-connexion.spec.ts` :
+  - **remplace** « membre de demo-a qui se connecte sur demo-b : « autre CSE » » par « membre de demo-a sur demo-b/connexion → aucun e-mail, message neutre ». Comparaison avec une adresse inconnue, demandée sur le même CSE : même URL d'arrivée, même code HTTP de la réponse de l'action, même texte, même cookie posé, les deux entre 1,5 s et 3 s, aucun e-mail dans Mailpit pour l'une comme pour l'autre ;
+  - **cas inverse** : le même membre de demo-a reçoit toujours son e-mail sur demo-a et se connecte (déjà couvert par « lien de l'e-mail puis bouton « Me connecter » », vérifié de nouveau dans le même test) ;
+  - **nouveau** : « code de demo-a saisi sur demo-b → « Code incorrect ou expiré », aucun cookie de session sur demo-b » ;
+  - **nouveau** : lien de demo-a dont l'hôte est réécrit en demo-b → « lien invalide », pas de session.
+  - Tests qui supposaient l'e-mail pour un compte sans droit, à adapter : `03` « compte sans CSE, non autorisé » et `04` « code d'invitation faux, compte existant sans CSE » deviennent « aucun e-mail, même message ». Le refus de `join_org` sur `/bienvenue` reste testé en pgTAP, et en e2e là où il reste atteignable (invitation révoquée entre l'envoi du lien et le clic, si la décision 2 le garde).
+- **pgTAP** (`25_invitations.test.sql`) : cas explicites de `can_join` pour la nouvelle règle, même si la fonction ne change pas : membre d'un autre CSE avec le bon domaine **et** une invitation vers ce CSE → non ; membre de ce CSE → oui ; compte existant sans CSE, domaine autorisé → selon la décision 1. La liste fermée des fonctions réservées à `service_role` ne change pas.
+- Fin : `npm run lint`, `npm run build`, CI verte.
+
+## 4. Isolation entre CSE et Kollex
+
+- **Isolation** : renforcée (moins d'e-mails, plus de page qui nomme l'autre CSE). Aucune table, droit ni politique RLS modifiés ; aucune migration si la décision 1 est A.
+- **Impact Kollex : aucun.** Ni `platform.organizations` ni `platform.memberships` ne changent ; la future migration de Kollex n'est pas concernée.
+
+## 5. Futur multi-CSE (quand `memberships.user_id` ne sera plus unique)
+
+La règle T6d repose sur « un compte = un CSE » à deux endroits : le retour anticipé de `can_join` (« membre d'un autre CSE → non ») et l'état `wrong-org` de `classifySession`. Avec plusieurs CSE par compte, la règle deviendra « membre de CE CSE, ou peut y adhérer », indépendamment des autres adhésions. Il faudra alors retirer ce retour anticipé, revoir `wrong-org` et les tests pgTAP et e2e qui l'affirment. Point à noter dans la future demande « multi-CSE ».
+
+## 6. Décisions à prendre
+
+1. **Compte existant, sans CSE, dont le domaine est autorisé.** Exemple : quelqu'un a demandé un lien sur demo-a (compte créé par le serveur), puis n'a pas fini `/bienvenue`, et redemande un lien. Votre règle dit « domaine autorisé ET compte inexistant ».
+   - **A (recommandé)** : on garde `can_join` telle quelle, donc oui, il reçoit un e-mail. Sinon cette personne serait bloquée jusqu'à la purge des comptes jamais utilisés (T6a), et `can_join` ne dirait plus la même chose que `join_org`. « Compte inexistant » vise, je pense, « pas membre d'un autre CSE », ce que A garantit.
+   - B : règle stricte. Il faut alors une migration modifiant `can_join`, et assumer que `can_join` et `join_org` divergent (le test de concordance de `25_invitations` est à revoir).
+2. **Page « Votre compte appartient au CSE X »** : après T6d, on ne l'atteint plus par la connexion.
+   - **A (recommandé)** : on garde le composant `CompteAutreCse` pour l'accueil et `/bienvenue`, au cas où une session déjà ouverte se trouverait dans cet état. On supprime la redirection vers `/connexion/autre-cse` et cette page.
+   - B : on supprime tout.
+   - Dans les deux cas, la phrase de `CLAUDE.md` (Architecture, « Après connexion : compte membre d'un autre CSE → page… ») est à remplacer par la règle T6d. **Puis-je modifier `CLAUDE.md` ?**
+3. **Comparaison des temps dans l'e2e** : une assertion stricte « écart inférieur à X ms » entre inconnue et autre CSE risque d'échouer au hasard dans la CI. Je propose « les deux entre 1,5 s et 3 s », plus le même chemin de code garanti par le test unitaire de `decideEnvoi`. D'accord ?
+
+## 7. Vérification manuelle (après le code)
+
+1. Connecté à rien, sur `https://demo-b.hub.bressia.fr/connexion`, saisir votre adresse (membre de demo-a) : écran « Si un compte existe… », **aucun e-mail reçu**.
+2. Même chose avec une adresse inventée : écran identique.
+3. Sur `https://demo-a.hub.bressia.fr/connexion` avec votre adresse : e-mail reçu, connexion OK.
+4. Demander un code sur demo-a, puis aller sur demo-b, saisir votre adresse, puis le code reçu : « Code incorrect ou expiré », pas connecté sur demo-b.
