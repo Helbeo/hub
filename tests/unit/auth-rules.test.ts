@@ -39,8 +39,7 @@ test("modèle d'e-mail : lien « {{ .RedirectTo }}?token_hash={{ .TokenHash }}&t
   assert.ok(!toml.includes("[auth.email.template.confirmation]"));
   assert.match(toml, /^otp_expiry = 900$/m);
   assert.match(toml, /^enable_signup = false$/m);
-  // Copie exacte à reporter sur hub-dev (docs/supabase-setup.md).
-  assert.ok(readFileSync("docs/supabase-setup.md", "utf8").includes("```html\n" + html.trimEnd() + "\n```"), "modèle de supabase-setup.md identique");
+  // hub-dev : appliqué tel quel par npm run auth:config:dev (T6c, tests/unit/auth-config-dev.test.ts).
 });
 
 test("l'e-mail n'est envoyé que par sendLoginEmail, avec emailRedirectTo() et shouldCreateUser: false", () => {

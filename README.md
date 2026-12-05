@@ -33,6 +33,7 @@ Règles du projet : [`CLAUDE.md`](CLAUDE.md). Historique des tâches : [`docs/ph
 | `npm run db:push:dev` | applique les migrations sur hub-dev (après vérification de la cible ; `-- --dry-run` : essai à blanc) |
 | `npm run module:dev -- <cse> <module> on\|off` | active ou suspend un module pour un CSE de hub-dev (après vérification de la cible) |
 | `npm run demo:dev -- --admin-email <adresse>` | crée ou remet en état les CSE de démo de hub-dev, invite le premier admin de demo-a ; relancé après sa première connexion : super-admin (après vérification de la cible) |
+| `npm run auth:config:dev` | applique la config Auth de hub-dev (Site URL, adresses de retour, modèle et sujet du lien magique lus dans le dépôt), puis affiche attendu / obtenu (après vérification de la cible ; jeton avec droits `auth_config_*`) |
 
 Configuration : copier `.env.example` en `.env.local` ; voir [`docs/supabase-setup.md`](docs/supabase-setup.md).
 

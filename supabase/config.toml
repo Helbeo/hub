@@ -262,7 +262,7 @@ otp_expiry = 900
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# HUB : modèle du lien magique (T4). Copie exacte à reporter sur hub-dev : docs/supabase-setup.md.
+# HUB : modèle du lien magique (T4). Appliqué tel quel sur hub-dev par npm run auth:config:dev (T6c).
 [auth.email.template.magic_link]
 subject = "Votre lien de connexion"
 content_path = "./supabase/templates/connexion.html"
