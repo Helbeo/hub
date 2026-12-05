@@ -1,12 +1,15 @@
 # Plan — P2 : moteur de calcul des points et classement (proposition)
 
-Statut : **proposition, à valider par Lucas avant le code.** Dépend de P1 (PR 1) fusionnée.
+Statut : **décisions de Lucas prises (05/12/2026, section 4) ; prêt à coder dès la fusion de P1 (PR 1).**
 
 ## 1. Règles intégrées (décisions de Lucas, 05/12/2026, et règles du projet)
 
 - **Score retenu : temps réglementaire uniquement** (`pronos.matches.home_score / away_score`). Prolongations et tirs au but ne comptent pas.
 - **« Qui se qualifie ? »** : question bonus optionnelle sur un match à élimination directe, question libre à choix (les deux équipes), notée comme toute question libre.
 - **Barème des questions de score** (concours) : score exact `points_exact` (3), bon résultat 1N2 `points_outcome` (1), bonus d'écart de buts `points_goal_diff` (0 par défaut), coefficient de phase `stage_multipliers[code]` (1 si absent).
+- **Écart de buts : seulement sur une victoire** (bon vainqueur et bon écart, score non exact : 2-1 pour 3-2). Jamais sur un nul : 1-1 pour 2-2 = « bon résultat » seul.
+- **Coefficients entiers uniquement** (≥ 1) : points = (points du prono) × coefficient, toujours entiers, sans arrondi. Contrainte ajoutée sur `contests.stage_multipliers` par la migration de P2.
+- **Pas de coefficient sur « Qui se qualifie ? »** ni sur aucune question libre : elles valent `questions.points`.
 - **Questions libres** : `questions.points` (3 par défaut) si bonne réponse ; « nombre » : tous les ex aequo les plus proches marquent, sans dégressivité.
 - **Pas de prono = 0 point.** Prono par défaut 1-1 seulement si `default_score_enabled` (désactivé par défaut).
 - **Match sans résultat officiel = non compté** ; match annulé ou reporté, question annulée : non comptés (points null), gérés par l'Éditeur ou l'admin.
@@ -25,7 +28,7 @@ Statut : **proposition, à valider par Lucas avant le code.** Dépend de P1 (PR 
 
 ## 3. Tests pgTAP prévus (`61_pronos_points.test.sql`)
 
-- Barème : exact, bon résultat, mauvais résultat, nul pronostiqué et nul réel non exact, écart de buts, coefficient de phase, barème à 0.
+- Barème : exact, bon résultat, mauvais résultat, écart de buts sur une victoire (2-1 pour 3-2 : bonus), nul non exact (1-1 pour 2-2 : bon résultat seul, pas de bonus), coefficient entier de phase, coefficient refusé s'il n'est pas entier, « Qui se qualifie ? » sans coefficient, barème à 0.
 - Questions libres : choix juste ou faux, oui/non, nombre avec ex aequo les plus proches, question annulée.
 - Match reporté, annulé, sans résultat : non comptés ; résultat corrigé : points corrigés au recalcul suivant.
 - 1-1 par défaut : créé seulement avec l'option, seulement pour les inscrits sans prono, jamais deux fois.
@@ -33,8 +36,8 @@ Statut : **proposition, à valider par Lucas avant le code.** Dépend de P1 (PR 
 - Idempotence : deux recalculs = mêmes valeurs, journal.
 - Isolation : un résultat du catalogue recalcule les concours des deux CSE sans mélanger les classements ; `standings` du CSE B invisible depuis A ; aucune écriture directe.
 
-## 4. Décisions à prendre avant le code
+## 4. Décisions de Lucas (05/12/2026)
 
-1. **Écart de buts** : bonus seulement si le résultat 1N2 est bon et l'écart exact, mais pas le score (ex. prono 2-1, réel 3-2) ? Et pour un nul non exact (prono 1-1, réel 2-2) ? Proposition : oui dans les deux cas.
-2. **Coefficients de phase** : entiers seulement (×2, ×3), ou décimaux (×1,5) avec arrondi ? Proposition : entiers seulement, plus lisible pour les salariés.
-3. **Le coefficient s'applique-t-il aux questions « Qui se qualifie ? »** ? Proposition : non, elles ont leurs propres points.
+1. **Écart de buts : oui pour une victoire, non pour un nul.** 2-1 pronostiqué pour 3-2 : bon vainqueur, bon écart, bonus. Sur un nul l'écart vaut toujours 0 : trouver le nul suffirait à décrocher le bonus et les nuls rapporteraient plus que les victoires. 1-1 pour 2-2 : « bon résultat » uniquement (règle des concours courants).
+2. **Coefficients entiers uniquement** : points toujours entiers, aucun arrondi à expliquer.
+3. **Pas de coefficient sur « Qui se qualifie ? »** : bonus à part, simple.
