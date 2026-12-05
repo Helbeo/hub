@@ -63,8 +63,8 @@ insert into pronos.question_choices (id, org_id, question_id, label, team_id) va
   (tests.new_id('a.c.esp'), tests.id('a.org'), tests.id('a.q.vainq'), 'Espagne', tests.id('esp')),
   (tests.new_id('b.c.fri'), tests.id('b.org'), tests.id('b.q.choix'), 'Frites',  null);
 
--- Pronostics déjà saisis : a.m2 sur le match à venir et le match commencé (3 points
--- déjà calculés sur ce dernier) ; b.m1 sur la question « nombre » (verrouillée).
+-- Pronostics déjà saisis : a.m2 sur le match à venir, le match commencé (3 points
+-- déjà calculés) et le match reporté ; b.m1 sur la question « nombre » (verrouillée).
 -- a.admin est exclu du concours A. a.m2 et b.m1 ont accepté la version 1 du règlement.
 insert into pronos.participants (id, contest_id, org_id, user_id, excluded_at) values
   (tests.new_id('p.a.m2'),    tests.id('a.cdm'),   tests.id('a.org'), tests.id('a.m2'),    null),
@@ -76,6 +76,7 @@ insert into pronos.rule_acceptances (participant_id, contest_id, org_id, version
 insert into pronos.predictions (org_id, contest_id, question_id, participant_id, home_score, away_score, number_value, points) values
   (tests.id('a.org'), tests.id('a.cdm'),   tests.id('a.q.futur'),  tests.id('p.a.m2'), 2, 1, null, null),
   (tests.id('a.org'), tests.id('a.cdm'),   tests.id('a.q.passe'),  tests.id('p.a.m2'), 0, 0, null, 3),
+  (tests.id('a.org'), tests.id('a.cdm'),   tests.id('a.q.reporte'), tests.id('p.a.m2'), 1, 1, null, null),
   (tests.id('b.org'), tests.id('b.daily'), tests.id('b.q.nombre'), tests.id('p.b.m1'), null, null, 42, null);
 
 -- Outils : appel de save_prediction, résultat « ok » ou « erreur : <message> ».
@@ -156,8 +157,9 @@ select is(tests.pronos_writable('service_role'), '{}'::text[], 'service_role : a
 select is(tests.pronos_functions('anon'), '{}'::text[], 'anon : aucune fonction de pronos');
 select is(tests.pronos_functions('authenticated'),
   array['pronos.question_prediction_counts', 'pronos.save_prediction',
-        'pronos_private.in_my_org', 'pronos_private.question_lock_at', 'pronos_private.question_locked'],
-  'authenticated : save_prediction, question_prediction_counts et les 3 aides RLS, rien d''autre');
+        'pronos_private.in_my_org', 'pronos_private.question_closed', 'pronos_private.question_lock_at',
+        'pronos_private.question_revealed'],
+  'authenticated : save_prediction, question_prediction_counts et les 4 aides RLS, rien d''autre (ni reveal_condition ni les triggers)');
 select is(tests.pronos_functions('service_role'), '{}'::text[], 'service_role : aucune fonction de pronos (P1)');
 
 select is(
@@ -200,6 +202,13 @@ select throws_ok(format($$insert into pronos.predictions (org_id, contest_id, qu
 select throws_ok(format($$insert into pronos.rule_acceptances (participant_id, contest_id, org_id, version)
                           values (%L, %L, %L, 1)$$, tests.id('p.a.admin'), tests.id('b.daily'), tests.id('b.org')),
   '23503', null, 'acceptation du règlement d''un autre CSE : refusée');
+select throws_ok(format($$insert into pronos.predictions (org_id, contest_id, question_id, participant_id, number_value)
+                          values (%L, %L, %L, %L, 'NaN')$$, tests.id('b.org'), tests.id('b.daily'), tests.id('b.q.nombre'), tests.id('p.b.m1')),
+  '23514', null, 'base : number_value NaN refusé, même sans passer par la fonction');
+select throws_ok(format($$update pronos.questions set answer_number = 'Infinity' where id = %L$$, tests.id('b.q.nombre')),
+  '23514', null, 'base : answer_number infini refusé');
+select throws_ok(format($$update pronos.questions set answer_number = -1000000001 where id = %L$$, tests.id('b.q.nombre')),
+  '23514', null, 'base : answer_number hors bornes refusé');
 select throws_ok(format($$insert into pronos.contests (org_id, kind, title, closes_at, resolves_at)
                           values (%L, 'evenement', 'x', now() + interval '1 day', now() + interval '2 days')$$, tests.id('a.org')),
   '23514', null, 'grand événement sans compétition du catalogue : refusé');
@@ -320,6 +329,16 @@ select tests.login_as('b.m1');
 select is(tests.save('b.q.ouinon', null, null, null, null, false), 'ok', 'membre B (règlement déjà accepté) : question oui/non enregistrée');
 select is(tests.save('b.q.nombre', null, null, null, 7), 'erreur : Pronostics clos pour cette question.',
   'question libre après sa date de verrouillage : refusée');
+select tests.logout();
+-- Nombres : NaN, ±Infinity et valeurs hors bornes refusés (question « nombre » ouverte du CSE B).
+insert into pronos.questions (id, org_id, contest_id, kind, label, locks_at)
+  values (tests.new_id('b.q.nombre2'), tests.id('b.org'), tests.id('b.daily'), 'nombre', 'Combien encore ?', now() + interval '5 days');
+select tests.login_as('b.m1');
+select is(tests.save('b.q.nombre2', null, null, null, 'NaN'::numeric), 'erreur : Réponse invalide.', 'nombre : NaN refusé');
+select is(tests.save('b.q.nombre2', null, null, null, 'Infinity'::numeric), 'erreur : Réponse invalide.', 'nombre : +Infinity refusé');
+select is(tests.save('b.q.nombre2', null, null, null, '-Infinity'::numeric), 'erreur : Réponse invalide.', 'nombre : -Infinity refusé');
+select is(tests.save('b.q.nombre2', null, null, null, 1000000001), 'erreur : Réponse invalide.', 'nombre : hors bornes refusé');
+select is(tests.save('b.q.nombre2', null, null, null, -12.5), 'ok', 'nombre : valeur raisonnable acceptée');
 select is((select number_value from pronos.predictions where question_id = tests.id('b.q.nombre')), 42::numeric,
   'valeur verrouillée inchangée');
 select tests.logout();
@@ -363,9 +382,60 @@ select is((select count(*)::int from pronos.question_prediction_counts(tests.id(
 select tests.logout();
 
 select tests.login_as('a.m2');
-select is((select count(*)::int from pronos.predictions where participant_id = tests.id('p.a.m2')), 2,
-  'membre : voit toujours le contenu de ses propres pronostics');
+select is((select count(*)::int from pronos.predictions where participant_id = tests.id('p.a.m2')), 3,
+  'membre : voit toujours le contenu de ses propres pronostics, même non révélés');
 select tests.logout();
+
+-- =============================================================================
+-- 6 bis. Saisie close ≠ contenu révélé ; révélation persistée et irréversible
+-- =============================================================================
+-- Match reporté : saisie refusée (section 5) ET contenu masqué.
+select tests.login_as('a.m1');
+select is((select count(*)::int from pronos.predictions where question_id = tests.id('a.q.reporte')), 0,
+  'match reporté : contenu des autres masqué');
+select tests.logout();
+select is(pronos_private.question_closed(tests.id('a.q.reporte')), true, 'match reporté : saisie close');
+select is(pronos_private.question_revealed(tests.id('a.q.reporte')), false, 'match reporté : non révélé');
+
+-- Reprogrammé avant révélation : la saisie rouvre, le contenu reste masqué.
+update pronos.matches set status = 'prevu', kickoff_at = now() + interval '3 days' where id = tests.id('m.reporte');
+select is((select revealed_at from pronos.questions where id = tests.id('a.q.reporte')), null::timestamptz,
+  'reprogrammé avant révélation : rien de persisté');
+select tests.login_as('a.m1');
+select is(tests.save('a.q.reporte', 2, 0), 'ok', 'reprogrammé avant révélation : la saisie rouvre');
+select is((select count(*)::int from pronos.predictions pr join pronos.participants p on p.id = pr.participant_id
+            where pr.question_id = tests.id('a.q.reporte') and p.user_id is distinct from tests.id('a.m1')), 0,
+  'reprogrammé avant révélation : contenu des autres toujours masqué');
+select tests.logout();
+
+-- Coup d'envoi déplacé dans le futur APRÈS révélation : saisie toujours refusée, contenu toujours visible.
+update pronos.matches set status = 'prevu', kickoff_at = now() + interval '1 day' where id = tests.id('m.passe');
+select isnt((select revealed_at from pronos.questions where id = tests.id('a.q.passe')), null::timestamptz,
+  'match révélé puis déplacé : révélation persistée (revealed_at)');
+select tests.login_as('a.m1');
+select is(tests.save('a.q.passe', 1, 0), 'erreur : Pronostics clos pour cette question.',
+  'match révélé puis déplacé dans le futur : saisie toujours refusée');
+select is((select count(*)::int from pronos.predictions where participant_id = tests.id('p.a.m2') and question_id = tests.id('a.q.passe')), 1,
+  'match révélé puis déplacé dans le futur : contenu toujours visible');
+select tests.logout();
+
+-- Question libre révélée puis locks_at repoussé : même garantie.
+update pronos.questions set locks_at = now() + interval '1 day' where id = tests.id('b.q.nombre');
+select isnt((select revealed_at from pronos.questions where id = tests.id('b.q.nombre')), null::timestamptz,
+  'question libre révélée puis repoussée : révélation persistée');
+select tests.login_as('b.m1');
+select is(tests.save('b.q.nombre', null, null, null, 8), 'erreur : Pronostics clos pour cette question.',
+  'question libre révélée puis repoussée : saisie toujours refusée');
+select tests.logout();
+select tests.login_as('b.m2');
+select is((select count(*)::int from pronos.predictions where question_id = tests.id('b.q.nombre')), 1,
+  'question libre révélée puis repoussée : contenu toujours visible');
+select tests.logout();
+
+-- revealed_at ne s'efface jamais.
+update pronos.questions set revealed_at = null where id = tests.id('a.q.passe');
+select isnt((select revealed_at from pronos.questions where id = tests.id('a.q.passe')), null::timestamptz,
+  'revealed_at ne peut pas être effacé');
 
 -- =============================================================================
 -- 7. Départ d'un membre : participation et pronostics gardés, anonymisés
@@ -381,7 +451,7 @@ select is((select org_id from pronos.participants where id = tests.id('p.a.m2'))
   'participation anonymisée : garde son org_id');
 select is((select count(*)::int from pronos.participants where user_id = tests.id('a.m2')), 0,
   'plus aucun lien vers le compte parti');
-select is((select count(*)::int from pronos.predictions where participant_id = tests.id('p.a.m2')), 2,
+select is((select count(*)::int from pronos.predictions where participant_id = tests.id('p.a.m2')), 3,
   'pronostics gardés');
 select is((select sum(points)::int from pronos.predictions where participant_id = tests.id('p.a.m2')), 3,
   'points inchangés : le classement ne change pas rétroactivement');
