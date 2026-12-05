@@ -11,7 +11,6 @@ import {
   normalizeOtpCode,
   normalizeTokenHash,
   orgLoginUrl,
-  phraseAppartenance,
   roleLabel,
 } from "../../src/lib/auth-rules.ts";
 
@@ -84,14 +83,7 @@ test("rôle affiché", () => {
   assert.equal(roleLabel("member"), "membre");
 });
 
-test("« Votre compte appartient au CSE X » sans doubler « CSE »", () => {
-  assert.equal(phraseAppartenance("Airbus"), "Votre compte appartient au CSE Airbus");
-  assert.equal(phraseAppartenance("CSE Démo A"), "Votre compte appartient au CSE Démo A");
-  assert.equal(phraseAppartenance("cse de l'usine"), "Votre compte appartient au cse de l'usine");
-  assert.equal(phraseAppartenance("Csebat"), "Votre compte appartient au CSE Csebat");
-});
-
-test("lien vers la connexion du CSE du compte", () => {
+test("lien vers la connexion d'un CSE", () => {
   const base = { subdomain: "demo-a", protocol: "https:" as const, dev: false };
   assert.equal(orgLoginUrl({ ...base, rootDomain: "hub.example", host: "demo-b.hub.example" }), "https://demo-a.hub.example/connexion");
   assert.equal(

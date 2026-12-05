@@ -7,6 +7,8 @@ import { demanderConnexion, dernierEmail } from "./mailpit";
 
 const A = `http://demo-a.${ROOT_DOMAIN}`;
 const B = `http://demo-b.${ROOT_DOMAIN}`;
+// Compte « sans CSE » : adresse unique du domaine autorisé de demo-a, connectée sans rejoindre (T6d).
+const n = Date.now();
 
 const depuisIp = (page: Page, ip: string) => page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
 const connecte = (page: Page) => page.getByTestId("connecte");
@@ -57,7 +59,7 @@ test("refus : membre de demo-b (sans module), visiteur, compte sans CSE, membre 
   const cas: { nom: string; url: string; preparer: (p: Page, c: BrowserContext) => Promise<void> }[] = [
     { nom: "membre de demo-b (module non activé)", url: `${B}/pronos`, preparer: async (p) => seConnecter(p, B, "membre@demo-b.test") },
     { nom: "visiteur sur demo-a", url: `${A}/pronos`, preparer: async () => {} },
-    { nom: "compte sans CSE sur demo-a", url: `${A}/pronos`, preparer: async (p) => seConnecter(p, A, "sans-cse@hub.test") },
+    { nom: "compte sans CSE sur demo-a", url: `${A}/pronos`, preparer: async (p) => seConnecter(p, A, `sans-cse-${n}@demo-a.test`) },
     {
       // Un membre de demo-b ne peut pas garder de session sur demo-a (déconnecté sur place) :
       // ses cookies de session de demo-b sont recopiés vers demo-a, qui a le module.

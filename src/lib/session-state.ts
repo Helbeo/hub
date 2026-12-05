@@ -14,13 +14,14 @@ export type MembershipOrg = { name: string; subdomain: string };
 export type SessionState =
   | { kind: "anonymous" }
   | { kind: "no-org" }
-  | { kind: "wrong-org"; myOrg: MembershipOrg }
+  // Pas le nom de l'autre CSE (T6d) : rien ne doit pouvoir l'afficher.
+  | { kind: "wrong-org" }
   | { kind: "ok"; membership: Membership; org: MembershipOrg };
 
 /**
  * - pas de compte connecté → anonymous ;
  * - compte sans adhésion, ou dont le CSE est illisible → no-org (message neutre) ;
- * - adhésion à un autre CSE que celui de l'adresse → wrong-org ;
+ * - adhésion à un autre CSE que celui de l'adresse → wrong-org (sans dire lequel) ;
  * - sinon → ok.
  */
 export function classifySession(input: {
@@ -32,7 +33,7 @@ export function classifySession(input: {
   const m = input.membership;
   if (!m || m.user_id !== input.userId || !m.org) return { kind: "no-org" };
   const { org, ...membership } = m;
-  if (org.subdomain !== input.tenantSubdomain) return { kind: "wrong-org", myOrg: org };
+  if (org.subdomain !== input.tenantSubdomain) return { kind: "wrong-org" };
   return { kind: "ok", membership, org };
 }
 

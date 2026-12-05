@@ -23,8 +23,8 @@ test("adhésion d'un autre compte → no-org (jamais ok)", () => {
   assert.equal(classifySession({ userId: "u2", membership: { ...M, org: A }, tenantSubdomain: "demo-a" }).kind, "no-org");
 });
 
-test("membre d'un autre CSE → wrong-org, avec le CSE du compte", () => {
-  assert.deepEqual(classifySession({ userId: "u1", membership: { ...M, org: A }, tenantSubdomain: "demo-b" }), { kind: "wrong-org", myOrg: A });
+test("membre d'un autre CSE → wrong-org, sans le nom ni l'adresse de l'autre CSE (T6d)", () => {
+  assert.deepEqual(classifySession({ userId: "u1", membership: { ...M, org: A }, tenantSubdomain: "demo-b" }), { kind: "wrong-org" });
 });
 
 test("membre du CSE de l'adresse → ok, avec l'adhésion et le CSE", () => {

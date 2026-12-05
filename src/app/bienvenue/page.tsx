@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { seDeconnecter } from "@/app/actions";
-import { CompteAutreCse } from "@/components/compte-autre-cse";
+import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { EcranCse, Message, classeBouton, classeBoutonSecondaire, classeChamp } from "@/components/ecran-cse";
 import { defaultDisplayName } from "@/lib/adhesion";
 import { getSession } from "@/lib/session";
@@ -26,7 +26,7 @@ async function Bienvenue({ searchParams }: PageProps<"/bienvenue">) {
   return (
     <EcranCse nom={session.tenant.name} branding={session.tenant.branding}>
       {session.kind === "wrong-org" ? (
-        <CompteAutreCse myOrg={session.myOrg} />
+        <CompteSansAcces />
       ) : (
         <section className="flex flex-col gap-4">
           <h1 className="text-2xl font-bold tracking-tight">Bienvenue</h1>

@@ -79,13 +79,7 @@ export function orgUrl(input: OrgUrlInput & { path: string; params?: Record<stri
   return root ? `https://${input.subdomain}.${root}${input.path}${query({})}` : null;
 }
 
-/** Lien vers la page de connexion d'un CSE (écran « Votre compte appartient au CSE X », invitations). */
+/** Lien vers la page de connexion d'un CSE (invitations). */
 export function orgLoginUrl(input: OrgUrlInput): string | null {
   return orgUrl({ ...input, path: "/connexion" });
-}
-
-/** « Votre compte appartient au CSE X » (sans doubler « CSE » si le nom commence déjà par ce mot). */
-export function phraseAppartenance(nomCse: string): string {
-  const nom = nomCse.trim();
-  return /^cse\b/i.test(nom) ? `Votre compte appartient au ${nom}` : `Votre compte appartient au CSE ${nom}`;
 }

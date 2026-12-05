@@ -2,7 +2,7 @@
 
 > Réponse à `docs/phases/demande-t6d.md`.
 
-## Statut : plan à valider (3 décisions en section 6), aucun code écrit
+## Statut : plan validé le 05/12/2026 (décisions en section 6)
 
 ## 1. Constat : le cas n'est pas couvert, et c'est même l'inverse qui est voulu et testé
 
@@ -34,7 +34,7 @@ Elle est testée en pgTAP cas par cas pour concorder avec `join_org` (`25_invita
 - Le contrôle reste où il est : dans la Server Action `demanderConnexion`, côté serveur, **avant** tout appel à `signInWithOtp`. `can_join` est appelée avec la clé secrète (`src/lib/supabase/admin.ts`, `server-only`) ; rien ne part vers le navigateur, son résultat n'est jamais renvoyé.
 - **Réponse identique dans tous les cas** (déjà en place, inchangé) : même redirection `303` vers `/connexion?etape=code`, même cookie `hub_login_email`, même texte « Si un compte existe pour cette adresse… », délai minimal de 1,5 s.
 - **Temps de réponse** : adresse inconnue et adresse d'un autre CSE suivent exactement le même code : `record_join_attempt`, puis `can_join` (une requête SQL chacune), puis rien, puis l'attente jusqu'à 1,5 s. Seule différence : à l'intérieur de `can_join`, un retour anticipé pour l'autre CSE, contre une recherche d'invitation pour l'adresse inconnue. L'écart est inférieur à la milliseconde et noyé dans le plancher de 1,5 s. Mieux qu'aujourd'hui : un refus n'appelle plus du tout Supabase Auth, alors qu'avant l'adresse inconnue faisait un appel `signInWithOtp` refusé.
-- Écart résiduel, déjà présent et hors du périmètre de T6d : quand l'e-mail part vraiment, l'envoi peut dépasser 1,5 s. Cela distingue « envoyé » de « refusé », mais pas « inconnue » de « autre CSE ».
+- Envoi réel : traité par la décision 3 (section 6). L'envoi part après la réponse (`after()`), donc « envoyé » et « refusé » répondent aussi dans le même temps.
 
 ### 3.2 Code ou lien utilisé sur le mauvais CSE : refus neutre
 Cas restant : une personne demande un code sur demo-a, puis le saisit sur `demo-b/connexion` (après y avoir tapé son adresse, ce qui n'envoie rien). Le code est valable pour Supabase, qui n'attache pas un code à un CSE. Même cas pour un lien de demo-a dont on modifie le sous-domaine.
@@ -61,16 +61,16 @@ Cas restant : une personne demande un code sur demo-a, puis le saisit sur `demo-
 
 La règle T6d repose sur « un compte = un CSE » à deux endroits : le retour anticipé de `can_join` (« membre d'un autre CSE → non ») et l'état `wrong-org` de `classifySession`. Avec plusieurs CSE par compte, la règle deviendra « membre de CE CSE, ou peut y adhérer », indépendamment des autres adhésions. Il faudra alors retirer ce retour anticipé, revoir `wrong-org` et les tests pgTAP et e2e qui l'affirment. Point à noter dans la future demande « multi-CSE ».
 
-## 6. Décisions à prendre
+## 6. Décisions de Lucas (05/12/2026)
 
-1. **Compte existant, sans CSE, dont le domaine est autorisé.** Exemple : quelqu'un a demandé un lien sur demo-a (compte créé par le serveur), puis n'a pas fini `/bienvenue`, et redemande un lien. Votre règle dit « domaine autorisé ET compte inexistant ».
-   - **A (recommandé)** : on garde `can_join` telle quelle, donc oui, il reçoit un e-mail. Sinon cette personne serait bloquée jusqu'à la purge des comptes jamais utilisés (T6a), et `can_join` ne dirait plus la même chose que `join_org`. « Compte inexistant » vise, je pense, « pas membre d'un autre CSE », ce que A garantit.
-   - B : règle stricte. Il faut alors une migration modifiant `can_join`, et assumer que `can_join` et `join_org` divergent (le test de concordance de `25_invitations` est à revoir).
-2. **Page « Votre compte appartient au CSE X »** : après T6d, on ne l'atteint plus par la connexion.
-   - **A (recommandé)** : on garde le composant `CompteAutreCse` pour l'accueil et `/bienvenue`, au cas où une session déjà ouverte se trouverait dans cet état. On supprime la redirection vers `/connexion/autre-cse` et cette page.
-   - B : on supprime tout.
-   - Dans les deux cas, la phrase de `CLAUDE.md` (Architecture, « Après connexion : compte membre d'un autre CSE → page… ») est à remplacer par la règle T6d. **Puis-je modifier `CLAUDE.md` ?**
-3. **Comparaison des temps dans l'e2e** : une assertion stricte « écart inférieur à X ms » entre inconnue et autre CSE risque d'échouer au hasard dans la CI. Je propose « les deux entre 1,5 s et 3 s », plus le même chemin de code garanti par le test unitaire de `decideEnvoi`. D'accord ?
+1. **Compte existant sans CSE, domaine autorisé : on envoie.** La règle « compte inexistant » était trop stricte. L'essentiel : `can_join` et `join_org` disent la même chose, et un compte rattaché à un autre CSE reste refusé. `can_join` est gardée telle quelle, **sans migration**.
+2. **Page « autre CSE » supprimée**, ainsi que sa redirection ; `CLAUDE.md` mis à jour. L'encadré de secours (accueil, `/bienvenue`, `/connexion`, pour une session déjà ouverte dans cet état) devient **neutre** : « Ce compte n'a pas accès à ce CSE. », sans nommer l'autre CSE, suivi du bouton de déconnexion locale. `phraseAppartenance` et l'information `myOrg` de l'état `wrong-org` sont retirées : plus rien ne peut afficher le nom de l'autre CSE.
+3. **Temps de réponse : plage de 1,5 s à 3 s**, et le plancher de 1,5 s s'applique **aussi quand l'e-mail part**. L'envoi (création du compte si besoin, appel Supabase Auth, SMTP Brevo) est déplacé **après la réponse**, avec `after()` de Next.js : la réponse ne dépend plus que de `record_join_attempt`, `can_join` et de l'attente jusqu'à 1,5 s, que l'e-mail parte ou non. L'e2e compare trois cas sur demo-b : adresse inconnue, membre d'un autre CSE, membre légitime (même URL d'arrivée, même code HTTP, même message, même cookie, tous entre 1,5 et 3 s ; e-mail reçu pour le seul membre légitime).
+
+### Conséquences sur les tests existants
+- `05-admin` et `07-modules` utilisaient `sans-cse@hub.test` (sans droit) pour obtenir une session « sans CSE » : il ne reçoit plus d'e-mail. Ils utilisent désormais une adresse unique `@demo-a.test` (domaine autorisé) qui se connecte sans rejoindre : même état « sans CSE ».
+- `03-connexion`, « compte sans CSE, non autorisé » et `04-adhesion`, « code d'invitation faux, compte existant sans CSE » : désormais « aucun e-mail, même message ». Le refus de `join_org` sur `/bienvenue` reste prouvé en e2e par `06-collectif` (membre retiré, session déjà ouverte) et en pgTAP.
+- Détail assumé : après un code valide utilisé sur le mauvais CSE, la réponse efface les cookies de session tout juste posés, ce qu'un code faux ne fait pas. Seul le titulaire de la boîte, qui détient le code, peut l'observer : rien n'est révélé à un tiers.
 
 ## 7. Vérification manuelle (après le code)
 

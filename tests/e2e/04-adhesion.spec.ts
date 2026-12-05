@@ -135,16 +135,13 @@ test("limite : le 21e essai de l'heure depuis la même IP n'envoie aucun e-mail 
   await dernierEmail(membre);
 });
 
-test("code d'invitation faux, compte existant sans CSE : refus « code invalide » et déconnexion", async ({ page }) => {
+test("code d'invitation faux, compte existant sans CSE : aucun e-mail, même message (T6d)", async ({ page }) => {
   await depuisIp(page, "10.5.0.7");
   await page.goto(`${B}/rejoindre?code=ZZZZ-ZZZZ`);
   await demanderConnexion(page, B, "sans-cse@hub.test");
-  await saisirCode(page, "sans-cse@hub.test");
-  await expect(page).toHaveURL(`${B}/bienvenue`);
-  await page.getByRole("button", { name: "Rejoindre CSE Démo B" }).click();
-  await expect(alerte(page)).toHaveText("Code d'invitation invalide, expiré ou déjà utilisé. Demandez un nouveau lien à votre CSE.");
+  await page.waitForTimeout(2_000);
+  expect(await nombreEmails("sans-cse@hub.test")).toBe(0);
   expect(await sessionCookies(page.context())).toHaveLength(0);
-  expect(await cookieInvitation(page.context())).toBeUndefined();
 });
 
 test("/rejoindre : code mal formé → message, aucun cookie", async ({ page }) => {

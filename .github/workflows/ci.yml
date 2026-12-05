@@ -105,7 +105,7 @@ jobs:
         run: npm run test:e2e
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-      # Captures des écrans clés (connexion, /auth/confirmer, accueil connecté, autre CSE),
+      # Captures des écrans clés (connexion, /auth/confirmer, accueil connecté),
       # publiées même quand les tests passent : onglet « Summary » du run, section « Artifacts ».
       - name: Captures d'écran (artefact)
         if: always()

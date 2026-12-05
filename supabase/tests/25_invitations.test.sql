@@ -265,6 +265,23 @@ select is(tests.as_service(format('platform.can_join(%L, %L, %L)', 'cse-a', 'x@a
 select is(tests.as_service(format('platform.can_join(%L, %L, %L)', 'cse-a', 'x@ailleurs.test', tests.val('cX', 'code'))), 'true'::jsonb, 'can_join : 2e appel, toujours vrai');
 select ok((select used_at is null from platform.invitations where id = tests.val('cX', 'id')::uuid), 'can_join : l''invitation n''est pas consommée');
 
+-- T6d : can_join décide seule de l'envoi de l'e-mail de connexion. Un compte rattaché à un
+-- AUTRE CSE est refusé même s'il a le bon domaine ET une invitation nominative vers ce CSE ;
+-- un compte existant sans CSE, au domaine autorisé, est accepté (comme join_org).
+select tests.new_user('croise', 'croise@a.test');
+insert into platform.memberships (user_id, org_id, role, display_name) values (tests.id('croise'), tests.id('b.org'), 'member', 'Croisé');
+insert into platform.invitations (org_id, email, code) values (tests.id('a.org'), 'croise@a.test', 'CROI-SE22');
+select is(tests.as_service($$platform.can_join('cse-a', 'croise@a.test')$$), 'false'::jsonb,
+  'T6d — membre de B, domaine de A et invitation nominative vers A : can_join(A) → faux (aucun e-mail)');
+select is(tests.as_service($$platform.can_join('cse-a', 'croise@a.test', 'CROI-SE22')$$), 'false'::jsonb,
+  'T6d — même compte, avec le code de l''invitation : can_join(A) → faux');
+select is(tests.as_service($$platform.can_join('cse-b', 'croise@a.test')$$), 'true'::jsonb,
+  'T6d — même compte, sur son propre CSE : can_join(B) → vrai (e-mail envoyé)');
+select is(tests.as_service($$platform.can_join('cse-a', 'marie.dupont@a.test')$$), 'true'::jsonb,
+  'T6d — compte existant sans CSE, domaine autorisé : can_join → vrai (décision de Lucas : on envoie)');
+delete from platform.invitations where code = 'CROI-SE22';
+delete from platform.memberships where user_id = tests.id('croise');
+
 -- =============================================================================
 -- 5. Rejoindre pour de bon
 -- =============================================================================

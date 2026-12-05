@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { seDeconnecter } from "@/app/actions";
-import { CompteAutreCse } from "@/components/compte-autre-cse";
+import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { EcranCse, classeBouton, classeBoutonSecondaire } from "@/components/ecran-cse";
 import { roleLabel } from "@/lib/auth-rules";
 import { tuilesDuCse } from "@/lib/modules";
@@ -57,7 +57,7 @@ async function Contenu() {
           </form>
         </section>
       ) : session.kind === "wrong-org" ? (
-        <CompteAutreCse myOrg={session.myOrg} />
+        <CompteSansAcces />
       ) : (
         <Link href="/connexion" className={classeBouton}>Se connecter</Link>
       )}

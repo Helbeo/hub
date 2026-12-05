@@ -43,12 +43,14 @@ export function ipFingerprint(ip: string, secret: string): string {
 /**
  * Étape 1 de /connexion : faut-il envoyer l'e-mail, et créer le compte d'abord ?
  *  - essais au-delà de la limite (ou inconnus) → rien ;
- *  - adresse autorisée à rejoindre ce CSE (can_join) → créer le compte s'il n'existe pas, puis envoyer ;
- *  - sinon → envoyer seulement si le compte existe déjà (shouldCreateUser: false, côté Supabase).
+ *  - adresse qui a sa place sur CE CSE (can_join : membre de ce CSE, invitation en cours,
+ *    domaine autorisé) → créer le compte s'il n'existe pas, puis envoyer ;
+ *  - sinon (adresse inconnue, membre d'un AUTRE CSE, membre retiré…) → rien (T6d).
+ *    Même chemin pour tous les refus : rien ne trahit qu'une adresse existe sur la plateforme.
  */
 export function decideEnvoi(input: { essais: number | null; peutRejoindre: boolean }): { envoyer: boolean; creerCompte: boolean } {
-  if (input.essais === null || input.essais > JOIN_ATTEMPT_LIMIT) return { envoyer: false, creerCompte: false };
-  return { envoyer: true, creerCompte: input.peutRejoindre };
+  const envoyer = input.essais !== null && input.essais <= JOIN_ATTEMPT_LIMIT && input.peutRejoindre;
+  return { envoyer, creerCompte: envoyer };
 }
 
 /** Nom affiché proposé : même règle que platform.join_org (« marie.dupont » → « Marie Dupont »). */

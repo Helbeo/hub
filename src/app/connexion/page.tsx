@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { EcranCse, Message, classeBouton, classeBoutonSecondaire, classeChamp } from "@/components/ecran-cse";
-import { CompteAutreCse } from "@/components/compte-autre-cse";
+import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { INVITATION_COOKIE, TEXTES_ADHESION, normalizeInvitationCode } from "@/lib/adhesion";
 import { LOGIN_EMAIL_COOKIE, normalizeEmail } from "@/lib/auth-rules";
 import { getSession } from "@/lib/session";
@@ -36,7 +36,7 @@ async function Connexion({ searchParams }: PageProps<"/connexion">) {
   return (
     <EcranCse nom={session.tenant.name} branding={session.tenant.branding}>
       {session.kind === "wrong-org" ? (
-        <CompteAutreCse myOrg={session.myOrg} />
+        <CompteSansAcces />
       ) : (
         <section className="flex flex-col gap-4">
           <h1 className="text-2xl font-bold tracking-tight">Connexion</h1>

@@ -166,7 +166,7 @@ test("refus : visiteur, membre, compte sans CSE, admin d'un autre CSE → « int
   const cas: { nom: string; preparer: (p: Page, c: BrowserContext) => Promise<void> }[] = [
     { nom: "visiteur", preparer: async () => {} },
     { nom: "membre", preparer: async (p) => seConnecter(p, A, "membre@demo-a.test") },
-    { nom: "compte sans CSE", preparer: async (p) => seConnecter(p, A, "sans-cse@hub.test") },
+    { nom: "compte sans CSE", preparer: async (p) => seConnecter(p, A, `sans-cse-${n}@demo-a.test`) },
     {
       // Un admin de demo-b ne peut pas garder de session sur demo-a (déconnecté sur place) :
       // ses cookies de session de demo-b sont recopiés vers demo-a.

@@ -62,7 +62,9 @@ test("décision d'envoi : limite de 20 essais, création du compte seulement si 
   assert.equal(JOIN_ATTEMPT_LIMIT, 20);
   assert.deepEqual(decideEnvoi({ essais: 1, peutRejoindre: true }), { envoyer: true, creerCompte: true });
   assert.deepEqual(decideEnvoi({ essais: 20, peutRejoindre: true }), { envoyer: true, creerCompte: true });
-  assert.deepEqual(decideEnvoi({ essais: 1, peutRejoindre: false }), { envoyer: true, creerCompte: false });
+  // T6d : sans place sur ce CSE (inconnue, membre d'un autre CSE, retiré) → ni envoi ni création.
+  assert.deepEqual(decideEnvoi({ essais: 1, peutRejoindre: false }), { envoyer: false, creerCompte: false });
+  assert.deepEqual(decideEnvoi({ essais: 20, peutRejoindre: false }), { envoyer: false, creerCompte: false });
   assert.deepEqual(decideEnvoi({ essais: 21, peutRejoindre: true }), { envoyer: false, creerCompte: false });
   assert.deepEqual(decideEnvoi({ essais: 21, peutRejoindre: false }), { envoyer: false, creerCompte: false });
   assert.deepEqual(decideEnvoi({ essais: null, peutRejoindre: true }), { envoyer: false, creerCompte: false });

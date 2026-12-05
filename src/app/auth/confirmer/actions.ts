@@ -19,5 +19,6 @@ export async function confirmerConnexion(formData: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
   if (error || !data.user) redirect("/auth/confirmer?erreur=lien");
-  await terminerConnexion(supabase, data.user.id, subdomain);
+  // Lien d'un compte d'un autre CSE (T6d) : même réponse qu'un lien invalide.
+  await terminerConnexion(supabase, data.user.id, subdomain, { refus: "/auth/confirmer?erreur=lien" });
 }
