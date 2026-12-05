@@ -21,3 +21,6 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | T6b | Mise en ligne de dev sur Vercel (hub.bressia.fr), rôle admin sur les invitations, script de démo, filtre `org_id` explicite | [demande](demande-t6b.md) | [plan](plan-t6b.md) |
 | T6c | Config Auth de hub-dev par script (`auth:config:dev`) : modèle d'e-mail en français, adresses de retour | [demande](demande-t6c.md) | [plan](plan-t6c.md) |
 | P1 | PRONOS : schéma `pronos` (catalogue, concours, questions, pronostics), verrouillage côté serveur, isolation | [demande](demande-p1.md) | [plan](plan-p1.md) |
+| P2 | PRONOS : moteur de calcul des points et classement en cache (proposition) | — | [plan](plan-p2.md) |
+
+Besoins de PRONOS envers le socle : [besoins-socle-pronos.md](besoins-socle-pronos.md).
