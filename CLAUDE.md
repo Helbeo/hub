@@ -5,7 +5,7 @@ Lucas n'est pas développeur : explique brièvement ce que tu fais, livre des fi
 
 ## Règles absolues
 - Le dépôt `Helbeo/kollek` (Kollex) est une RÉFÉRENCE EN LECTURE SEULE, attaché à la session pour être lu. Ne jamais y écrire, y committer, y pousser, ni toucher à sa base (`kollek-dev`, prod) ou à son déploiement. Seul le dépôt `Helbeo/hub` est modifié.
-- Branche unique : main. Un commit par modification (même règle que Kollex).
+- Branche : main pour le socle. Modules (PRONOS…) : travail sur une branche + PR relue par Lucas avant fusion sur main (décision du 05/12/2026). Un commit par modification (même règle que Kollex). Rien sur hub-dev avant fusion.
 - Next.js 16 a des changements incompatibles : lis le guide dans `node_modules/next/dist/docs/` avant d'écrire du code Next (voir AGENTS.md de Kollex).
 - Les tests pgTAP et Playwright tournent dans la CI GitHub Actions sur une base Supabase locale jetable (copie de `.github/workflows/ci.yml` de Kollex). Aucun test ne vise `hub-dev` ni la prod.
 - Avant d'écrire un pattern déjà résolu dans Kollex, lis l'équivalent Kollex et adapte-le : `src/lib/tenant.ts`, `src/proxy.ts`, `join_org`, `current_org_id()`, `is_org_admin()`, tests pgTAP d'isolation, contrôles au build. Ne réinvente pas.
