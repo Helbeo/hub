@@ -2,7 +2,7 @@
 
 > Réponse à `docs/phases/demande-t6c.md`.
 
-## Statut : code terminé ; application sur hub-dev bloquée par les droits du jeton (voir 4)
+## Statut : terminé, appliqué sur hub-dev le 05/12/2026 (voir 6) ; reste la vérification manuelle (5)
 
 ## 1. Constats (code de T4)
 
@@ -43,3 +43,33 @@ La lecture (`GET /config/auth`) répond de même `auth_config_read` manquant. Le
 3. L'e-mail a pour sujet « Votre lien de connexion », est en français et contient un code à 6 chiffres.
 4. Le bouton mène à `https://demo-a.hub.bressia.fr/auth/confirmer?token_hash=…&type=email`, qui affiche « Me connecter » sans connecter ; le clic connecte.
 5. Le code saisi sur `/connexion` connecte aussi (avec un nouvel e-mail : un lien ou un code ne sert qu'une fois).
+
+## 6. Décision : SMTP Brevo (05/12/2026)
+
+Avec le nouveau jeton à droits limités sur hub-dev, l'authentification passe, mais Supabase refuse le `PATCH` en bloc (rien n'est modifié) :
+
+```
+HTTP 400 : {"message":"Email template modification is not available for free tier projects using the default email provider. …","error":{"code":"entitlement_required","feature":"auth.email_templates"}}
+```
+
+**Décision de Lucas : option 1, SMTP Brevo** (plutôt que découper le script ou passer en plan payant). Il en faudra un pour la prod de toute façon, et la limite d'environ 2 e-mails par heure du service par défaut disparaît.
+
+- **SMTP réglé à la main dans le tableau de bord** (hôte `smtp-relay.brevo.com`, expéditeur `noreply@bressia.fr`). Exception documentée dans `docs/supabase-setup.md` : le mot de passe SMTP ne peut pas passer par un secret réseau, qui n'injecte qu'un en-tête. Le script **vérifie** `smtp_host` et `smtp_admin_email` sans jamais les modifier.
+- **Le script applique désormais aussi** `disable_signup = true`, `mailer_otp_exp = 900`, `mailer_otp_length = 6` (avant : seulement vérifiés ; hub-dev avait `false`, `3600`, `8`, alors que `/connexion` attend un code à 6 chiffres). Valeurs identiques à `supabase/config.toml`, contrôlé par `tests/unit/auth-config-dev.test.ts`.
+- **Inscriptions fermées sans effet sur la création de compte par le serveur ni sur la connexion d'un compte existant** : la CI tourne déjà avec `enable_signup = false` ; ses tests e2e créent un compte par `auth.admin.createUser` puis le connectent par lien (`04-adhesion.spec.ts`, « domaine autorisé : nouvelle adresse… → membre »), connectent des comptes existants par lien et par code (`03-connexion.spec.ts`), et vérifient qu'une adresse inconnue ne reçoit rien. Dernière CI verte : run 47510310575 (commit daf56ee).
+- `noreply@bressia.fr` ajouté aux adresses permises du contrôle « aucune adresse réelle dans le dépôt » (`tests/unit/demo-dev.test.ts`) : c'est l'expéditeur de la plateforme, pas une personne.
+
+**Application (05/12/2026, après le réglage SMTP par Lucas)** : `NODE_USE_ENV_PROXY=1 npm run auth:config:dev`, sortie 0 :
+
+```
+✅ site_url : https://hub.bressia.fr
+✅ uri_allow_list : https://*.hub.bressia.fr/**,http://*.localhost:3000/**,http://localhost:3000/**
+✅ mailer_subjects_magic_link : Votre lien de connexion
+✅ mailer_templates_magic_link_content : supabase/templates/connexion.html (985 caractères)
+✅ disable_signup : true
+✅ mailer_otp_exp : 900
+✅ mailer_otp_length : 6
+Réglages vérifiés, non modifiés : ✅ tous conformes (dont smtp_host, smtp_admin_email, aucun autre fournisseur).
+```
+
+Le même jeton permet toujours l'API SQL et la lecture des advisors (sécurité, performance).

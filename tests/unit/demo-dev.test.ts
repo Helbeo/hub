@@ -52,7 +52,8 @@ test("le script vérifie la cible (hub-dev) avant toute requête, et seulement -
 // Domaines factices autorisés dans le dépôt : réservés (.test, .local, .example) ou
 // exemples de formulaire et de tests ; plus l'adresse sans réponse de l'auteur des commits (Claude).
 const DOMAINES_FACTICES = /(\.test|\.local|\.example|^(a|b|c)\.fr|^email\.com|^exemple\.fr|^entreprise\.fr|^example\.(com|org))$/i;
-const ADRESSES_PERMISES = new Set(["noreply@anthropic.com"]);
+// noreply@bressia.fr : expéditeur des e-mails du HUB (SMTP Brevo, T6c), pas une personne.
+const ADRESSES_PERMISES = new Set(["noreply@anthropic.com", "noreply@bressia.fr"]);
 
 test("aucune adresse e-mail réelle dans le dépôt (l'adresse du premier admin n'arrive qu'à l'exécution)", () => {
   const fichiers = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);

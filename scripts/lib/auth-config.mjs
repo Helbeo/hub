@@ -10,12 +10,28 @@ export const LIEN_MODELE = "{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;ty
 /** Adresses de retour autorisées (sous-domaines des CSE ; local en dev). */
 export const URI_ALLOW_LIST = ["https://*.hub.bressia.fr/**", "http://*.localhost:3000/**", "http://localhost:3000/**"];
 
-/** Réglages vérifiés sans être modifiés (réglés à la main : docs/supabase-setup.md). */
-export const VERIFIES = {
+/**
+ * Réglages appliqués en plus du modèle (mêmes valeurs que supabase/config.toml : enable_signup,
+ * [auth.email] otp_expiry et otp_length, contrôlé par tests/unit/auth-config-dev.test.ts).
+ * Inscriptions fermées : sans effet sur createUser (clé secrète) ni sur signInWithOtp pour
+ * un compte existant (T5b, prouvé par les tests e2e de la CI, qui tournent avec enable_signup = false).
+ */
+export const APPLIQUES = {
   disable_signup: true,
-  external_email_enabled: true,
   mailer_otp_exp: 900,
   mailer_otp_length: 6,
+};
+
+/** Service d'envoi Brevo, réglé à la main (mot de passe SMTP : docs/supabase-setup.md). */
+export const SMTP = {
+  smtp_host: "smtp-relay.brevo.com",
+  smtp_admin_email: "noreply@bressia.fr",
+};
+
+/** Réglages vérifiés sans être modifiés (réglés à la main : docs/supabase-setup.md). */
+export const VERIFIES = {
+  ...SMTP,
+  external_email_enabled: true,
   external_phone_enabled: false,
   external_anonymous_users_enabled: false,
   security_manual_linking_enabled: false,
@@ -52,6 +68,7 @@ export function configAttendue(racine = ".") {
     uri_allow_list: URI_ALLOW_LIST.join(","),
     mailer_subjects_magic_link: subject,
     mailer_templates_magic_link_content: html,
+    ...APPLIQUES,
   };
 }
 

@@ -3,7 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  APPLIQUES,
   LIEN_MODELE,
+  VERIFIES,
   URI_ALLOW_LIST,
   autresFournisseursActifs,
   configAttendue,
@@ -19,8 +21,29 @@ test("config attendue : construite depuis config.toml et le modèle du dépôt",
   assert.equal(a.mailer_subjects_magic_link, "Votre lien de connexion");
   assert.equal(a.mailer_templates_magic_link_content, readFileSync("supabase/templates/connexion.html", "utf8"));
   assert.ok(a.mailer_templates_magic_link_content.includes(`href="${LIEN_MODELE}"`));
-  // Seuls ces quatre réglages sont modifiés : rien sur les fournisseurs ni les inscriptions.
-  assert.deepEqual(Object.keys(a).sort(), ["mailer_subjects_magic_link", "mailer_templates_magic_link_content", "site_url", "uri_allow_list"]);
+  assert.equal(a.disable_signup, true);
+  assert.equal(a.mailer_otp_exp, 900);
+  assert.equal(a.mailer_otp_length, 6);
+  // Seuls ces réglages sont modifiés : rien sur les fournisseurs ni sur le SMTP (vérifiés seulement).
+  assert.deepEqual(Object.keys(a).sort(), [
+    "disable_signup", "mailer_otp_exp", "mailer_otp_length", "mailer_subjects_magic_link",
+    "mailer_templates_magic_link_content", "site_url", "uri_allow_list",
+  ]);
+});
+
+test("réglages appliqués : identiques à supabase/config.toml (local, CI)", () => {
+  const toml = readFileSync("supabase/config.toml", "utf8");
+  assert.match(toml, /^enable_signup = false$/m);
+  const email = /^\[auth\.email\]\n([\s\S]*?)(?=^\[)/m.exec(toml)?.[1] ?? "";
+  assert.match(email, new RegExp(`^otp_expiry = ${APPLIQUES.mailer_otp_exp}$`, "m"));
+  assert.match(email, new RegExp(`^otp_length = ${APPLIQUES.mailer_otp_length}$`, "m"));
+});
+
+test("SMTP Brevo vérifié, jamais modifié (mot de passe réglé à la main)", () => {
+  assert.equal(VERIFIES.smtp_host, "smtp-relay.brevo.com");
+  assert.equal(VERIFIES.smtp_admin_email, "noreply@bressia.fr");
+  for (const cle of Object.keys(VERIFIES)) assert.ok(!(cle in configAttendue()), cle);
+  assert.ok(!Object.keys(configAttendue()).some((k) => k.startsWith("smtp_")));
 });
 
 test("adresses de retour : un seul niveau de sous-domaine sous hub.bressia.fr, rien d'autre en https", () => {

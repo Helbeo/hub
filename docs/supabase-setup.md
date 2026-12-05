@@ -46,8 +46,15 @@ En local et dans la CI, ces réglages sont dans `supabase/config.toml` (section 
 | même page, **Redirect URLs** | `https://*.hub.bressia.fr/**`, `http://*.localhost:3000/**`, `http://localhost:3000/**` (et aucune autre) | `scripts/lib/auth-config.mjs` |
 | **Authentication → Emails → Templates → Magic Link → Subject** | `Votre lien de connexion` | `supabase/config.toml`, `[auth.email.template.magic_link]` |
 | même page, **Body** | le fichier `supabase/templates/connexion.html`, tel quel | même section, `content_path` |
+| **Authentication → Sign In / Providers**, section *User Signups* → **Allow new users to sign up** | **désactivé** (`disable_signup = true`) | `scripts/lib/auth-config.mjs` (`APPLIQUES`), = `enable_signup = false` de `config.toml` |
+| même page, fournisseur **Email** → **Email OTP Expiration** | `900` secondes (15 minutes) | même source, = `[auth.email] otp_expiry` |
+| même page, fournisseur **Email** → **Email OTP Length** | `6` | même source, = `[auth.email] otp_length` |
 
-Jeton : `SUPABASE_ACCESS_TOKEN` (dans `.env.local`), jeton personnel Supabase avec les droits **`auth_config_read`**, **`auth_config_write`** et **`project_admin_write`**. Sans ces droits, l'API répond `HTTP 403 … Missing required permission(s)` et rien n'est modifié.
+Jeton : `SUPABASE_ACCESS_TOKEN` (dans `.env.local`, ou injecté par le proxy dans une session Claude), jeton Supabase à droits limités sur hub-dev, avec au moins **auth config** en lecture-écriture et **project settings** en lecture-écriture. Sans ces droits, l'API répond `HTTP 403 … Missing required permission(s)` et rien n'est modifié.
+
+Plan gratuit : Supabase refuse la modification du modèle d'e-mail tant que son service d'envoi par défaut est utilisé (`HTTP 400 entitlement_required`, `auth.email_templates`). D'où le SMTP Brevo ci-dessous, qui doit être en place avant de lancer le script.
+
+Inscriptions fermées (`disable_signup = true`) : elles n'empêchent ni la création de compte par le serveur (`auth.admin.createUser`, clé secrète), ni l'envoi du lien ou du code à un compte existant (`signInWithOtp` avec `shouldCreateUser: false`). Preuve : la CI tourne avec `enable_signup = false` et ses tests e2e créent des comptes par le serveur (`04-adhesion.spec.ts`, « domaine autorisé ») puis les connectent (`03-connexion.spec.ts`).
 
 Pourquoi : sans ces réglages, Supabase envoie son modèle par défaut (anglais, sans code, lien `{{ .ConfirmationURL }}` qui consomme le jeton dès qu'un filtre anti-phishing l'ouvre) et remplace l'adresse de retour par la *Site URL*. Le lien de notre modèle renvoie vers `https://<cse>.hub.bressia.fr/auth/confirmer?token_hash=…&type=email` (`{{ .RedirectTo }}`), page qui ne consomme rien : la connexion a lieu au clic sur « Me connecter ». `{{ .RedirectTo }}` ne contient jamais de `?` (`emailRedirectTo()`, testé) ; le script refuse un modèle sans ce lien exact, sans code `{{ .Token }}`, ou avec `{{ .ConfirmationURL }}`. `*` ne couvre qu'un niveau (`demo-a`), jamais `x.demo-a`. `http://localhost:3000/**` sert au mode `?cse=` en dev ; la *Site URL* ne contient aucun CSE.
 
@@ -59,12 +66,15 @@ Vérification : le script affiche « ✅ tous conformes. » ; puis demander un l
 
 | # | Où | Réglage | Valeur |
 |---|---|---|---|
-| 1 | **Authentication → Sign In / Providers** (section *User Signups*) | **Allow new users to sign up** | **désactivé** |
-| 2 | même page, fournisseur **Email** | **Enable Email provider** | activé |
-| 3 | même page, fournisseur **Email** | **Email OTP Expiration** | `900` secondes (15 minutes) |
-| 4 | même page, fournisseur **Email** | **Email OTP Length** | `6` |
+| 1 | **Authentication → Sign In / Providers**, fournisseur **Email** | **Enable Email provider** | activé |
+| 2 | **Authentication → Emails → SMTP Settings** | **Enable Custom SMTP** | activé |
+| 3 | même page | **Host** | `smtp-relay.brevo.com` (vérifié par le script) |
+| 4 | même page | **Sender email** | `noreply@bressia.fr` (vérifié par le script) |
+| 5 | même page | **Port**, **Username**, **Password**, **Sender name** | ceux du compte Brevo (clé SMTP Brevo : jamais dans le dépôt ni la conversation) |
 
-Ne rien changer d'autre : pas de fournisseur supplémentaire, pas de connexion anonyme (liste ci-dessous ; le script signale tout autre fournisseur actif). Le service d'envoi intégré de Supabase reste utilisé (limité à quelques e-mails par heure, et uniquement vers les adresses des membres de l'équipe du projet) : le choix d'un service SMTP est une décision ouverte.
+**SMTP Brevo : réglage manuel, exception assumée (T6c, 05/12/2026).** Raison : le mot de passe SMTP est un secret qui doit être *déposé dans* la config de Supabase. Un secret réseau de l'environnement Claude ne fait qu'injecter un en-tête HTTP dans les requêtes sortantes : il ne peut pas servir de valeur dans le corps d'un `PATCH`, et le jeton ne doit jamais passer par la conversation. Lucas le saisit donc dans le tableau de bord ; le script vérifie seulement l'hôte et l'expéditeur, et n'envoie jamais aucun champ `smtp_*`. Le domaine `bressia.fr` doit être authentifié dans Brevo (SPF, DKIM) pour que les e-mails ne tombent pas en indésirables.
+
+Ne rien changer d'autre : pas de fournisseur supplémentaire, pas de connexion anonyme (liste ci-dessous ; le script signale tout autre fournisseur actif).
 
 ## Méthodes de connexion qui doivent rester désactivées (T5c)
 
