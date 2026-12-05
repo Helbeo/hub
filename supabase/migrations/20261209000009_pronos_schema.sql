@@ -1,0 +1,521 @@
+-- =============================================================================
+-- HUB — PRONOS P1 — Migration 9 : schéma `pronos` (catalogue, concours, questions,
+-- pronostics) et enregistrement d'un pronostic verrouillé côté serveur
+-- -----------------------------------------------------------------------------
+-- Premier module natif du HUB. Aucune authentification, aucun CSE, aucun rôle
+-- propres à PRONOS : tout vient du socle (platform.memberships, org_modules).
+-- Modèle et décisions : docs/phases/plan-p1.md.
+--
+-- Deux familles de tables :
+--   • Catalogue Éditeur, commun à tous les CSE (pas d'org_id) : competitions,
+--     teams, stages, matches. Lu par les membres d'un CSE où PRONOS est actif ;
+--     écrit par migration (puis par l'import de l'API sportive, tâche à venir).
+--   • Données d'un CSE (org_id partout) : contests, questions, question_choices,
+--     participants, predictions.
+--
+-- Double verrou (comme le socle) :
+--   1. Droits SQL : anon n'a rien ; authenticated LIT seulement ; aucune écriture
+--      directe pour personne. Les écritures passent par des fonctions security
+--      definer (ici pronos.save_prediction ; celles de l'admin viendront ensuite).
+--   2. RLS : CSE de l'appelant ET module PRONOS actif (non suspendu) pour ce CSE ;
+--      super-admin : tout (comme le socle).
+-- Clés étrangères composites : une ligne ne peut désigner que des lignes de son
+-- propre CSE (contest ↔ question ↔ choix ↔ participant ↔ pronostic), et une
+-- question de match ne peut désigner qu'un match de la compétition du concours.
+--
+-- Règles du salarié portées par la base :
+--   • un pronostic se saisit et se modifie jusqu'au verrouillage, jamais après
+--     (coup d'envoi du match, ou date de verrouillage de la question libre) ;
+--   • les pronostics des autres sont invisibles avant le verrouillage, même pour
+--     l'admin du CSE.
+-- Vérifié par supabase/tests/60_pronos.test.sql.
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 1. Schémas
+-- -----------------------------------------------------------------------------
+create schema pronos;
+comment on schema pronos is
+  'Module PRONOS : concours de pronostics. Exposé par l''API ; GRANT explicites ; RLS sur toutes les tables.';
+
+-- Aide RLS du module : jamais exposé par l'API (scripts/check-exposed-schemas.mjs).
+create schema pronos_private;
+comment on schema pronos_private is
+  'Fonctions d''aide RLS du module PRONOS. Jamais exposé par l''API.';
+
+grant usage on schema pronos to authenticated, service_role;
+grant usage on schema pronos_private to authenticated;
+
+alter default privileges for role postgres in schema pronos revoke all on tables from public, anon, authenticated;
+alter default privileges for role postgres in schema pronos revoke all on sequences from public, anon, authenticated;
+alter default privileges for role postgres in schema pronos revoke execute on functions from public, anon, authenticated;
+alter default privileges for role postgres in schema pronos_private revoke all on tables from public, anon, authenticated;
+alter default privileges for role postgres in schema pronos_private revoke all on sequences from public, anon, authenticated;
+alter default privileges for role postgres in schema pronos_private revoke execute on functions from public, anon, authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 2. Catalogue Éditeur (commun à tous les CSE)
+-- -----------------------------------------------------------------------------
+-- Intitulés génériques seulement : aucun nom ni logo protégé (règle du projet).
+create table pronos.competitions (
+  id         uuid primary key default gen_random_uuid(),
+  sport      text not null check (sport in ('football', 'rugby')),
+  name       text not null check (char_length(btrim(name)) between 1 and 120),
+  season     text not null check (char_length(btrim(season)) between 1 and 20),
+  starts_at  timestamptz not null,
+  ends_at    timestamptz not null,
+  created_at timestamptz not null default now(),
+  check (ends_at >= starts_at)
+);
+
+comment on table pronos.competitions is
+  'Catalogue Éditeur : compétitions prêtes à l''emploi (intitulés génériques). Communes à tous les CSE.';
+
+create table pronos.teams (
+  id         uuid primary key default gen_random_uuid(),
+  sport      text not null check (sport in ('football', 'rugby')),
+  name       text not null check (char_length(btrim(name)) between 1 and 60),
+  short_name text check (short_name ~ '^[A-Z]{2,4}$'),
+  -- Code du drapeau libre de droits (ISO 3166-1 alpha-2, ou sous-division comme gb-eng).
+  flag       text check (flag ~ '^[a-z]{2}(-[a-z]{2,3})?$'),
+  created_at timestamptz not null default now(),
+  unique (sport, name)
+);
+
+comment on table pronos.teams is
+  'Catalogue Éditeur : équipes (sélections, clubs). flag = code du drapeau libre de droits, jamais un logo.';
+
+create table pronos.stages (
+  id             uuid primary key default gen_random_uuid(),
+  competition_id uuid not null references pronos.competitions (id) on delete cascade,
+  code           text not null check (code ~ '^[a-z][a-z0-9_]{1,30}$'),
+  name           text not null check (char_length(btrim(name)) between 1 and 60),
+  position       smallint not null default 0,
+  knockout       boolean not null default false,
+  unique (competition_id, code),
+  unique (id, competition_id)
+);
+
+comment on table pronos.stages is
+  'Catalogue Éditeur : phases d''une compétition (groupes, huitièmes…). code = clé des coefficients du barème.';
+
+create table pronos.matches (
+  id             uuid primary key default gen_random_uuid(),
+  competition_id uuid not null references pronos.competitions (id) on delete cascade,
+  stage_id       uuid not null,
+  -- Équipes inconnues tant que l'affiche n'est pas connue (phases finales) :
+  -- on affiche alors home_label / away_label (« Vainqueur groupe A »).
+  home_team_id   uuid references pronos.teams (id),
+  away_team_id   uuid references pronos.teams (id),
+  home_label     text check (char_length(home_label) <= 60),
+  away_label     text check (char_length(away_label) <= 60),
+  kickoff_at     timestamptz not null,
+  status         text not null default 'prevu'
+                 check (status in ('prevu', 'en_cours', 'termine', 'reporte', 'annule')),
+  home_score     smallint check (home_score between 0 and 200),
+  away_score     smallint check (away_score between 0 and 200),
+  external_ref   text unique,
+  updated_at     timestamptz not null default now(),
+  unique (id, competition_id),
+  foreign key (stage_id, competition_id) references pronos.stages (id, competition_id) on delete cascade,
+  check (home_team_id is null or away_team_id is null or home_team_id <> away_team_id),
+  check ((home_score is null) = (away_score is null)),
+  -- Un match terminé a un résultat officiel ; sans résultat, il n'est pas compté.
+  check (status <> 'termine' or home_score is not null)
+);
+
+create index matches_stage_idx on pronos.matches (stage_id, competition_id);
+create index matches_kickoff_idx on pronos.matches (competition_id, kickoff_at);
+create index matches_home_team_idx on pronos.matches (home_team_id);
+create index matches_away_team_idx on pronos.matches (away_team_id);
+
+comment on table pronos.matches is
+  'Catalogue Éditeur : matchs. Résultat officiel alimenté par l''API sportive (à venir) ou corrigé à la main. '
+  'Le pronostic se verrouille à kickoff_at ; reporte/annule ferment la saisie.';
+
+-- -----------------------------------------------------------------------------
+-- 3. Concours d'un CSE
+-- -----------------------------------------------------------------------------
+-- kind = evenement : grand événement adossé à une compétition du catalogue.
+-- kind = quotidien : fil de questions libres ; une saison = un concours.
+create table pronos.contests (
+  id                    uuid primary key default gen_random_uuid(),
+  org_id                uuid not null references platform.organizations (id) on delete cascade,
+  kind                  text not null check (kind in ('evenement', 'quotidien')),
+  competition_id        uuid references pronos.competitions (id),
+  title                 text not null check (char_length(btrim(title)) between 1 and 120),
+  status                text not null default 'brouillon' check (status in ('brouillon', 'ouvert', 'termine')),
+  starts_at             timestamptz not null default now(),
+  -- Verrouillage par défaut des questions libres, et résolution du concours.
+  closes_at             timestamptz not null,
+  resolves_at           timestamptz not null,
+  -- Barème (règles par défaut du projet : 3 / 1 / 0).
+  points_exact          smallint not null default 3 check (points_exact between 0 and 100),
+  points_outcome        smallint not null default 1 check (points_outcome between 0 and 100),
+  points_goal_diff      smallint not null default 0 check (points_goal_diff between 0 and 100),
+  points_question       smallint not null default 1 check (points_question between 0 and 100),
+  -- Coefficients par phase : {"<code de phase>": 2, …} ; absent = 1.
+  stage_multipliers     jsonb not null default '{}'::jsonb check (jsonb_typeof(stage_multipliers) = 'object'),
+  -- Prono par défaut 1-1 si rien n'est saisi au coup d'envoi : désactivé par défaut.
+  default_score_enabled boolean not null default false,
+  created_by            uuid,
+  created_at            timestamptz not null default now(),
+  check ((kind = 'evenement') = (competition_id is not null)),
+  check (closes_at >= starts_at and resolves_at >= closes_at),
+  unique (id, org_id),
+  unique (id, org_id, competition_id),
+  foreign key (org_id, created_by) references platform.memberships (org_id, user_id) on delete set null (created_by)
+);
+
+create index contests_org_idx on pronos.contests (org_id, status);
+create index contests_competition_idx on pronos.contests (competition_id);
+create index contests_created_by_idx on pronos.contests (org_id, created_by);
+
+comment on table pronos.contests is
+  'Concours d''un CSE. evenement = adossé à une compétition du catalogue ; quotidien = questions libres, une saison par concours. '
+  'brouillon : visible des seuls admins du CSE.';
+
+-- -----------------------------------------------------------------------------
+-- 4. Questions : un match n'est qu'un type de question
+-- -----------------------------------------------------------------------------
+create table pronos.questions (
+  id               uuid primary key default gen_random_uuid(),
+  org_id           uuid not null,
+  contest_id       uuid not null,
+  kind             text not null check (kind in ('score', 'choix', 'oui_non', 'nombre')),
+  -- Question de match : match du catalogue, compétition du concours (renseignée
+  -- seulement dans ce cas, pour la clé composite ci-dessous).
+  match_id         uuid,
+  competition_id   uuid,
+  label            text check (char_length(btrim(label)) between 1 and 200),
+  -- Question libre : sa date de verrouillage. Question de match : null, on prend le coup d'envoi.
+  locks_at         timestamptz,
+  status           text not null default 'ouverte' check (status in ('ouverte', 'resolue', 'annulee')),
+  position         integer not null default 0,
+  -- Bonne réponse d'une question libre (saisie par l'admin, tâche à venir).
+  answer_home      smallint check (answer_home between 0 and 200),
+  answer_away      smallint check (answer_away between 0 and 200),
+  answer_choice_id uuid,
+  answer_number    numeric,
+  answer_bool      boolean,
+  resolved_at      timestamptz,
+  created_at       timestamptz not null default now(),
+  unique (id, org_id),
+  unique (id, contest_id, org_id),
+  unique (contest_id, match_id),
+  foreign key (contest_id, org_id) references pronos.contests (id, org_id) on delete cascade,
+  foreign key (contest_id, org_id, competition_id) references pronos.contests (id, org_id, competition_id) on delete cascade,
+  foreign key (match_id, competition_id) references pronos.matches (id, competition_id),
+  check ((match_id is null) = (competition_id is null)),
+  check (match_id is null or kind = 'score'),
+  check ((match_id is null) <> (locks_at is null)),
+  check (match_id is not null or label is not null)
+);
+
+create index questions_match_idx on pronos.questions (match_id, competition_id);
+create index questions_contest_idx on pronos.questions (contest_id, org_id, competition_id);
+create index questions_org_idx on pronos.questions (org_id);
+
+comment on table pronos.questions is
+  'Questions d''un concours : score (match du catalogue ou affiche libre), choix unique, oui/non, nombre (le plus proche). '
+  'Verrouillage : coup d''envoi du match, sinon locks_at.';
+
+create table pronos.question_choices (
+  id          uuid primary key default gen_random_uuid(),
+  org_id      uuid not null,
+  question_id uuid not null,
+  label       text not null check (char_length(btrim(label)) between 1 and 120),
+  team_id     uuid references pronos.teams (id),
+  position    smallint not null default 0,
+  unique (id, question_id),
+  unique (question_id, label),
+  foreign key (question_id, org_id) references pronos.questions (id, org_id) on delete cascade
+);
+
+create index question_choices_org_idx on pronos.question_choices (question_id, org_id);
+create index question_choices_team_idx on pronos.question_choices (team_id);
+
+comment on table pronos.question_choices is 'Choix proposés pour une question à choix unique (une équipe du catalogue, ou un libellé libre).';
+
+-- La bonne réponse d'une question à choix est un de SES choix.
+alter table pronos.questions
+  add foreign key (answer_choice_id, id) references pronos.question_choices (id, question_id);
+create index questions_answer_choice_idx on pronos.questions (answer_choice_id, id);
+
+-- -----------------------------------------------------------------------------
+-- 5. Participants et pronostics
+-- -----------------------------------------------------------------------------
+-- Participant : créé au premier pronostic (joined_at départage les égalités).
+-- Retrait du CSE (memberships supprimée) : sa participation et ses pronostics partent avec.
+create table pronos.participants (
+  contest_id  uuid not null,
+  org_id      uuid not null,
+  user_id     uuid not null,
+  joined_at   timestamptz not null default now(),
+  excluded_at timestamptz,
+  primary key (contest_id, user_id),
+  foreign key (contest_id, org_id) references pronos.contests (id, org_id) on delete cascade,
+  foreign key (org_id, user_id) references platform.memberships (org_id, user_id) on delete cascade
+);
+
+create index participants_contest_org_idx on pronos.participants (contest_id, org_id);
+create index participants_member_idx on pronos.participants (org_id, user_id);
+
+comment on table pronos.participants is
+  'Participation d''un membre à un concours (créée au premier pronostic). excluded_at : modération par l''admin du CSE.';
+
+create table pronos.predictions (
+  id           uuid primary key default gen_random_uuid(),
+  org_id       uuid not null,
+  contest_id   uuid not null,
+  question_id  uuid not null,
+  user_id      uuid not null,
+  home_score   smallint check (home_score between 0 and 99),
+  away_score   smallint check (away_score between 0 and 99),
+  choice_id    uuid,
+  number_value numeric,
+  bool_value   boolean,
+  -- 1-1 enregistré automatiquement (option du concours), et non saisi.
+  is_default   boolean not null default false,
+  -- Calcul des points (moteur : tâche suivante). null = pas encore calculé.
+  points       smallint,
+  scored_at    timestamptz,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  unique (question_id, user_id),
+  foreign key (question_id, contest_id, org_id) references pronos.questions (id, contest_id, org_id) on delete cascade,
+  foreign key (contest_id, user_id) references pronos.participants (contest_id, user_id) on delete cascade,
+  foreign key (choice_id, question_id) references pronos.question_choices (id, question_id) on delete cascade,
+  check ((home_score is null) = (away_score is null)),
+  check (num_nonnulls(home_score, choice_id, number_value, bool_value) = 1)
+);
+
+create index predictions_question_idx on pronos.predictions (question_id, contest_id, org_id);
+create index predictions_participant_idx on pronos.predictions (contest_id, user_id);
+create index predictions_choice_idx on pronos.predictions (choice_id, question_id);
+create index predictions_org_idx on pronos.predictions (org_id);
+
+comment on table pronos.predictions is
+  'Pronostic d''un membre sur une question. Écrit uniquement par pronos.save_prediction (verrouillage côté serveur). '
+  'Visible par les autres membres du CSE seulement après le verrouillage.';
+
+-- -----------------------------------------------------------------------------
+-- 6. Aide RLS (pronos_private, security definer : lit sans repasser par la RLS)
+-- -----------------------------------------------------------------------------
+-- Instant de verrouillage d'une question : coup d'envoi du match, sinon locks_at.
+create function pronos_private.question_lock_at(p_question uuid)
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(m.kickoff_at, q.locks_at)
+    from pronos.questions q
+    left join pronos.matches m on m.id = q.match_id
+   where q.id = p_question
+$$;
+
+-- Vrai si la question n'accepte plus de pronostic : verrouillée, résolue, annulée,
+-- ou match commencé, reporté, annulé. Rend les pronostics des autres visibles.
+create function pronos_private.question_locked(p_question uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select now() >= coalesce(m.kickoff_at, q.locks_at)
+           or q.status <> 'ouverte'
+           or coalesce(m.status <> 'prevu', false)
+      from pronos.questions q
+      left join pronos.matches m on m.id = q.match_id
+     where q.id = p_question), true)
+$$;
+
+comment on function pronos_private.question_lock_at(uuid) is 'Instant de verrouillage d''une question (coup d''envoi, sinon locks_at).';
+comment on function pronos_private.question_locked(uuid) is
+  'Vrai si la question n''accepte plus de pronostic (verrouillée, résolue, annulée, match commencé, reporté ou annulé). Aide RLS.';
+
+-- Vrai si PRONOS est actif pour le CSE de l'appelant et que la ligne est de ce CSE.
+create function pronos_private.in_my_org(p_org uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p_org is not null
+     and p_org = platform_private.current_org_id()
+     and platform_private.module_enabled('pronos')
+$$;
+
+comment on function pronos_private.in_my_org(uuid) is
+  'Vrai si la ligne est du CSE de l''appelant et que PRONOS y est actif (non suspendu). Aide RLS.';
+
+-- -----------------------------------------------------------------------------
+-- 7. Enregistrer un pronostic (seule écriture d'un salarié)
+-- -----------------------------------------------------------------------------
+-- Un seul message pour « n'existe pas » et « autre CSE » : aucune énumération.
+-- Crée la participation au premier pronostic ; refuse un participant exclu.
+-- Modifier = rappeler la fonction : la valeur est remplacée et les points remis à
+-- null (recalcul par le moteur).
+create function pronos.save_prediction(
+  p_question_id uuid,
+  p_home        smallint default null,
+  p_away        smallint default null,
+  p_choice_id   uuid default null,
+  p_number      numeric default null,
+  p_bool        boolean default null)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_org  uuid := platform_private.current_org_id();
+  v_q    pronos.questions%rowtype;
+  v_c    pronos.contests%rowtype;
+  v_m    pronos.matches%rowtype;
+  v_p    pronos.participants%rowtype;
+  v_id   uuid;
+begin
+  if v_user is null or v_org is null then
+    raise exception 'Accès refusé.';
+  end if;
+  if not platform_private.module_enabled('pronos') then
+    raise exception 'Module indisponible.';
+  end if;
+
+  select * into v_q from pronos.questions q where q.id = p_question_id and q.org_id = v_org;
+  if not found then
+    raise exception 'Question introuvable.';
+  end if;
+  select * into v_c from pronos.contests c where c.id = v_q.contest_id;
+  if v_c.status = 'brouillon' then
+    raise exception 'Question introuvable.';
+  end if;
+  if v_c.status <> 'ouvert' then
+    raise exception 'Concours terminé.';
+  end if;
+
+  -- Verrouillage côté serveur : coup d'envoi, ou date de la question libre.
+  if v_q.match_id is not null then
+    select * into v_m from pronos.matches m where m.id = v_q.match_id;
+    if v_m.home_team_id is null or v_m.away_team_id is null then
+      raise exception 'Affiche pas encore connue.';
+    end if;
+  end if;
+  if pronos_private.question_locked(v_q.id) then
+    raise exception 'Pronostics clos pour cette question.';
+  end if;
+
+  -- Une valeur, et seulement celle du type de la question.
+  if (v_q.kind = 'score' and (p_home is null or p_away is null or num_nonnulls(p_choice_id, p_number, p_bool) > 0))
+     or (v_q.kind = 'choix' and (p_choice_id is null or num_nonnulls(p_home, p_away, p_number, p_bool) > 0))
+     or (v_q.kind = 'oui_non' and (p_bool is null or num_nonnulls(p_home, p_away, p_choice_id, p_number) > 0))
+     or (v_q.kind = 'nombre' and (p_number is null or num_nonnulls(p_home, p_away, p_choice_id, p_bool) > 0)) then
+    raise exception 'Réponse invalide.';
+  end if;
+  if p_home not between 0 and 99 or p_away not between 0 and 99 then
+    raise exception 'Réponse invalide.';
+  end if;
+  if p_choice_id is not null and not exists (
+       select 1 from pronos.question_choices qc where qc.id = p_choice_id and qc.question_id = v_q.id) then
+    raise exception 'Réponse invalide.';
+  end if;
+
+  insert into pronos.participants (contest_id, org_id, user_id)
+  values (v_c.id, v_org, v_user)
+  on conflict (contest_id, user_id) do nothing;
+  select * into v_p from pronos.participants p where p.contest_id = v_c.id and p.user_id = v_user;
+  if v_p.excluded_at is not null then
+    raise exception 'Participation suspendue par l''organisateur.';
+  end if;
+
+  insert into pronos.predictions as pr
+    (org_id, contest_id, question_id, user_id, home_score, away_score, choice_id, number_value, bool_value)
+  values (v_org, v_c.id, v_q.id, v_user, p_home, p_away, p_choice_id, p_number, p_bool)
+  on conflict (question_id, user_id) do update
+    set home_score = excluded.home_score,
+        away_score = excluded.away_score,
+        choice_id = excluded.choice_id,
+        number_value = excluded.number_value,
+        bool_value = excluded.bool_value,
+        is_default = false,
+        points = null,
+        scored_at = null,
+        updated_at = now()
+  returning pr.id into v_id;
+  return v_id;
+end
+$$;
+
+comment on function pronos.save_prediction(uuid, smallint, smallint, uuid, numeric, boolean) is
+  'Salarié : enregistre ou modifie son pronostic, refusé après le verrouillage (côté serveur). Crée la participation.';
+
+-- -----------------------------------------------------------------------------
+-- 8. Droits SQL (premier verrou)
+-- -----------------------------------------------------------------------------
+revoke all on all tables in schema pronos from public, anon, authenticated, service_role;
+revoke execute on all functions in schema pronos, pronos_private from public, anon, authenticated, service_role;
+
+grant select on
+  pronos.competitions, pronos.teams, pronos.stages, pronos.matches,
+  pronos.contests, pronos.questions, pronos.question_choices,
+  pronos.participants, pronos.predictions
+to authenticated;
+
+grant execute on function
+  pronos_private.question_lock_at(uuid),
+  pronos_private.question_locked(uuid),
+  pronos_private.in_my_org(uuid)
+to authenticated;
+grant execute on function pronos.save_prediction(uuid, smallint, smallint, uuid, numeric, boolean) to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 9. Politiques RLS (second verrou) : lecture seulement
+-- -----------------------------------------------------------------------------
+alter table pronos.competitions     enable row level security;
+alter table pronos.teams            enable row level security;
+alter table pronos.stages           enable row level security;
+alter table pronos.matches          enable row level security;
+alter table pronos.contests         enable row level security;
+alter table pronos.questions        enable row level security;
+alter table pronos.question_choices enable row level security;
+alter table pronos.participants     enable row level security;
+alter table pronos.predictions      enable row level security;
+
+-- Catalogue : membres d'un CSE où PRONOS est actif ; super-admin.
+create policy competitions_select on pronos.competitions for select to authenticated
+  using ((select platform_private.module_enabled('pronos')) or (select platform_private.is_platform_admin()));
+create policy teams_select on pronos.teams for select to authenticated
+  using ((select platform_private.module_enabled('pronos')) or (select platform_private.is_platform_admin()));
+create policy stages_select on pronos.stages for select to authenticated
+  using ((select platform_private.module_enabled('pronos')) or (select platform_private.is_platform_admin()));
+create policy matches_select on pronos.matches for select to authenticated
+  using ((select platform_private.module_enabled('pronos')) or (select platform_private.is_platform_admin()));
+
+-- Concours : CSE de l'appelant avec PRONOS actif ; brouillon réservé aux admins du CSE.
+create policy contests_select on pronos.contests for select to authenticated
+  using ((pronos_private.in_my_org(org_id) and (status <> 'brouillon' or (select platform_private.is_org_admin())))
+         or (select platform_private.is_platform_admin()));
+
+-- Questions et choix : ceux d'un concours visible (la sous-requête passe par la RLS de contests).
+create policy questions_select on pronos.questions for select to authenticated
+  using ((pronos_private.in_my_org(org_id) and exists (select 1 from pronos.contests c where c.id = contest_id))
+         or (select platform_private.is_platform_admin()));
+create policy question_choices_select on pronos.question_choices for select to authenticated
+  using ((pronos_private.in_my_org(org_id) and exists (select 1 from pronos.questions q where q.id = question_id))
+         or (select platform_private.is_platform_admin()));
+
+create policy participants_select on pronos.participants for select to authenticated
+  using (pronos_private.in_my_org(org_id) or (select platform_private.is_platform_admin()));
+
+-- Pronostics : les siens toujours ; ceux des autres membres du CSE après le verrouillage.
+create policy predictions_select on pronos.predictions for select to authenticated
+  using ((pronos_private.in_my_org(org_id)
+          and (user_id = (select auth.uid()) or pronos_private.question_locked(question_id)))
+         or (select platform_private.is_platform_admin()));
