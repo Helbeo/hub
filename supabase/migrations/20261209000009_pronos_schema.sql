@@ -30,7 +30,10 @@
 --     (coup d'envoi du match, ou date de verrouillage de la question libre) ;
 --   • inscription explicite au premier pronostic, avec acceptation de la version en
 --     vigueur du règlement (versionné ; nouvelle version = nouvelle acceptation) ;
---   • le contenu des pronostics des autres est invisible avant le verrouillage pour
+--   • « saisie close » et « contenu révélé » sont distincts : un match reporté ferme la
+--     saisie sans révéler ; la révélation (coup d'envoi passé et match en cours ou
+--     terminé, locks_at passé, question résolue) est persistée et irréversible ;
+--   • le contenu des pronostics des autres est invisible avant la révélation pour
 --     tout le monde (membres, admins du CSE, super-admin) ; seul le nombre est visible ;
 --   • départ d'un membre : participation et pronostics gardés, anonymisés (user_id null).
 -- Vérifié par supabase/tests/60_pronos.test.sql.
@@ -205,9 +208,14 @@ create table pronos.questions (
   answer_home      smallint check (answer_home between 0 and 200),
   answer_away      smallint check (answer_away between 0 and 200),
   answer_choice_id uuid,
-  answer_number    numeric,
+  answer_number    numeric check (answer_number is null
+                                  or (answer_number <> 'NaN' and answer_number between -1000000000 and 1000000000)),
   answer_bool      boolean,
   resolved_at      timestamptz,
+  -- Révélation du contenu des pronostics, posée au premier passage et IRRÉVERSIBLE
+  -- (triggers de la section 6) : une question révélée ne rouvre jamais la saisie,
+  -- même si la date du match ou locks_at change ensuite.
+  revealed_at      timestamptz,
   created_at       timestamptz not null default now(),
   unique (id, org_id),
   unique (id, contest_id, org_id),
@@ -326,7 +334,8 @@ create table pronos.predictions (
   home_score     smallint check (home_score between 0 and 99),
   away_score     smallint check (away_score between 0 and 99),
   choice_id      uuid,
-  number_value   numeric,
+  number_value   numeric check (number_value is null
+                                or (number_value <> 'NaN' and number_value between -1000000000 and 1000000000)),
   bool_value     boolean,
   -- 1-1 enregistré automatiquement (option du concours), et non saisi.
   is_default     boolean not null default false,
@@ -369,9 +378,30 @@ as $$
    where q.id = p_question
 $$;
 
--- Vrai si la question n'accepte plus de pronostic : verrouillée, résolue, annulée,
--- ou match commencé, reporté, annulé. Rend les pronostics des autres visibles.
-create function pronos_private.question_locked(p_question uuid)
+-- Deux notions séparées (relecture de Lucas) :
+--   • saisie close   : plus de pronostic possible ;
+--   • contenu révélé : les pronostics des autres deviennent visibles.
+-- Un match reporté ferme la saisie SANS révéler ; reprogrammé avant révélation, il
+-- rouvre la saisie, contenu toujours masqué. Une fois révélée, une question l'est
+-- pour toujours (questions.revealed_at) et sa saisie ne rouvre jamais.
+
+-- Condition de révélation calculée sur l'état courant : coup d'envoi passé ET match
+-- en cours ou terminé ; question libre dont locks_at est passé ; question résolue.
+create function pronos_private.reveal_condition(p_match_kickoff timestamptz, p_match_status text,
+                                                p_locks_at timestamptz, p_question_status text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  -- Jamais null : chaque terme est ramené à faux.
+  select coalesce(p_question_status = 'resolue', false)
+      or coalesce(p_match_status is null and now() >= p_locks_at, false)
+      or coalesce(p_match_status in ('en_cours', 'termine') and now() >= p_match_kickoff, false)
+$$;
+
+create function pronos_private.question_revealed(p_question uuid)
 returns boolean
 language sql
 stable
@@ -379,7 +409,24 @@ security definer
 set search_path = ''
 as $$
   select coalesce((
-    select now() >= coalesce(m.kickoff_at, q.locks_at)
+    select q.revealed_at is not null
+           or pronos_private.reveal_condition(m.kickoff_at, m.status, q.locks_at, q.status)
+      from pronos.questions q
+      left join pronos.matches m on m.id = q.match_id
+     where q.id = p_question), false)
+$$;
+
+create function pronos_private.question_closed(p_question uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select q.revealed_at is not null
+           or pronos_private.reveal_condition(m.kickoff_at, m.status, q.locks_at, q.status)
+           or now() >= coalesce(m.kickoff_at, q.locks_at)
            or q.status <> 'ouverte'
            or coalesce(m.status <> 'prevu', false)
       from pronos.questions q
@@ -388,8 +435,67 @@ as $$
 $$;
 
 comment on function pronos_private.question_lock_at(uuid) is 'Instant de verrouillage d''une question (coup d''envoi, sinon locks_at).';
-comment on function pronos_private.question_locked(uuid) is
-  'Vrai si la question n''accepte plus de pronostic (verrouillée, résolue, annulée, match commencé, reporté ou annulé). Aide RLS.';
+comment on function pronos_private.reveal_condition(timestamptz, text, timestamptz, text) is
+  'Condition de révélation sur l''état courant (coup d''envoi passé et match en cours ou terminé ; locks_at passé ; question résolue).';
+comment on function pronos_private.question_revealed(uuid) is
+  'Vrai si le contenu des pronostics des autres est visible (révélation persistée ou condition remplie). Faux pour un match reporté. Aide RLS.';
+comment on function pronos_private.question_closed(uuid) is
+  'Vrai si la saisie est impossible (révélée, coup d''envoi ou locks_at passé, question non ouverte, match pas « prevu »). Utilisée par save_prediction.';
+
+-- Persistance de la révélation : AVANT que les données qui la fondent changent,
+-- l'état révélé est figé dans questions.revealed_at.
+-- 1. Question : revealed_at ne s'efface jamais ; posée si l'ancien état était révélé.
+create function pronos_private.questions_keep_revealed()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_kickoff timestamptz; v_status text;
+begin
+  if old.revealed_at is not null then
+    new.revealed_at := old.revealed_at;
+    return new;
+  end if;
+  if old.match_id is not null then
+    select m.kickoff_at, m.status into v_kickoff, v_status from pronos.matches m where m.id = old.match_id;
+  end if;
+  if pronos_private.reveal_condition(v_kickoff, v_status, old.locks_at, old.status) then
+    new.revealed_at := now();
+  end if;
+  return new;
+end
+$$;
+
+create trigger questions_keep_revealed
+  before update on pronos.questions
+  for each row execute function pronos_private.questions_keep_revealed();
+
+-- 2. Match du catalogue : si son ancien état révélait ses questions (tous les CSE),
+--    elles sont marquées révélées avant que la date ou le statut ne change.
+create function pronos_private.matches_persist_reveal()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if pronos_private.reveal_condition(old.kickoff_at, old.status, null, null) then
+    update pronos.questions q set revealed_at = now()
+     where q.match_id = old.id and q.revealed_at is null;
+  end if;
+  return new;
+end
+$$;
+
+create trigger matches_persist_reveal
+  before update on pronos.matches
+  for each row execute function pronos_private.matches_persist_reveal();
+
+comment on function pronos_private.questions_keep_revealed() is
+  'Trigger : revealed_at irréversible ; posée si l''état avant modification révélait la question.';
+comment on function pronos_private.matches_persist_reveal() is
+  'Trigger : avant tout changement d''un match, fige la révélation de ses questions si elle était acquise.';
 
 -- Vrai si PRONOS est actif pour le CSE de l'appelant et que la ligne est de ce CSE.
 create function pronos_private.in_my_org(p_org uuid)
@@ -466,7 +572,7 @@ begin
       raise exception 'Affiche pas encore connue.';
     end if;
   end if;
-  if pronos_private.question_locked(v_q.id) then
+  if pronos_private.question_closed(v_q.id) then
     raise exception 'Pronostics clos pour cette question.';
   end if;
 
@@ -477,7 +583,8 @@ begin
      or (v_q.kind = 'nombre' and (p_number is null or num_nonnulls(p_home, p_away, p_choice_id, p_bool) > 0)) then
     raise exception 'Réponse invalide.';
   end if;
-  if p_home not between 0 and 99 or p_away not between 0 and 99 then
+  if p_home not between 0 and 99 or p_away not between 0 and 99
+     or p_number = 'NaN' or p_number not between -1000000000 and 1000000000 then
     raise exception 'Réponse invalide.';
   end if;
   if p_choice_id is not null and not exists (
@@ -568,7 +675,8 @@ to authenticated;
 
 grant execute on function
   pronos_private.question_lock_at(uuid),
-  pronos_private.question_locked(uuid),
+  pronos_private.question_closed(uuid),
+  pronos_private.question_revealed(uuid),
   pronos_private.in_my_org(uuid)
 to authenticated;
 grant execute on function
@@ -622,11 +730,12 @@ create policy participants_select on pronos.participants for select to authentic
 create policy rule_acceptances_select on pronos.rule_acceptances for select to authenticated
   using (pronos_private.in_my_org(org_id) or (select platform_private.is_platform_admin()));
 
--- Pronostics : son propre contenu toujours ; celui des autres seulement après le
--- verrouillage, pour TOUT LE MONDE (membres, admins du CSE, super-admin : décision P1).
+-- Pronostics : son propre contenu toujours ; celui des autres seulement une fois la
+-- question RÉVÉLÉE (pas seulement close : un match reporté ne révèle rien), pour
+-- TOUT LE MONDE (membres, admins du CSE, super-admin : décision P1).
 -- Avant : seul le nombre est visible (pronos.question_prediction_counts).
 create policy predictions_select on pronos.predictions for select to authenticated
   using ((pronos_private.in_my_org(org_id) or (select platform_private.is_platform_admin()))
-         and (pronos_private.question_locked(question_id)
+         and (pronos_private.question_revealed(question_id)
               or exists (select 1 from pronos.participants p
                           where p.id = participant_id and p.user_id = (select auth.uid()))));
