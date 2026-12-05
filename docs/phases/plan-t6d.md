@@ -2,7 +2,7 @@
 
 > Réponse à `docs/phases/demande-t6d.md`.
 
-## Statut : plan validé le 05/12/2026 (décisions en section 6)
+## Statut : terminé le 05/12/2026 (décisions en section 6, résultats en section 8) ; reste la vérification manuelle (7)
 
 ## 1. Constat : le cas n'est pas couvert, et c'est même l'inverse qui est voulu et testé
 
@@ -78,3 +78,9 @@ La règle T6d repose sur « un compte = un CSE » à deux endroits : le retour a
 2. Même chose avec une adresse inventée : écran identique.
 3. Sur `https://demo-a.hub.bressia.fr/connexion` avec votre adresse : e-mail reçu, connexion OK.
 4. Demander un code sur demo-a, puis aller sur demo-b, saisir votre adresse, puis le code reçu : « Code incorrect ou expiré », pas connecté sur demo-b.
+
+## 8. Résultats
+
+- `npm run test:unit`, `npm run lint`, types, `npm run build` : verts en local.
+- CI du commit `30d8ec1` (run 47517932554) : verte du premier coup. Lint, types, build ; pgTAP (dont les 4 cas T6d de `can_join`) ; Playwright (dont les 6 tests T6d de `03-connexion` et les tests adaptés de `04`, `05`, `07`).
+- Aucune migration, rien à appliquer sur hub-dev : le changement est dans le code de l'application, déployé par Vercel avec main.
