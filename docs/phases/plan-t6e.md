@@ -129,3 +129,10 @@ Effet de bord voulu : l'espace d'administration (`/admin/invitations`, `/admin/m
 - Icône PWA : mêmes formes, couleurs alignées sur `--kl-bg` et `--kl-text`.
 - Pas portés (aucun écran n'en a besoin) : `StatusChip` comme composant (son style est repris dans les pastilles d'état de l'admin), `ProgressBar`, `BadgeIcon`.
 - Tests : `tests/unit/accent.test.ts` (4 096 couleurs et cas difficiles, deux thèmes), `tests/unit/design-tokens.test.ts`, `tests/e2e/09-contraste.spec.ts` (axe, contraste AA, tous les écrans, demo-a et demo-b, et pages du proxy), `tests/e2e/99-captures-da.spec.ts` (captures). **Aucune assertion des tests e2e existants n'a été modifiée.**
+
+## 13. Résultats et captures
+
+- Local : `npm run test:unit` (101 tests), `npm run lint` (dont le contrôle des couleurs), `npm run build` : verts.
+- CI « avant » (commit b7811d7, test de captures seul) : verte. Captures : https://github.com/Helbeo/hub/actions/runs/47520393434/artifacts/15933336076
+- CI « après » (commit d4108b7, la DA) : verte du premier coup. Lint, types, build ; pgTAP ; Playwright, dont le contraste AA (axe) sur tous les écrans de demo-a et demo-b et sur les pages du proxy. Tous les tests e2e existants passent sans modification. Captures : https://github.com/Helbeo/hub/actions/runs/47521006056/artifacts/15933711274
+- Dans chaque artefact (`captures-ecrans.zip`) : dossier `da/mobile/` et `da/bureau/`, un fichier par écran et par CSE (`demo-a-connexion-adresse.png`, `demo-b-accueil-membre.png`…), plus `cse-introuvable.png` et `503.png`. Artefacts conservés 30 jours.
