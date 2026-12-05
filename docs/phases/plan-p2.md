@@ -26,6 +26,12 @@ Statut : **décisions de Lucas prises (05/12/2026, section 4) ; prêt à coder d
 5. **Prono par défaut 1-1** : la même tâche crée, au verrouillage, les pronos 1-1 (`is_default = true`) des participants inscrits sans prono, pour les concours qui ont l'option.
 6. **Classement par service** : agrégé à la lecture depuis `standings` et `platform.memberships.entity_id` (anciens participants exclus de ce classement-là).
 
+## 2 bis. Contraintes héritées de P1 (révélation)
+
+- Le moteur s'appuie sur `question_revealed` / `revealed_at` : seules les questions révélées et résolues (résultat officiel) sont notées.
+- **P3 (fonctions admin)** : une fonction admin ne pourra **jamais déplacer `locks_at` d'une question déjà révélée** (`revealed_at` posé) ni la rouvrir ; refus explicite et test pgTAP. Le trigger `questions_keep_revealed` empêche déjà toute réouverture, la fonction devra en plus refuser la modification avec un message clair.
+- Import de l'API sportive (P-API) : une correction de `kickoff_at` ou un passage en `reporte` après le coup d'envoi effectif ne rouvre rien (trigger `matches_persist_reveal`).
+
 ## 3. Tests pgTAP prévus (`61_pronos_points.test.sql`)
 
 - Barème : exact, bon résultat, mauvais résultat, écart de buts sur une victoire (2-1 pour 3-2 : bonus), nul non exact (1-1 pour 2-2 : bon résultat seul, pas de bonus), coefficient entier de phase, coefficient refusé s'il n'est pas entier, « Qui se qualifie ? » sans coefficient, barème à 0.

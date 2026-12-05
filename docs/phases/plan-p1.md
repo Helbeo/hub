@@ -1,6 +1,6 @@
 # Plan — P1 : schéma `pronos` (catalogue, concours, questions, pronostics)
 
-Statut : **décisions de Lucas intégrées (05/12/2026, section 6), PR 1 prête pour relecture.** Rien n'est appliqué sur hub-dev avant fusion.
+Statut : **décisions de Lucas intégrées (05/12/2026, section 6), corrections de relecture appliquées (section 6 bis), PR 1 prête à fusionner.** Rien n'est appliqué sur hub-dev avant fusion.
 
 ## 1. Cartographie du socle (état après T6d)
 
@@ -36,12 +36,12 @@ Deux schémas : `pronos` (exposé par l'API, comme `platform`) et `pronos_privat
 **Données d'un CSE (`org_id` partout)** :
 
 - `contests` : `kind` (`evenement` = adossé à une compétition du catalogue ; `quotidien` = questions libres, **une saison = un concours**), `status` (`brouillon` visible des seuls admins, `ouvert`, `termine`), dates de début, de clôture (verrouillage par défaut des questions libres) et de résolution ; **barème des questions de score** : `points_exact` 3, `points_outcome` 1, `points_goal_diff` 0, `stage_multipliers` (`{"finale": 2}`), `default_score_enabled` (1-1 automatique, désactivé par défaut) ;
-- `questions` : `kind` (`score`, `choix`, `oui_non`, `nombre`) ; question de match (`match_id`, verrouillée au coup d'envoi) ou question libre (`label`, `locks_at` propre) ; **`points` par question (3 par défaut)** pour choix, oui/non et nombre ; `status` (`ouverte`, `resolue`, `annulee`) ; bonne réponse des questions libres ;
+- `questions` : `kind` (`score`, `choix`, `oui_non`, `nombre`) ; question de match (`match_id`, verrouillée au coup d'envoi) ou question libre (`label`, `locks_at` propre) ; **`points` par question (3 par défaut)** pour choix, oui/non et nombre ; `status` (`ouverte`, `resolue`, `annulee`) ; bonne réponse des questions libres (`answer_number` borné, sans NaN ni infini) ; **`revealed_at`** (révélation persistée, irréversible) ;
 - `question_choices` : choix d'une question (libellé, équipe du catalogue facultative) ;
 - `contest_rules` : **règlement versionné** (toutes les versions gardées ; en vigueur = la plus haute) ;
 - `participants` : `id`, membre (`user_id`, **null après son départ du CSE**), `joined_at` (départage), `excluded_at` (modération) ;
 - `rule_acceptances` : preuve d'acceptation (participant, version, date) ;
-- `predictions` : un pronostic par participant et par question (`participant_id`, jamais `user_id`), une seule valeur du bon type, `is_default` (1-1 automatique), `points` (null tant que non calculé, moteur en P2).
+- `predictions` : un pronostic par participant et par question (`participant_id`, jamais `user_id`), une seule valeur du bon type (`number_value` entre −1 000 000 000 et 1 000 000 000, NaN et ±Infinity refusés), `is_default` (1-1 automatique), `points` (null tant que non calculé, moteur en P2).
 
 **Clés étrangères composites** : question → concours `(contest_id, org_id)` ; question de match → match de **la compétition du concours** ; choix → question `(question_id, org_id)` ; règlement → concours ; participant → membre du même CSE `(org_id, user_id)`, **`on delete set null (user_id)`** ; acceptation → participant et version du règlement **du même concours** ; pronostic → question du même concours et du même CSE, participant du même concours, choix de **la même question**.
 
@@ -49,7 +49,11 @@ Deux schémas : `pronos` (exposé par l'API, comme `platform`) et `pronos_privat
 
 - **Droits** : `anon` n'a rien ; `authenticated` lit seulement ; aucune écriture directe pour personne (`service_role` compris en P1). Liste fermée des fonctions : `authenticated` → `pronos.save_prediction`, `pronos.question_prediction_counts` et 3 aides RLS (`pronos_private.in_my_org`, `question_locked`, `question_lock_at`) ; `anon` et `service_role` → rien.
 - **RLS** : ligne du CSE de l'appelant **et** PRONOS actif sur ce CSE (`module_enabled`) ; brouillons réservés aux admins du CSE ; super-admin : tout, **sauf** le contenu des pronostics des autres avant le verrouillage. Module suspendu ⇒ plus rien de visible, même ses propres pronostics.
-- **Contenu des pronostics des autres** : invisible avant le verrouillage (coup d'envoi, ou date de la question) **pour tout le monde : membres, admins du CSE, super-admin** ; seul le nombre est visible (`question_prediction_counts`). Visible ensuite (base des pourcentages).
+- **Saisie close ≠ contenu révélé** (deux fonctions, correction de relecture) :
+  - `pronos_private.question_closed(q)` (utilisée par `save_prediction`) : révélée, ou coup d'envoi / `locks_at` passé, ou question non `ouverte`, ou match autre que `prevu` ;
+  - `pronos_private.question_revealed(q)` (utilisée par la RLS des pronostics) : `revealed_at` posé, ou coup d'envoi passé **et** match `en_cours`/`termine`, ou question libre dont `locks_at` est passé, ou question résolue. **Faux pour un match reporté.**
+  - **Irréversible** : avant toute modification d'un match ou d'une question, un trigger fige `questions.revealed_at` si l'état précédent révélait la question ; `revealed_at` ne peut plus être effacé. Une question révélée ne rouvre donc jamais la saisie, même si la date du match ou `locks_at` change.
+- **Contenu des pronostics des autres** : invisible avant la révélation **pour tout le monde : membres, admins du CSE, super-admin** ; seul le nombre est visible (`question_prediction_counts`). Visible ensuite (base des pourcentages).
 - **`pronos.save_prediction`** (seule écriture d'un salarié) : refuse sans CSE, module suspendu, question d'un autre CSE ou d'un brouillon (même message « Question introuvable. » : pas d'énumération), concours terminé, affiche inconnue, **après le coup d'envoi ou la date de verrouillage, match en cours, reporté ou annulé** (horloge du serveur), valeur d'un autre type, score hors 0–99, choix d'une autre question, participant exclu, concours **sans règlement publié**. **Inscription explicite** : au premier pronostic, ou après une nouvelle version du règlement, refus « Acceptation du règlement requise. » tant que l'appel ne porte pas `p_accept_rules_version` = version en vigueur ; l'écran affiche alors la fenêtre « Je participe » + « J'accepte le règlement » et rappelle la fonction. Participation, acceptation et pronostic sont enregistrés ensemble. Pas d'étape d'inscription séparée.
 - **Départ d'un membre** (`remove_member` du socle, ou suppression du compte) : la base met `participants.user_id` à null (clé composite `on delete set null (user_id)`) ; la participation garde son `org_id`, ses pronostics, ses points et sa preuve d'acceptation ; affichage « Ancien participant ». Irréversible : plus aucun lien vers le compte (les pronostics ne portent pas de `user_id`). S'il revient un jour, il repart de zéro.
 - **Lectures applicatives** : quand les pages PRONOS liront ces tables, elles filtreront explicitement sur l'`org_id` du CSE résolu (règle du socle, `tests/unit/lectures-cse.test.ts`).
@@ -69,12 +73,17 @@ Deux schémas : `pronos` (exposé par l'API, comme `platform`) et `pronos_privat
 5. **Gestion : rôle « animateur » par module, porté par le socle.** Constat : `org_modules` **ne gère pas** de rôles par module (T6a : « pas de rôles par module pour l'instant »). V1 = admins du CSE uniquement. Besoin précis pour le socle : [besoins-socle-pronos.md](besoins-socle-pronos.md), ligne 1.
 6. **Personne ne voit le contenu des pronostics d'un autre avant le coup d'envoi** (ni super-admin, ni admins ou animateurs du CSE) ; seul le nombre est visible. Tests pgTAP pour membre, admin du CSE et super-admin ; l'animateur sera testé quand le socle aura le rôle.
 
+## 6 bis. Corrections de la relecture de Lucas (05/12/2026)
+
+1. **Bloquant, corrigé** : `question_locked` servait à la fois à fermer la saisie et à révéler le contenu ; un match reporté révélait les pronostics et, reprogrammé, rouvrait la saisie (copie possible). Remplacé par `question_closed` et `question_revealed`, avec révélation persistée (`revealed_at`, triggers). Tests : reporté → saisie refusée et contenu masqué ; reprogrammé avant révélation → saisie rouverte, contenu masqué ; coup d'envoi déplacé dans le futur après révélation → saisie refusée, contenu visible ; même chose pour une question libre dont `locks_at` est repoussé ; `revealed_at` non effaçable.
+2. **Corrigé** : `number_value` et `answer_number` refusent NaN et ±Infinity, bornes ±1 000 000 000 (contrainte de table et contrôle dans `save_prediction`).
+
 **Méthode** : pour les modules, travail sur une branche + PR relue avant fusion sur main (règle ajoutée à CLAUDE.md).
 
 ## 7. Tests
 
-- **pgTAP** `supabase/tests/60_pronos.test.sql` : **100 contrôles** (schémas, tables, RLS partout, droits et fonctions en liste fermée, clés composites, isolation A/B table par table, brouillons, catalogue, écritures directes refusées, verrouillage, règlement versionné et acceptation, contenu caché avant le coup d'envoi pour membre / admin / super-admin et nombre visible, anonymisation au départ avec points et isolation intacts, suspension du module). Total : 682 contrôles, tous verts en local.
-- **Contre-épreuves** : verrouillage retiré ⇒ 7 échecs ; passe-droit admin et super-admin rajouté sur les pronostics ⇒ 2 échecs ; base remise en état ⇒ tous verts.
+- **pgTAP** `supabase/tests/60_pronos.test.sql` : **121 contrôles** (schémas, tables, RLS partout, droits et fonctions en liste fermée, clés composites, isolation A/B table par table, brouillons, catalogue, écritures directes refusées, verrouillage, règlement versionné et acceptation, contenu caché avant le coup d'envoi pour membre / admin / super-admin et nombre visible, anonymisation au départ avec points et isolation intacts, suspension du module, saisie close ≠ contenu révélé, révélation irréversible, nombres NaN/infinis/hors bornes). Total : 703 contrôles, tous verts en local.
+- **Contre-épreuves** : verrouillage retiré ⇒ 7 échecs ; passe-droit admin et super-admin rajouté sur les pronostics ⇒ 2 échecs ; RLS des pronostics sur « saisie close » au lieu de « révélé » ⇒ 1 échec (match reporté) ; triggers de révélation retirés ⇒ 7 échecs ; base remise en état ⇒ tous verts.
 - `npm run lint` (dont schémas exposés : `platform, pronos`), types, tests unitaires et `npm run build` : verts.
 
 ## 8. Vérification manuelle (Lucas)
