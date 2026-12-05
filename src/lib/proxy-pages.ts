@@ -4,18 +4,23 @@
 // HTML minimal, sans script ni ressource externe (styles en ligne, permis par la CSP).
 
 import { NextResponse } from "next/server";
+import { THEME_COLORS } from "./theme-colors";
 
+// Direction artistique (T6e) : fond encre, texte et texte discret du thème sombre, polices
+// système (aucune ressource externe dans ces pages).
 const PAGE_STYLE =
   "margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;" +
-  "gap:.75rem;padding:1.5rem;text-align:center;font-family:system-ui,sans-serif;background:#fff;color:#0a0a0a";
+  "gap:.75rem;padding:1.5rem;text-align:center;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;" +
+  `background:${THEME_COLORS.background};color:${THEME_COLORS.text}`;
+const TITRE_STYLE = "font-size:1.875rem;line-height:1.1;font-weight:800;letter-spacing:-0.02em;margin:0";
 
 function page(title: string, heading: string, text: string) {
   return (
     `<!doctype html><html lang="fr"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<meta name="robots" content="noindex, nofollow"><title>${title}</title></head>` +
-    `<body style="${PAGE_STYLE}"><main><h1 style="font-size:1.875rem;margin:0">${heading}</h1>` +
-    `<p style="color:#737373">${text}</p></main></body></html>`
+    `<body style="${PAGE_STYLE}"><main><h1 style="${TITRE_STYLE}">${heading}</h1>` +
+    `<p style="color:${THEME_COLORS.muted};line-height:1.5">${text}</p></main></body></html>`
   );
 }
 

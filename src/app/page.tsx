@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { seDeconnecter } from "@/app/actions";
 import { CompteSansAcces } from "@/components/compte-sans-acces";
-import { EcranCse, classeBouton, classeBoutonSecondaire } from "@/components/ecran-cse";
+import { EcranCse, classeBouton, classeBoutonDiscret, classeBoutonSecondaire } from "@/components/ecran-cse";
 import { roleLabel } from "@/lib/auth-rules";
 import { tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
@@ -28,11 +28,11 @@ async function Contenu() {
   const tuiles = session.kind === "ok" ? await tuilesDuCse() : [];
 
   return (
-    <EcranCse nom={session.tenant.name} branding={session.tenant.branding}>
+    <EcranCse nom={session.tenant.name} branding={session.tenant.branding} panneau={false}>
       <h1 className="sr-only" data-cse={session.subdomain}>{session.tenant.name}</h1>
       {session.kind === "ok" ? (
         <section className="flex flex-col gap-4">
-          <p className="text-center" data-testid="connecte">
+          <p className="text-kl-text-2" data-testid="connecte">
             Connecté : <strong>{session.membership.display_name}</strong> ({roleLabel(session.membership.role)})
           </p>
           {tuiles.length > 0 ? (
@@ -42,7 +42,7 @@ async function Contenu() {
                   key={t.code}
                   href={t.href}
                   data-testid="tuile-module"
-                  className="flex aspect-square items-center justify-center rounded-2xl border border-border bg-muted p-4 text-center text-lg font-semibold transition hover:border-[var(--cse)]"
+                  className="flex aspect-square items-center justify-center rounded-kl-panel border-2 border-transparent bg-kl-surface p-4 text-center font-display text-xl font-bold transition-colors hover:border-kl-accent hover:bg-kl-surface-2 focus-visible:border-kl-accent"
                 >
                   {t.nom}
                 </Link>
@@ -50,14 +50,16 @@ async function Contenu() {
             </nav>
           ) : null}
           {session.membership.role === "admin" ? (
-            <Link href="/admin/invitations" className={classeBouton}>Administration</Link>
+            <Link href="/admin/invitations" className={classeBoutonSecondaire}>Administration</Link>
           ) : null}
           <form action={seDeconnecter}>
-            <button type="submit" className={classeBoutonSecondaire}>Me déconnecter</button>
+            <button type="submit" className={classeBoutonDiscret}>Me déconnecter</button>
           </form>
         </section>
       ) : session.kind === "wrong-org" ? (
-        <CompteSansAcces />
+        <div className="rounded-kl-panel bg-kl-surface p-5 sm:p-6">
+          <CompteSansAcces />
+        </div>
       ) : (
         <Link href="/connexion" className={classeBouton}>Se connecter</Link>
       )}

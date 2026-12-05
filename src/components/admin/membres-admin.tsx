@@ -6,8 +6,8 @@
 import { useState, useTransition } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { retirerMembre } from "@/app/admin/membres/actions";
-import { classeBoutonDanger, classeFenetre, classeFond, classePetitBouton } from "@/components/admin/commun";
-import { classeBoutonSecondaire } from "@/components/ecran-cse";
+import { classeBoutonDanger, classeFenetre, classeFond, classePetitBoutonDanger } from "@/components/admin/commun";
+import { classeBoutonSecondaire, classeSection } from "@/components/ecran-cse";
 
 export type LigneMembre = {
   userId: string;
@@ -42,11 +42,11 @@ function Retrait({ ligne }: { ligne: LigneMembre }) {
         setRevoquer(false);
       }}
     >
-      <AlertDialog.Trigger className={`${classePetitBouton} text-destructive`}>Retirer du CSE</AlertDialog.Trigger>
+      <AlertDialog.Trigger className={classePetitBoutonDanger}>Retirer du CSE</AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={classeFond} />
         <AlertDialog.Popup className={classeFenetre}>
-          <AlertDialog.Title className="text-lg font-semibold">Retirer {ligne.nom} du CSE ?</AlertDialog.Title>
+          <AlertDialog.Title className={classeSection}>Retirer {ligne.nom} du CSE ?</AlertDialog.Title>
           <AlertDialog.Description className="text-sm text-muted-foreground">
             Son compte est conservé mais ne fait plus partie du CSE. Il ne pourra revenir que par une nouvelle invitation nominative à son
             adresse.
@@ -59,7 +59,7 @@ function Retrait({ ligne }: { ligne: LigneMembre }) {
               </span>
             </label>
           ) : null}
-          {erreur ? <p role="alert" className="text-sm text-destructive">{erreur}</p> : null}
+          {erreur ? <p role="alert" className="text-sm text-kl-danger">{erreur}</p> : null}
           <div className="flex gap-3">
             <AlertDialog.Close className={classeBoutonSecondaire}>Annuler</AlertDialog.Close>
             <button type="button" onClick={confirmer} disabled={enCours} className={classeBoutonDanger}>
@@ -74,12 +74,12 @@ function Retrait({ ligne }: { ligne: LigneMembre }) {
 
 export function MembresAdmin({ lignes }: { lignes: LigneMembre[] }) {
   return (
-    <ul className="flex flex-col divide-y divide-border rounded-xl border border-border" data-testid="membres">
+    <ul className="flex flex-col divide-y divide-kl-line rounded-kl-panel bg-kl-surface" data-testid="membres">
       {lignes.map((l) => (
         <li key={l.userId} className="flex flex-wrap items-center justify-between gap-3 p-4" data-testid="membre">
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="font-medium">{l.nom}</span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[13px] text-kl-muted">
               {l.role} · depuis le {l.arrivee}
               {l.code ? ` · code ${l.code}` : ""}
             </span>

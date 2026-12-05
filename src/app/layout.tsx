@@ -1,6 +1,25 @@
 import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
-import { COULEUR_FOND, PRODUIT } from "@/lib/produit";
+import { PRODUIT } from "@/lib/produit";
+import { THEME_COLORS } from "@/lib/theme-colors";
+
+// Polices de la direction artistique (reprise de Kollex, T6e), servies par notre site
+// (téléchargées au build par next/font : aucun lien vers Google Fonts au chargement).
+// Leurs variables sont lues par --kl-font-display et --kl-font-body (src/styles/design-tokens.css).
+const display = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  display: "swap",
+});
+
+const body = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: PRODUIT,
@@ -13,12 +32,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: COULEUR_FOND,
+  themeColor: THEME_COLORS.background,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className="h-full antialiased">
+    <html lang="fr" className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

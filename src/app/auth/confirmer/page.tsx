@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { EcranCse, Message, classeBouton, classeBoutonSecondaire } from "@/components/ecran-cse";
+import { EcranCse, Message, classeBouton, classeBoutonSecondaire, classeTitre } from "@/components/ecran-cse";
 import { normalizeTokenHash } from "@/lib/auth-rules";
 import { getSession } from "@/lib/session";
 import { confirmerConnexion } from "./actions";
@@ -21,7 +21,7 @@ async function Confirmer({ searchParams }: PageProps<"/auth/confirmer">) {
   return (
     <EcranCse nom={session.tenant.name} branding={session.tenant.branding}>
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">Connexion</h1>
+        <h1 className={classeTitre}>Connexion</h1>
         {invalide ? (
           <>
             <Message type="erreur">Ce lien n&apos;est plus valable (déjà utilisé ou expiré). Demandez un nouveau lien.</Message>

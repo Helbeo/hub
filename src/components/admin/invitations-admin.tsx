@@ -7,8 +7,8 @@ import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { creerInvitation, revoquerInvitation, type ResultatCreation } from "@/app/admin/invitations/actions";
-import { Lien, classeBoutonDanger, classeFenetre, classeFond, classePetitBouton } from "@/components/admin/commun";
-import { classeBouton, classeBoutonSecondaire, classeChamp } from "@/components/ecran-cse";
+import { Lien, classeBoutonDanger, classeFenetre, classeFond, classePetitBouton, classePetitBoutonDanger } from "@/components/admin/commun";
+import { classeBouton, classeBoutonSecondaire, classeChamp, classeSection } from "@/components/ecran-cse";
 import {
   AVERTISSEMENT_COLLECTIF,
   PLACES_MAX,
@@ -48,12 +48,14 @@ const LIBELLE_STATUT: Record<StatutInvitation, string> = {
   revoquee: "Révoquée",
 };
 
+// Pastilles d'état (StatusChip de Kollex) : le libellé porte l'information ; la couleur ne
+// s'ajoute que si elle dit quelque chose (active = accent, révoquée = erreur).
 const TON_STATUT: Record<StatutInvitation, string> = {
-  active: "bg-emerald-100 text-emerald-900",
-  utilisee: "bg-muted text-foreground",
-  complet: "bg-amber-100 text-amber-900",
-  expiree: "bg-muted text-muted-foreground",
-  revoquee: "bg-red-100 text-red-900",
+  active: "bg-kl-accent text-kl-on-accent",
+  utilisee: "bg-kl-surface-2 text-kl-text-2",
+  complet: "bg-kl-surface-2 text-kl-text",
+  expiree: "bg-kl-surface-2 text-kl-muted",
+  revoquee: "border border-kl-danger text-kl-danger",
 };
 
 const LIBELLE_TYPE: Record<TypeInvitation, string> = {
@@ -67,8 +69,8 @@ function Creation({ bornes }: { bornes: { min: string; defaut: string; max: stri
   const [genre, setGenre] = useState<"individuel" | "collectif">("individuel");
   const collectif = genre === "collectif";
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
-      <h2 className="text-lg font-semibold">Nouvelle invitation</h2>
+    <section className="flex flex-col gap-3 rounded-kl-panel bg-kl-surface p-4 sm:p-5">
+      <h2 className={classeSection}>Nouvelle invitation</h2>
       <form action={action} className="flex flex-col gap-3">
         <fieldset className="flex flex-col gap-2 text-sm">
           <legend className="mb-1">Type</legend>
@@ -83,7 +85,7 @@ function Creation({ bornes }: { bornes: { min: string; defaut: string; max: stri
         </fieldset>
         {collectif ? (
           <>
-            <p className="rounded-lg bg-amber-100 px-3 py-2.5 text-sm text-amber-950" data-testid="avertissement-collectif">
+            <p className="rounded-kl-control border-l-4 border-kl-accent bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text" data-testid="avertissement-collectif">
               {AVERTISSEMENT_COLLECTIF}
             </p>
             <label className="flex flex-col gap-1 text-sm">
@@ -104,7 +106,7 @@ function Creation({ bornes }: { bornes: { min: string; defaut: string; max: stri
           <label className="flex flex-col gap-1 text-sm">
             <span>Adresse e-mail (facultatif)</span>
             <input name="email" type="email" autoComplete="off" placeholder="prenom.nom@exemple.fr" className={classeChamp} />
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[13px] text-kl-muted">
               Avec une adresse : invitation réservée à cette personne. Sans adresse : un code que vous transmettez vous-même.
             </span>
           </label>
@@ -112,7 +114,7 @@ function Creation({ bornes }: { bornes: { min: string; defaut: string; max: stri
         <label className="flex flex-col gap-1 text-sm">
           <span>Expire le</span>
           <input name="expiration" type="date" required min={bornes.min} max={bornes.max} defaultValue={bornes.defaut} className={classeChamp} />
-          <span className="text-xs text-muted-foreground">
+          <span className="text-[13px] text-kl-muted">
             {collectif ? "Obligatoire" : "30 jours par défaut"}, 90 jours au plus (jusqu&apos;à 23 h 59, heure de Paris).
           </span>
         </label>
@@ -121,10 +123,10 @@ function Creation({ bornes }: { bornes: { min: string; defaut: string; max: stri
         </button>
       </form>
       {resultat?.ok === false ? (
-        <p role="alert" className="rounded-lg bg-muted px-3 py-2.5 text-sm text-destructive">{resultat.erreur}</p>
+        <p role="alert" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-danger">{resultat.erreur}</p>
       ) : null}
       {resultat?.ok ? (
-        <div role="status" className="flex flex-col gap-2 rounded-lg bg-muted p-3 text-sm" data-testid="invitation-creee">
+        <div role="status" className="flex flex-col gap-2 rounded-kl-control bg-kl-surface-2 p-3 text-sm" data-testid="invitation-creee">
           {resultat.type === "nominative" ? (
             <p>
               Invitation créée pour <strong>{resultat.email}</strong>. Envoyez-lui le lien de connexion de votre CSE : elle y saisit son adresse
@@ -166,16 +168,16 @@ function Revocation({ ligne }: { ligne: LigneInvitation }) {
   }
   return (
     <AlertDialog.Root open={ouvert} onOpenChange={(o) => { setOuvert(o); setErreur(null); }}>
-      <AlertDialog.Trigger className={`${classePetitBouton} text-destructive`}>Révoquer</AlertDialog.Trigger>
+      <AlertDialog.Trigger className={classePetitBoutonDanger}>Révoquer</AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={classeFond} />
         <AlertDialog.Popup className={classeFenetre}>
-          <AlertDialog.Title className="text-lg font-semibold">Révoquer l&apos;invitation {cible} ?</AlertDialog.Title>
+          <AlertDialog.Title className={classeSection}>Révoquer l&apos;invitation {cible} ?</AlertDialog.Title>
           <AlertDialog.Description className="text-sm text-muted-foreground">
             Le lien ne permettra plus de rejoindre le CSE{ligne.type === "collectif" ? " (pensez à retirer l'affiche)" : ""}. Cette action est
             définitive.
           </AlertDialog.Description>
-          {erreur ? <p role="alert" className="text-sm text-destructive">{erreur}</p> : null}
+          {erreur ? <p role="alert" className="text-sm text-kl-danger">{erreur}</p> : null}
           <div className="flex gap-3">
             <AlertDialog.Close className={classeBoutonSecondaire}>Annuler</AlertDialog.Close>
             <button type="button" onClick={confirmer} disabled={enCours} className={classeBoutonDanger}>
@@ -191,21 +193,21 @@ function Revocation({ ligne }: { ligne: LigneInvitation }) {
 function Liste({ lignes }: { lignes: LigneInvitation[] }) {
   if (lignes.length === 0) return <p className="text-sm text-muted-foreground">Aucune invitation pour l&apos;instant.</p>;
   return (
-    <ul className="flex flex-col divide-y divide-border rounded-xl border border-border" data-testid="invitations">
+    <ul className="flex flex-col divide-y divide-kl-line rounded-kl-panel bg-kl-surface" data-testid="invitations">
       {lignes.map((l) => (
         <li key={l.id} className="flex flex-col gap-2 p-4" data-testid="invitation" data-statut={l.statut} data-type={l.type}>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TON_STATUT[l.statut]}`} data-testid="statut">
+            <span className={`inline-flex items-center rounded-kl-pill px-2.5 py-1 text-[13px] leading-none font-semibold ${TON_STATUT[l.statut]}`} data-testid="statut">
               {l.statut === "utilisee" && l.utiliseePar ? `Utilisée par ${l.utiliseePar}` : LIBELLE_STATUT[l.statut]}
             </span>
-            <span className="text-xs text-muted-foreground">{LIBELLE_TYPE[l.type]}{l.admin ? " · admin" : ""}</span>
+            <span className="text-[13px] text-kl-muted">{LIBELLE_TYPE[l.type]}{l.admin ? " · admin" : ""}</span>
             {l.type === "nominative" ? <span className="text-sm font-medium">{l.email}</span> : null}
             <span className="font-mono text-sm tracking-wider" data-testid="code">{l.type === "nominative" ? "" : l.code}</span>
           </div>
           {l.type === "collectif" ? (
             <p className="text-sm font-medium" data-testid="compteur">{compteurUtilisations(l.utilisations, l.places)}</p>
           ) : null}
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-kl-muted">
             Créée par {l.creePar} le {l.creeLe} · expire le {l.expireLe}
           </p>
           {l.membres.length > 0 ? (
@@ -226,7 +228,7 @@ function Liste({ lignes }: { lignes: LigneInvitation[] }) {
               {l.lien ? (
                 <>
                   {l.type === "nominative" ? (
-                    <p className="text-xs text-muted-foreground">Lien de connexion du CSE à envoyer à cette personne :</p>
+                    <p className="text-[13px] text-kl-muted">Lien de connexion du CSE à envoyer à cette personne :</p>
                   ) : null}
                   <Lien lien={l.lien} />
                 </>
@@ -250,7 +252,7 @@ export function InvitationsAdmin({ lignes, bornes }: { lignes: LigneInvitation[]
     <div className="flex flex-col gap-6">
       <Creation bornes={bornes} />
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Invitations du CSE</h2>
+        <h2 className={classeSection}>Invitations du CSE</h2>
         <Liste lignes={lignes} />
       </section>
     </div>

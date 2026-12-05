@@ -1,0 +1,75 @@
+/* HUB — tokens de la direction artistique « L'écrin », reprise de Kollex (T6e).
+ * Partie SOCLE de src/styles/design-tokens.css de Kollex : MÊMES NOMS, MÊMES VALEURS, pour
+ * que la migration de Kollex se fasse sans retouche visuelle. Les tokens propres au jeu
+ * (raretés, pastilles de rareté, ombres et arrondis de cartes, lueur de paquet) ne sont pas
+ * repris : ils arriveront avec le module Kollex. Inventaire : docs/phases/plan-t6e.md.
+ * Thème sombre par défaut (écrans des salariés) ; thème clair pour l'administration du CSE :
+ * [data-theme="light"].
+ *
+ * Accent : la couleur du CSE (organizations.branding), calculée côté serveur par
+ * src/lib/accent.ts et injectée en style sur le conteneur de l'écran. Les valeurs ci-dessous
+ * sont celles de l'accent neutre (CSE sans couleur), calculées par la même fonction
+ * (vérifié par tests/unit/design-tokens.test.ts).
+ */
+
+:root {
+  /* Fond et surfaces */
+  --kl-bg: #10131B;
+  --kl-surface: #1A1E29;
+  --kl-surface-2: #242938;
+  --kl-nav: #141720;
+  --kl-line: #2E3445;
+  --kl-line-strong: #3A4155;
+
+  /* Texte */
+  --kl-text: #F2EFE8;
+  --kl-text-2: #C9CDD8;
+  --kl-muted: #9CA3B4;
+
+  /* Accent (neutre par défaut ; couleur du CSE injectée par l'écran) */
+  --kl-accent: #5F6673;
+  --kl-accent-hover: #545A65;
+  --kl-accent-text: #8C919A;
+  --kl-on-accent: #FFFFFF;
+  --kl-focus: #8C919A;
+
+  /* États */
+  --kl-danger: #F08A7E;
+
+  /* Typographie (familles chargées avec next/font/google, qui les expose
+   * sous --font-bricolage et --font-inter : voir src/app/layout.tsx) */
+  --kl-font-display: var(--font-bricolage), "Bricolage Grotesque", system-ui, sans-serif;
+  --kl-font-body: var(--font-inter), "Inter", system-ui, sans-serif;
+
+  /* Arrondis */
+  --kl-radius-control: 12px;   /* boutons, champs */
+  --kl-radius-panel: 14px;     /* panneaux, cartes d'interface */
+  --kl-radius-pill: 999px;
+
+  /* Tailles */
+  --kl-touch-min: 44px;
+  --kl-button-h-mobile: 52px;
+  --kl-progress-h: 8px;
+}
+
+/* Thème clair : administration du CSE */
+[data-theme="light"] {
+  --kl-bg: #F6F4EF;
+  --kl-surface: #FFFFFF;
+  --kl-surface-2: #EFECE5;
+  --kl-nav: #FFFFFF;
+  --kl-line: #E2DED5;
+  --kl-line-strong: #CFCAC0;
+
+  --kl-text: #10131B;
+  --kl-text-2: #3A4050;
+  --kl-muted: #5B6170;
+
+  --kl-accent: #5F6673;
+  --kl-accent-hover: #545A65;
+  --kl-accent-text: #5F6673;
+  --kl-on-accent: #FFFFFF;
+  --kl-focus: #5F6673;
+
+  --kl-danger: #B42318;
+}

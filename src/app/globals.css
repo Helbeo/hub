@@ -1,13 +1,41 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Source unique des valeurs de la direction artistique « L'écrin », reprise de Kollex (T6e). */
+@import "../styles/design-tokens.css";
 
-/* Socle neutre : variables shadcn/ui (couleur de base « neutral »), thème sombre.
-   La direction artistique de la plateforme viendra plus tard. */
-@custom-variant dark (&:is(.dark *));
+/* `dark:` = hors de l'espace admin (thème clair). Identique à Kollex. */
+@custom-variant dark (&:not(:where([data-theme="light"], [data-theme="light"] *)));
 
+/* Classes Tailwind tirées des tokens (mêmes noms que Kollex) : bg-kl-surface, text-kl-muted,
+   rounded-kl-panel, font-display… Les classes propres au jeu (raretés, ombres de cartes)
+   arriveront avec le module Kollex. */
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-kl-bg: var(--kl-bg);
+  --color-kl-surface: var(--kl-surface);
+  --color-kl-surface-2: var(--kl-surface-2);
+  --color-kl-nav: var(--kl-nav);
+  --color-kl-line: var(--kl-line);
+  --color-kl-line-strong: var(--kl-line-strong);
+  --color-kl-text: var(--kl-text);
+  --color-kl-text-2: var(--kl-text-2);
+  --color-kl-muted: var(--kl-muted);
+  --color-kl-accent: var(--kl-accent);
+  --color-kl-accent-hover: var(--kl-accent-hover);
+  --color-kl-accent-text: var(--kl-accent-text);
+  --color-kl-on-accent: var(--kl-on-accent);
+  --color-kl-focus: var(--kl-focus);
+  --color-kl-danger: var(--kl-danger);
+
+  --radius-kl-control: var(--kl-radius-control);
+  --radius-kl-panel: var(--kl-radius-panel);
+  --radius-kl-pill: var(--kl-radius-pill);
+
+  --font-sans: var(--kl-font-body);
+  --font-display: var(--kl-font-display);
+  --font-heading: var(--kl-font-display);
+
+  /* Variables shadcn/ui */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -33,38 +61,96 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
+/* Correspondance shadcn/ui → tokens (identique à Kollex). Déclarée aussi sur
+   [data-theme="light"] : une variable calculée sur :root garderait sinon les valeurs du
+   thème sombre. Même chose sur [data-accent] : l'accent du CSE y est injecté en style. */
+:root,
+[data-theme="light"],
+[data-accent] {
+  --background: var(--kl-bg);
+  --foreground: var(--kl-text);
+  --card: var(--kl-surface);
+  --card-foreground: var(--kl-text);
+  --popover: var(--kl-surface);
+  --popover-foreground: var(--kl-text);
+  --primary: var(--kl-accent);
+  --primary-foreground: var(--kl-on-accent);
+  --secondary: var(--kl-surface-2);
+  --secondary-foreground: var(--kl-text);
+  --muted: var(--kl-surface-2);
+  --muted-foreground: var(--kl-muted);
+  --accent: var(--kl-surface-2);
+  --accent-foreground: var(--kl-text);
+  --destructive: var(--kl-danger);
+  --border: var(--kl-line);
+  --input: var(--kl-line);
+  --ring: var(--kl-focus);
+  --radius: var(--kl-radius-control);
+}
+
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
   color-scheme: dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   html {
     @apply font-sans;
   }
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--kl-bg);
+    color: var(--kl-text);
+    overflow-x: clip;
+  }
+  /* Pas de curseur de saisie qui clignote hors des champs (retouches 7 et 9 de Kollex). */
+  body {
+    caret-color: transparent;
+  }
+  input:focus,
+  textarea:focus,
+  [contenteditable]:not([contenteditable="false"]):focus {
+    caret-color: auto;
+  }
+  /* Le thème clair couvre toute la page admin (fond derrière le contenu compris). */
+  [data-theme="light"] {
+    background-color: var(--kl-bg);
+    color: var(--kl-text);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--kl-font-display);
+  }
+  /* Focus clavier toujours visible : anneau 2 px à la couleur d'accent lisible, décalé de 2 px. */
+  :focus-visible {
+    outline: 2px solid var(--kl-focus);
+    outline-offset: 2px;
+  }
+  /* Icônes Lucide au trait 1,75. */
+  svg.lucide {
+    stroke-width: 1.75;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mouvements réduits : fondus très courts à la place des animations CSS. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -76,8 +162,8 @@
 @media print {
   html,
   body {
-    background: #ffffff !important;
-    color: #000000 !important;
+    background: white !important;
+    color: black !important;
   }
   .affiche {
     width: 210mm;

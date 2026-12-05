@@ -8,10 +8,8 @@
 // Pas de métadonnées propres (titre d'onglet) : elles partiraient avant le contrôle.
 import { Suspense } from "react";
 import Link from "next/link";
+import { NomProduit, styleAccent } from "@/components/ecran-cse";
 import { exigerAdmin } from "@/lib/espace-admin";
-import { brandColor } from "@/lib/auth-rules";
-import { PRODUIT } from "@/lib/produit";
-import type { CSSProperties } from "react";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -23,25 +21,30 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 
 async function Garde({ children }: { children: React.ReactNode }) {
   const session = await exigerAdmin();
-  const couleur = brandColor(session.tenant.branding);
-  const style = { "--cse": couleur ?? "var(--primary)", "--cse-texte": couleur ? "#ffffff" : "var(--primary-foreground)" } as CSSProperties;
+  // Thème clair (administration du CSE, comme dans Kollex), accent du CSE calculé pour ce thème (T6e).
   return (
-    <div style={style} className="flex flex-1 flex-col">
-      <header className="border-b border-border print:hidden">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex flex-col">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">{PRODUIT} · Administration</span>
-            <span className="font-semibold" data-testid="nom-cse">{session.tenant.name}</span>
+    <div data-theme="light" data-accent style={styleAccent(session.tenant.branding, "clair")} className="flex min-h-full flex-1 flex-col bg-kl-bg text-kl-text">
+      <header className="border-b border-kl-line bg-kl-nav print:hidden">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
+          <div className="flex min-w-0 items-baseline gap-3">
+            <NomProduit />
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[13px] leading-[1.4] font-semibold tracking-[0.14em] text-kl-muted uppercase">Administration</span>
+              <span className="truncate font-semibold" data-testid="nom-cse">{session.tenant.name}</span>
+            </span>
           </div>
-          <nav className="flex items-center gap-4 text-sm">
-            <Link href="/admin/invitations" className="underline underline-offset-4">Invitations</Link>
-            <Link href="/admin/membres" className="underline underline-offset-4">Membres</Link>
-            <Link href="/" className="underline underline-offset-4">Accueil</Link>
+          <nav className="flex items-center gap-1 text-sm font-medium">
+            <Link href="/admin/invitations" className={LIEN_NAV}>Invitations</Link>
+            <Link href="/admin/membres" className={LIEN_NAV}>Membres</Link>
+            <Link href="/" className={LIEN_NAV}>Accueil</Link>
           </nav>
         </div>
-        <span aria-hidden className="block h-1 w-full bg-[var(--cse)]" />
+        <span aria-hidden className="block h-1 w-full bg-kl-accent" />
       </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 print:m-0 print:block print:max-w-none print:p-0">{children}</main>
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-6 sm:px-8 print:m-0 print:block print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }
+
+const LIEN_NAV =
+  "inline-flex min-h-11 items-center rounded-kl-control px-3 text-kl-text-2 underline-offset-4 hover:bg-kl-surface-2 hover:text-kl-text hover:underline";

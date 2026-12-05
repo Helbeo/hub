@@ -74,7 +74,7 @@ async function Contenu() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">Membres</h1>
+      <h1 className="font-display text-[30px] leading-[1.1] font-extrabold tracking-[-0.02em] sm:text-[40px]">Membres</h1>
       <p className="text-sm text-muted-foreground">
         {lignes.length} membre{lignes.length > 1 ? "s" : ""}. Un membre retiré garde son compte mais ne fait plus partie du CSE ; il ne
         peut revenir que par une nouvelle invitation nominative.

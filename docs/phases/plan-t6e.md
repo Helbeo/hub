@@ -2,7 +2,7 @@
 
 > Réponse à `docs/phases/demande-t6e.md`.
 
-## Statut : plan à valider (décisions en section 8), aucun code écrit
+## Statut : plan validé le 05/12/2026 (décisions en section 8) ; code livré (section 12)
 
 Kollex lu en lecture seule (`origin/main`, commit 48f5e9c), rien n'y est modifié. Sources lues : `docs/DESIGN.md`, `src/styles/design-tokens.css`, `src/app/globals.css`, `src/app/layout.tsx`, `src/components/ui/*`, `src/components/page-shell.tsx`, `src/components/session-screens.tsx`, `src/lib/theme-colors.ts`, `scripts/check-colors.mjs`, `tests/e2e/17-contraste.spec.ts`, `components.json`, usages de `motion`.
 
@@ -90,12 +90,12 @@ Effet de bord voulu : l'espace d'administration (`/admin/invitations`, `/admin/m
 - **Contraste AA vérifié par axe** (`tests/e2e/09-contraste.spec.ts`, copie adaptée de Kollex) sur tous les écrans de la section 4, pour demo-a et demo-b. Nouvelle dépendance de développement : `@axe-core/playwright` (décision 3).
 - `prefers-reduced-motion` respecté.
 
-## 8. Décisions à prendre
+## 8. Décisions de Lucas (05/12/2026)
 
-1. **Thèmes.** Je propose le même partage que Kollex : écrans des salariés en **sombre** (connexion, accueil, bienvenue, modules), administration du CSE en **clair**. Il n'y aurait pas de bascule manuelle.
-2. **Accent d'un CSE sans couleur.** Je propose l'**or de Kollex** (#E9B949), valeur par défaut de la DA. Autre option : un gris neutre.
-3. **Nouvelle dépendance de développement** `@axe-core/playwright`, pour le test de contraste, comme dans Kollex. D'accord ?
-4. **Pour mémoire, à trancher à la migration de Kollex, pas maintenant** : dans le module Kollex, l'accent sera-t-il la couleur du CSE (comme le reste du HUB) ou l'or de Kollex ? Les raretés, dont la Légendaire or, restent indépendantes de l'accent dans tous les cas.
+1. **Thèmes : oui.** Salariés en sombre, administration du CSE en clair (`data-theme="light"` sur l'espace `/admin`), sans bascule manuelle.
+2. **CSE sans couleur : gris neutre**, teinte choisie : **#5F6673** (gris froid, de la famille des gris de la DA). Bouton : texte blanc, 5,8:1. Texte sur le thème clair : AA tel quel (au moins 4,9:1 sur les trois fonds). Texte sur le thème sombre : éclairci par le calcul en #8C919A (au moins 4,58:1). Contrôlé par `tests/unit/accent.test.ts`.
+3. **`@axe-core/playwright` : oui** (dépendance de développement).
+4. Accent du futur module Kollex : à trancher à sa migration.
 
 ## 9. Déroulé et captures avant / après
 
@@ -115,3 +115,17 @@ Effet de bord voulu : l'espace d'administration (`/admin/invitations`, `/admin/m
 3. Accueil connecté sur demo-a : tuile PRONOS en panneau, liseré bleu au survol.
 4. Sur téléphone : boutons de 52 px, marges de 20 px, rien ne déborde.
 5. Une adresse de CSE inexistant (`https://inconnu.hub.bressia.fr`) : page « CSE introuvable » aux couleurs de la DA.
+
+## 12. Réalisation
+
+- `src/styles/design-tokens.css`, `src/app/globals.css` : partie SOCLE de Kollex, mêmes noms et mêmes valeurs ; accent neutre par défaut. Les variables shadcn sont aussi redéclarées sur `[data-accent]`, le conteneur qui reçoit l'accent du CSE.
+- `src/lib/accent.ts` : calcul des cinq variables d'accent ; `src/lib/theme-colors.ts` : couleurs écrites en clair (barre du navigateur, manifeste, pages du proxy), égales aux tokens (`tests/unit/design-tokens.test.ts`).
+- `src/app/layout.tsx` : Bricolage Grotesque et Inter (`next/font/google`).
+- `src/components/ui/` : `button`, `card`, `input`, `label`, `typography` copiés de Kollex sans modification.
+- `src/components/ecran-cse.tsx` : en-tête avec l'emplacement du nom du produit (`NomProduit`, `data-testid="nom-produit"`), nom du CSE et trait d'accent, contenu en panneau ; classes partagées reprises des composants de Kollex (`classeBouton` = bouton principal 52 px, `classeBoutonSecondaire`, `classeBoutonDiscret`, `classeChamp`, `classeTitre`, `classeSection`) ; `Message` en panneau, icône d'erreur.
+- Écrans : `/connexion`, `/auth/confirmer`, `/bienvenue`, accueil (tuiles en panneaux, liseré d'accent au survol et au focus), encadré « pas accès », `/pronos`, 404 (`not-found.tsx`), pages du proxy (404 « CSE introuvable », 503), administration (thème clair, pastilles d'état sans couleur décorative, boutons destructifs en bordure rouge, jamais pleins).
+- Hiérarchie des boutons (règle de Kollex, un seul bouton principal par écran) : « Utiliser une autre adresse » et « Me déconnecter » deviennent des boutons discrets ; « Administration » sur l'accueil devient secondaire. Libellés et rôles inchangés.
+- `scripts/check-colors.mjs` (copié de Kollex) dans `npm run lint` et `npm run build`. Exceptions nommées : tokens, `theme-colors.ts`, `accent.ts`, l'affiche à imprimer (fond blanc, QR noir).
+- Icône PWA : mêmes formes, couleurs alignées sur `--kl-bg` et `--kl-text`.
+- Pas portés (aucun écran n'en a besoin) : `StatusChip` comme composant (son style est repris dans les pastilles d'état de l'admin), `ProgressBar`, `BadgeIcon`.
+- Tests : `tests/unit/accent.test.ts` (4 096 couleurs et cas difficiles, deux thèmes), `tests/unit/design-tokens.test.ts`, `tests/e2e/09-contraste.spec.ts` (axe, contraste AA, tous les écrans, demo-a et demo-b, et pages du proxy), `tests/e2e/99-captures-da.spec.ts` (captures). **Aucune assertion des tests e2e existants n'a été modifiée.**

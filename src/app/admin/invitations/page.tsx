@@ -91,8 +91,8 @@ async function Contenu() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">Invitations</h1>
-      <p className="rounded-lg bg-muted px-3 py-2.5 text-sm" data-testid="domaines">
+      <h1 className="font-display text-[30px] leading-[1.1] font-extrabold tracking-[-0.02em] sm:text-[40px]">Invitations</h1>
+      <p className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2" data-testid="domaines">
         {phraseDomaines(organisation.data?.email_domains)}
       </p>
       <InvitationsAdmin lignes={lignes} bornes={bornesExpiration(maintenant)} />

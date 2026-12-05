@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { EcranCse, Message, classeBouton, classeBoutonSecondaire, classeChamp } from "@/components/ecran-cse";
+import { EcranCse, Message, classeBouton, classeBoutonDiscret, classeChamp, classeLibelle, classeTitre } from "@/components/ecran-cse";
 import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { INVITATION_COOKIE, TEXTES_ADHESION, normalizeInvitationCode } from "@/lib/adhesion";
 import { LOGIN_EMAIL_COOKIE, normalizeEmail } from "@/lib/auth-rules";
@@ -39,7 +39,7 @@ async function Connexion({ searchParams }: PageProps<"/connexion">) {
         <CompteSansAcces />
       ) : (
         <section className="flex flex-col gap-4">
-          <h1 className="text-2xl font-bold tracking-tight">Connexion</h1>
+          <h1 className={classeTitre}>Connexion</h1>
           {erreur ? <Message type="erreur">{erreur}</Message> : null}
           {invitation && !etapeCode ? (
             <Message>Invitation reçue : saisissez votre adresse e-mail pour continuer.</Message>
@@ -52,18 +52,18 @@ async function Connexion({ searchParams }: PageProps<"/connexion">) {
                 contient, ou saisissez le code à 6 chiffres ci-dessous.
               </Message>
               <form action={validerCode} className="flex flex-col gap-2.5">
-                <label htmlFor="code" className="text-sm font-medium">Code reçu par e-mail</label>
+                <label htmlFor="code" className={classeLibelle}>Code reçu par e-mail</label>
                 <input id="code" name="code" className={`${classeChamp} text-center text-xl tracking-[0.4em]`}
                   inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required autoFocus />
                 <button type="submit" className={classeBouton}>Me connecter</button>
               </form>
               <form action={changerAdresse}>
-                <button type="submit" className={classeBoutonSecondaire}>Utiliser une autre adresse</button>
+                <button type="submit" className={classeBoutonDiscret}>Utiliser une autre adresse</button>
               </form>
             </>
           ) : (
             <form action={demanderConnexion} className="flex flex-col gap-2.5">
-              <label htmlFor="email" className="text-sm font-medium">Adresse e-mail</label>
+              <label htmlFor="email" className={classeLibelle}>Adresse e-mail</label>
               <input id="email" name="email" type="email" autoComplete="email" required className={classeChamp}
                 placeholder="prenom.nom@entreprise.fr" />
               <button type="submit" className={classeBouton}>Recevoir un lien de connexion</button>

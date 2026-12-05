@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { COULEUR_FOND, PRODUIT } from "@/lib/produit";
+import { PRODUIT } from "@/lib/produit";
+import { THEME_COLORS } from "@/lib/theme-colors";
 
 // Manifeste PWA minimal (icônes PNG à ajouter avec la direction artistique).
 export default function manifest(): MetadataRoute.Manifest {
@@ -10,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "fr",
     start_url: "/",
     display: "standalone",
-    background_color: COULEUR_FOND,
-    theme_color: COULEUR_FOND,
+    background_color: THEME_COLORS.background,
+    theme_color: THEME_COLORS.background,
     icons: [{ src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }
