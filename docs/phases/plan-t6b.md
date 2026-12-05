@@ -183,3 +183,7 @@ Dès que tu valides, je code. Puis je pousse, j'attends la CI verte, j'applique 
 - `db:push:dev` : essai à blanc (1 migration), puis `20261208000008_invitation_role.sql` appliquée.
 - Advisors sécurité : les 6 alertes connues (`get_org_public` ×2, `join_org`, `create_invitation`, `revoke_invitation`, `remove_member`), aucune nouvelle. Performance : index pas encore utilisés (INFO) seulement.
 - Droits vérifiés en lecture seule : `invite_admin` exécutable par `service_role` seulement (ni `anon` ni `authenticated`) ; colonne `invitations.role` présente.
+
+## Second passage de `demo:dev` : super-admin (05/12/2026)
+
+Après la première connexion de Lucas sur demo-a (lien et code validés), `NODE_USE_ENV_PROXY=1 npm run demo:dev -- --admin-email <adresse>` relancé. État de la base comparé avant / après : seule différence, l'ajout de son compte dans `platform.platform_admins`. Rien d'autre ne change : CSE (noms, couleurs), invitation déjà utilisée non recréée, son rôle admin sur demo-a, 5 membres fictifs de demo-b, PRONOS actif sur demo-a seulement, journal d'audit (3 lignes, `set_org_module` sans effet sur un module déjà actif).

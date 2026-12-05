@@ -76,6 +76,23 @@ Vérification : le script affiche « ✅ tous conformes. » ; puis demander un l
 
 Ne rien changer d'autre : pas de fournisseur supplémentaire, pas de connexion anonyme (liste ci-dessous ; le script signale tout autre fournisseur actif).
 
+## Scripts `*:dev` lancés depuis une session cloud de Claude
+
+Concerne les scripts qui appellent l'API d'administration Supabase (`https://api.supabase.com`) : `npm run db:push:dev`, `module:dev`, `demo:dev` et `auth:config:dev`.
+
+Dans une session cloud de Claude, le jeton Supabase n'est ni dans `.env.local` ni dans la conversation : c'est un **secret réseau** de l'environnement, que le proxy de la session ajoute lui-même à chaque requête vers `api.supabase.com`. L'environnement définit `SUPABASE_API_VIA_PROXY=1` : les scripts n'envoient alors aucun jeton (`scripts/lib/management-api.mjs`).
+
+Mais le `fetch` de Node **n'utilise pas le proxy par défaut** (il ignore `HTTPS_PROXY`) : la requête part sans jeton et échoue. Contournement : lancer chaque script avec `NODE_USE_ENV_PROXY=1` (vérifié avec Node 22.23, la version de la session) :
+
+```bash
+NODE_USE_ENV_PROXY=1 npm run demo:dev -- --admin-email <adresse>
+NODE_USE_ENV_PROXY=1 npm run auth:config:dev
+```
+
+L'avertissement `[UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental` est attendu et sans conséquence. Le garde-fou de cible (hub-dev uniquement) s'applique de la même façon. En cas de `HTTP 401`, le proxy envoie un jeton révoqué ; en cas de `HTTP 403 … missing_permissions`, il manque des droits au jeton : dans les deux cas, c'est le secret de l'environnement qu'il faut remplacer, jamais un jeton à coller dans la conversation.
+
+Sur l'ordinateur de Lucas ou d'Antoine, rien de tout cela : `SUPABASE_ACCESS_TOKEN` est dans `.env.local`, sans `SUPABASE_API_VIA_PROXY` ni `NODE_USE_ENV_PROXY`.
+
 ## Méthodes de connexion qui doivent rester désactivées (T5c)
 
 Les comptes créés par le serveur sont confirmés d'office (T5b) : la seule preuve que la personne possède l'adresse est l'ouverture de session par le lien ou le code reçu par e-mail. Toute autre méthode de connexion contournerait cette preuve. **Règle (`CLAUDE.md`) : aucune ne doit être activée sans revoir `join_org` et la création de compte par le serveur.** En local et dans la CI, `tests/unit/auth-config.test.ts` fait échouer le build si `supabase/config.toml` en active une.
