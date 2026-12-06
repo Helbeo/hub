@@ -1,6 +1,6 @@
 # Plan — P2 : moteur de calcul des points et classement (proposition)
 
-Statut : **décisions de Lucas prises (05/12/2026, section 4) ; prêt à coder dès la fusion de P1 (PR 1).**
+Statut : **codé (migration 10, `61_pronos_points.test.sql`), PR à relire.** Décisions de Lucas : section 4.
 
 ## 1. Règles intégrées (décisions de Lucas, 05/12/2026, et règles du projet)
 
@@ -47,3 +47,23 @@ Statut : **décisions de Lucas prises (05/12/2026, section 4) ; prêt à coder d
 1. **Écart de buts : oui pour une victoire, non pour un nul.** 2-1 pronostiqué pour 3-2 : bon vainqueur, bon écart, bonus. Sur un nul l'écart vaut toujours 0 : trouver le nul suffirait à décrocher le bonus et les nuls rapporteraient plus que les victoires. 1-1 pour 2-2 : « bon résultat » uniquement (règle des concours courants).
 2. **Coefficients entiers uniquement** : points toujours entiers, aucun arrondi à expliquer.
 3. **Pas de coefficient sur « Qui se qualifie ? »** : bonus à part, simple.
+
+## 5. Réalisé
+
+- **Migration 10** `20261210000010_pronos_scoring.sql` :
+  - `pronos_private.valid_stage_multipliers` + contrainte sur `contests.stage_multipliers` (entiers de 1 à 10) ;
+  - `predictions.is_exact` / `is_outcome` ;
+  - `pronos_private.score_match` (fonction pure) ;
+  - `pronos.standings` (lecture : membres du CSE avec PRONOS actif, super-admin ; écriture : moteur seul) ;
+  - `pronos_private.recompute_queue` + triggers (match : résultat, statut, date ; question : statut, réponse, points, révélation ; concours : barème, option 1-1 ; participant : exclusion, anonymisation) ;
+  - `pronos_private.recompute_contest` (idempotent, n'écrit que ce qui change, journal `pronos_recompute`) et `process_recompute_queue` ;
+  - tâche pg_cron **`pronos_recompute`**, chaque minute.
+- Aucune fonction nouvelle n'est appelable par l'API (liste fermée de `60_pronos` inchangée) ; classement en lecture seule.
+- Le 1-1 par défaut est créé au recalcul qui suit la révélation du match (passage en `en_cours` par l'import ou à la main) : il ne dépend d'aucune horloge supplémentaire.
+- **pgTAP** `61_pronos_points.test.sql` : 59 contrôles (barème cas par cas, coefficients refusés, questions libres, non comptés, 1-1 par défaut, classement et départage, idempotence et journal, file et pg_cron, exclusion, anonymisation, droits et isolation, module suspendu). `40_modules_purges` et `60_pronos` : listes fermées mises à jour (`pronos_recompute`, `standings`, `recompute_queue`). Total : 762 contrôles, verts en local.
+
+## 6. Vérification manuelle (Lucas)
+
+1. Sur la PR, onglet **Checks** : CI verte.
+2. Dans **Files changed**, `supabase/tests/61_pronos_points.test.sql` : le jeu d'essai commente le résultat attendu de chaque prono (ex. « 2-2 pour 1-1 en finale : bon résultat seul (pas d'écart sur un nul) ×2 »).
+3. Après fusion, je passe la migration 10 sur hub-dev ; la tâche `pronos_recompute` apparaît dans **Integrations → Cron** du tableau de bord.
