@@ -1,0 +1,224 @@
+"use client";
+
+// Écran de jeu JARGO (J1) : grille de 6 essais de 5 lettres, clavier AZERTY à l'écran et
+// clavier physique. Chaque mot part au serveur (action jouerMot) qui le vérifie et renvoie
+// les couleurs : le navigateur ne connaît jamais le mot du jour avant la fin de la partie.
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { Delete } from "lucide-react";
+import { motion, useAnimationControls } from "motion/react";
+import { jouerMot } from "@/app/(modules)/jargo/actions";
+import { classeBoutonSecondaire, classeTitre, Message } from "@/components/ecran-cse";
+import {
+  CLAVIER,
+  couleurs,
+  couleursClavier,
+  formaterJour,
+  lettreDeTouche,
+  resultatAPartager,
+  type Couleur,
+  type EtatJargo,
+} from "@/lib/jargo-regles";
+import { cn } from "@/lib/utils";
+
+const FOND: Record<Couleur, string> = {
+  bien: "border-jg-bien bg-jg-bien text-jg-on-bien",
+  mal: "border-jg-mal bg-jg-mal text-jg-on-mal",
+  absente: "border-kl-line-strong bg-kl-line-strong text-kl-text",
+};
+const LIBELLE: Record<Couleur, string> = { bien: "bien placée", mal: "mal placée", absente: "absente" };
+
+export function JeuJargo({ etatInitial }: { etatInitial: EtatJargo }) {
+  const [etat, setEtat] = useState(etatInitial);
+  const [saisie, setSaisie] = useState("");
+  const [message, setMessage] = useState<{ type: "info" | "erreur"; texte: string } | null>(null);
+  const [envoi, startTransition] = useTransition();
+  const secousse = useAnimationControls();
+
+  const enCours = etat.status === "en_cours";
+  const clavier = couleursClavier(etat.guesses);
+
+  const refuser = useCallback(
+    (texte: string) => {
+      setMessage({ type: "erreur", texte });
+      void secousse.start({ x: [0, -8, 8, -6, 6, 0], transition: { duration: 0.35 } });
+    },
+    [secousse],
+  );
+
+  const valider = useCallback(() => {
+    if (!enCours || envoi) return;
+    if (saisie.length < etat.length) {
+      refuser(`Il faut un mot de ${etat.length} lettres.`);
+      return;
+    }
+    const mot = saisie;
+    startTransition(async () => {
+      const r = await jouerMot(mot);
+      if ("erreur" in r) {
+        refuser(r.erreur);
+        return;
+      }
+      setEtat(r.etat);
+      setSaisie("");
+      setMessage(null);
+    });
+  }, [enCours, envoi, saisie, etat.length, refuser]);
+
+  const toucher = useCallback(
+    (touche: string) => {
+      if (!enCours || envoi) return;
+      if (touche === "Entrée") return valider();
+      setMessage(null);
+      if (touche === "Effacer") return setSaisie((s) => s.slice(0, -1));
+      setSaisie((s) => (s.length < etat.length ? s + touche : s));
+    },
+    [enCours, envoi, etat.length, valider],
+  );
+
+  // Clavier physique (ordinateur) : lettres, Entrée, Retour arrière.
+  useEffect(() => {
+    function auClavier(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const cible = e.target as HTMLElement | null;
+      if (cible?.closest("input, textarea, [contenteditable]")) return;
+      if (e.key === "Enter") {
+        // Un bouton qui a le focus garde son comportement (Entrée = clic).
+        if (cible?.closest("button")) return;
+        e.preventDefault();
+        toucher("Entrée");
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        toucher("Effacer");
+      } else {
+        const lettre = lettreDeTouche(e.key);
+        if (lettre) toucher(lettre);
+      }
+    }
+    window.addEventListener("keydown", auClavier);
+    return () => window.removeEventListener("keydown", auClavier);
+  }, [toucher]);
+
+  const lignes = Array.from({ length: etat.max_attempts }, (_, i) => {
+    const essai = etat.guesses[i];
+    if (essai) return { mot: essai.word, couleurs: couleurs(essai.pattern), active: false };
+    const active = enCours && i === etat.guesses.length;
+    return { mot: active ? saisie : "", couleurs: null, active };
+  });
+
+  return (
+    <section data-module="jargo" data-testid="module-jargo" className="flex flex-col gap-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className={classeTitre}>JARGO</h1>
+        <p className="text-sm text-kl-muted">Mot du {formaterJour(etat.day)}</p>
+      </div>
+
+      <div role="grid" aria-label="Grille des essais" className="mx-auto grid w-full max-w-[19rem] gap-1.5">
+        {lignes.map((ligne, i) => (
+          <motion.div
+            key={i}
+            role="row"
+            aria-label={`Essai ${i + 1}`}
+            animate={ligne.active ? secousse : undefined}
+            className="grid grid-cols-5 gap-1.5"
+          >
+            {Array.from({ length: etat.length }, (_, j) => {
+              const lettre = ligne.mot[j] ?? "";
+              const c = ligne.couleurs?.[j];
+              return (
+                <div
+                  key={j}
+                  role="gridcell"
+                  aria-label={lettre ? `${lettre}${c ? `, ${LIBELLE[c]}` : ""}` : "vide"}
+                  className={cn(
+                    "flex aspect-square items-center justify-center rounded-kl-control border-2 font-display text-[28px] leading-none font-extrabold uppercase transition-colors duration-300",
+                    c ? FOND[c] : lettre ? "border-kl-muted text-kl-text" : "border-kl-line text-kl-text",
+                  )}
+                >
+                  {lettre}
+                </div>
+              );
+            })}
+          </motion.div>
+        ))}
+      </div>
+
+      <div aria-live="polite" className="min-h-11">
+        {message ? <Message type={message.type}>{message.texte}</Message> : null}
+        {envoi ? <p className="text-center text-sm text-kl-muted">Vérification…</p> : null}
+      </div>
+
+      {enCours ? <Clavier couleurs={clavier} desactive={envoi} onTouche={toucher} /> : <Fin etat={etat} />}
+    </section>
+  );
+}
+
+function Clavier({
+  couleurs: couleursLettres,
+  desactive,
+  onTouche,
+}: {
+  couleurs: Map<string, Couleur>;
+  desactive: boolean;
+  onTouche: (touche: string) => void;
+}) {
+  return (
+    <div aria-label="Clavier" className="flex flex-col gap-1.5 select-none">
+      {CLAVIER.map((rangee, i) => (
+        <div key={i} className="flex justify-center gap-1">
+          {rangee.map((touche) => {
+            const speciale = touche === "Entrée" || touche === "Effacer";
+            const c = couleursLettres.get(touche);
+            return (
+              <button
+                key={touche}
+                type="button"
+                disabled={desactive}
+                onClick={() => onTouche(touche)}
+                // À la souris ou au doigt, la touche ne prend pas le focus : Entrée au clavier
+                // physique valide alors le mot au lieu de rejouer la dernière touche cliquée.
+                onPointerDown={(e) => e.preventDefault()}
+                aria-label={speciale ? touche : `${touche}${c ? `, ${LIBELLE[c]}` : ""}`}
+                className={cn(
+                  "flex min-h-[52px] items-center justify-center rounded-[8px] border text-[15px] font-semibold transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kl-focus disabled:opacity-60",
+                  speciale ? "flex-[1.6] px-1 text-[13px]" : "flex-1",
+                  c ? FOND[c] : "border-kl-line bg-kl-surface-2 text-kl-text hover:bg-kl-line",
+                )}
+              >
+                {touche === "Effacer" ? <Delete aria-hidden className="size-5" /> : touche}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Fin({ etat }: { etat: EtatJargo }) {
+  const [copie, setCopie] = useState(false);
+  const gagne = etat.status === "gagne";
+  async function partager() {
+    try {
+      await navigator.clipboard.writeText(resultatAPartager(etat));
+      setCopie(true);
+    } catch {
+      setCopie(false);
+    }
+  }
+  return (
+    <div className="flex flex-col gap-4 rounded-kl-panel bg-kl-surface p-5 text-center" data-testid="jargo-fin">
+      <p className="font-display text-[22px] leading-[1.2] font-bold">
+        {gagne ? `Bravo, trouvé en ${etat.guesses.length} essai${etat.guesses.length > 1 ? "s" : ""} !` : "Perdu pour aujourd'hui."}
+      </p>
+      {etat.solution ? (
+        <p className="text-kl-text-2">
+          Le mot du jour : <strong className="font-display tracking-[0.12em] text-kl-text">{etat.solution}</strong>
+        </p>
+      ) : null}
+      <p className="text-sm text-kl-muted">Un nouveau mot vous attend demain.</p>
+      <button type="button" onClick={partager} className={classeBoutonSecondaire}>
+        {copie ? "Résultat copié" : "Copier mon résultat"}
+      </button>
+    </div>
+  );
+}
