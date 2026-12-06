@@ -270,7 +270,9 @@ select is(
         'platform_purge_join_attempts | 10 1 * * * | select platform_private.purge_join_attempts() | postgres | true',
         'platform_purge_unused_accounts | 20 1 * * * | select platform_private.purge_unused_accounts() | postgres | true'],
   'pg_cron : les 3 tâches de purge, la nuit (01:10–01:30 UTC = 02 h–03 h 30 à Paris), sous postgres');
-select is((select count(*)::int from cron.job where jobname not like 'platform\_%'), 0, 'pg_cron : aucune autre tâche');
+-- Tâches des modules, préfixées par module (P2 : pronos_recompute, contrôlée dans 61_pronos_points).
+select is((select coalesce(array_agg(jobname::text order by jobname), '{}') from cron.job where jobname not like 'platform\_%'),
+  array['pronos_recompute'], 'pg_cron : en dehors du socle, seulement pronos_recompute (P2), et aucune autre tâche');
 
 select * from finish();
 rollback;
