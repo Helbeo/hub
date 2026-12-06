@@ -1,8 +1,13 @@
-// /pronos (T6a) : page provisoire, derrière la garde du module.
+// /pronos (P4a) : concours du CSE. En tête, ce qu'il reste à pronostiquer (saisie
+// ouverte, pas encore de prono) ; puis les concours ouverts et terminés.
+// Tout est lu après la garde du module, sous RLS et filtré sur le CSE de la session.
 import { Suspense } from "react";
 import Link from "next/link";
-import { classeBoutonSecondaire, classeTitre } from "@/components/ecran-cse";
+import { ChevronRight } from "lucide-react";
+import { classeBoutonSecondaire, classeSection, classeTitre } from "@/components/ecran-cse";
 import { exigerModule } from "@/lib/modules";
+import { lireConcours, lireParticipations, lirePronos, lireQuestions } from "@/lib/pronos";
+import { aFaire, dateCoupEnvoi, instantVerrouillage, intitule, trierQuestions } from "@/lib/pronos-regles";
 
 export default function PagePronos() {
   return (
@@ -13,11 +18,86 @@ export default function PagePronos() {
 }
 
 async function Contenu() {
-  await exigerModule("pronos");
+  const session = await exigerModule("pronos");
+  const concours = await lireConcours(session);
+  const ids = concours.map((c) => c.id);
+  const [questions, participations] = await Promise.all([lireQuestions(session, ids), lireParticipations(session, ids)]);
+  const pronos = await lirePronos(session, participations.map((p) => p.id));
+  const maintenant = new Date();
+
+  const ouverts = concours.filter((c) => c.status === "ouvert");
+  const termines = concours.filter((c) => c.status === "termine");
+  const restant = (id: string) =>
+    trierQuestions(aFaire(questions.filter((q) => q.contest_id === id), pronos, maintenant));
+  const prochaines = ouverts.flatMap((c) => restant(c.id).map((q) => ({ q, c }))).slice(0, 5);
+
   return (
-    <section className="flex flex-col gap-4 text-center" data-testid="module-pronos">
-      <h1 className={classeTitre}>PRONOS — bientôt disponible</h1>
-      <p className="text-sm text-muted-foreground">Les pronostics entre collègues arrivent bientôt sur votre CSE.</p>
+    <section className="flex flex-col gap-6" data-testid="module-pronos">
+      <h1 className={classeTitre}>PRONOS</h1>
+
+      {concours.length === 0 ? (
+        <p className="text-sm text-muted-foreground" data-testid="aucun-concours">
+          Aucun concours pour le moment. Votre CSE vous préviendra à l&apos;ouverture du prochain.
+        </p>
+      ) : null}
+
+      {prochaines.length > 0 ? (
+        <div className="flex flex-col gap-3" data-testid="a-faire">
+          <h2 className={classeSection}>À pronostiquer</h2>
+          <ul className="flex flex-col divide-y divide-kl-line rounded-kl-control bg-kl-surface-2">
+            {prochaines.map(({ q, c }) => (
+              <li key={q.id}>
+                <Link href={`/pronos/${c.id}#q-${q.id}`} className="flex items-center justify-between gap-3 px-3 py-3 hover:bg-kl-line/40">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-medium">{intitule(q)}</span>
+                    <span className="text-xs text-kl-muted">Avant le {dateCoupEnvoi(instantVerrouillage(q)!)}</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-kl-muted" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {ouverts.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          <h2 className={classeSection}>Concours en cours</h2>
+          <ul className="flex flex-col gap-3">
+            {ouverts.map((c) => {
+              const n = restant(c.id).length;
+              return (
+                <li key={c.id}>
+                  <Link href={`/pronos/${c.id}`} className={classeBoutonSecondaire} data-testid="concours">
+                    <span className="flex w-full items-center justify-between gap-3">
+                      <span className="truncate">{c.title}</span>
+                      <span className="shrink-0 text-sm font-normal text-kl-muted" data-testid="compteur-a-faire">
+                        {n === 0 ? "À jour" : `${n} à faire`}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+
+      {termines.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          <h2 className={classeSection}>Concours terminés</h2>
+          <ul className="flex flex-col gap-2">
+            {termines.map((c) => (
+              <li key={c.id}>
+                <Link href={`/pronos/${c.id}`} className="text-sm text-kl-text-2 underline-offset-4 hover:underline">
+                  {c.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <Link href="/" className={classeBoutonSecondaire}>Retour à l&apos;accueil</Link>
     </section>
   );

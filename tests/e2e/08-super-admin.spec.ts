@@ -51,6 +51,9 @@ test("admin + super-admin de demo-a : accueil, invitations, membres et PRONOS ne
 
   // PRONOS : page du module, au nom de demo-a.
   await sansDemoB(page, "/pronos");
-  await expect(page.getByRole("heading", { name: "PRONOS — bientôt disponible" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "PRONOS", exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByTestId("nom-cse")).toHaveText("CSE Démo A");
+  // Seed : un concours sur chaque CSE ; seul celui de demo-a s'affiche (« Concours Démo B » exclu par sansDemoB).
+  await expect(page.getByTestId("concours")).toHaveCount(1);
+  await expect(page.getByTestId("concours")).toContainText("Coupe de démonstration");
 });
