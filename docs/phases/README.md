@@ -23,5 +23,6 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | P1 | PRONOS : schéma `pronos` (catalogue, concours, questions, pronostics), verrouillage côté serveur, isolation | [demande](demande-p1.md) | [plan](plan-p1.md) |
 | P2 | PRONOS : moteur de calcul des points, classement en cache, recalcul en file (pg_cron) | [demande](demande-p2.md) | [plan](plan-p2.md) |
 | P3 | PRONOS : fonctions admin du concours (création depuis le catalogue, barème, règlement, questions, résolution, exclusion) | [demande](demande-p3.md) | [plan](plan-p3.md) |
+| P4a | PRONOS : écrans salarié (concours, à faire, saisie − / +, fenêtre « Je participe »), correctif de la file de recalcul | [demande](demande-p4a.md) | [plan](plan-p4a.md) |
 
 Besoins de PRONOS envers le socle : [besoins-socle-pronos.md](besoins-socle-pronos.md).
