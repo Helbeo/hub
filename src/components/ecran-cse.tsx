@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
 import { CircleAlert } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { accentCse } from "@/lib/accent";
@@ -27,7 +28,7 @@ export function EcranCse({
   return (
     <div data-accent style={styleAccent(branding, "sombre")} className="flex min-h-full flex-1 flex-col bg-kl-bg text-kl-text">
       <header className="flex min-h-14 items-center border-b border-kl-line px-5 py-2 sm:px-8">
-        <NomProduit />
+        <LienAccueil />
       </header>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-8 sm:justify-center sm:px-8 sm:py-12">
         <div className="flex flex-col gap-2">
@@ -51,6 +52,20 @@ export function NomProduit() {
     <span className="font-display text-[22px] leading-none font-extrabold tracking-[-0.02em]" data-testid="nom-produit">
       {PRODUIT}
     </span>
+  );
+}
+
+/** Nom du produit cliquable : renvoie à l'accueil du CSE (même sous-domaine). */
+export function LienAccueil() {
+  return (
+    <Link
+      href="/"
+      aria-label={`${PRODUIT} : retour à l'accueil`}
+      data-testid="lien-accueil"
+      className="rounded-kl-control outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kl-focus"
+    >
+      <NomProduit />
+    </Link>
   );
 }
 
