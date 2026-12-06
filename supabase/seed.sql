@@ -79,7 +79,8 @@ select o.id, i.email, i.code, now() + interval '30 days', m.user_id
  where o.subdomain = 'demo-b';
 
 -- -----------------------------------------------------------------------------
--- Modules (T6a) : PRONOS activé sur demo-a seulement, par la même fonction que
--- sur hub-dev (journalisée). demo-b n'a aucun module.
+-- Modules (T6a) : PRONOS et Kollex (tuile vers kollex.fr) activés sur demo-a
+-- seulement, par la même fonction que sur hub-dev (journalisée). demo-b n'a aucun module.
 -- -----------------------------------------------------------------------------
 select platform.set_org_module('demo-a', 'pronos', true);
+select platform.set_org_module('demo-a', 'kollex', true);

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { seDeconnecter } from "@/app/actions";
 import { CompteSansAcces } from "@/components/compte-sans-acces";
@@ -7,6 +8,10 @@ import { EcranCse, classeBouton, classeBoutonDiscret, classeBoutonSecondaire } f
 import { roleLabel } from "@/lib/auth-rules";
 import { tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
+
+// Style commun des tuiles (page du HUB ou site externe).
+const classeTuile =
+  "flex aspect-square items-center justify-center rounded-kl-panel border-2 border-transparent bg-kl-surface p-4 text-center font-display text-xl font-bold transition-colors hover:border-kl-accent hover:bg-kl-surface-2 focus-visible:border-kl-accent";
 
 // Page d'accueil d'un CSE : nom du CSE, qui est connecté, et les tuiles des modules actifs (T6a).
 // Le proxy a déjà vérifié que le CSE existe (sinon : 404 « CSE introuvable »).
@@ -37,16 +42,27 @@ async function Contenu() {
           </p>
           {tuiles.length > 0 ? (
             <nav aria-label="Modules" className="grid grid-cols-2 gap-3" data-testid="modules">
-              {tuiles.map((t) => (
-                <Link
-                  key={t.code}
-                  href={t.href}
-                  data-testid="tuile-module"
-                  className="flex aspect-square items-center justify-center rounded-kl-panel border-2 border-transparent bg-kl-surface p-4 text-center font-display text-xl font-bold transition-colors hover:border-kl-accent hover:bg-kl-surface-2 focus-visible:border-kl-accent"
-                >
-                  {t.nom}
-                </Link>
-              ))}
+              {tuiles.map((t) =>
+                t.externe ? (
+                  // Module hébergé ailleurs (Kollex) : nouvel onglet, sans transmettre l'onglet ni l'adresse d'origine.
+                  <a
+                    key={t.code}
+                    href={t.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="tuile-module"
+                    className={`${classeTuile} gap-2`}
+                  >
+                    {t.nom}
+                    <ExternalLink aria-hidden className="size-4 shrink-0 text-kl-text-2" />
+                    <span className="sr-only"> (nouvel onglet)</span>
+                  </a>
+                ) : (
+                  <Link key={t.code} href={t.href} data-testid="tuile-module" className={classeTuile}>
+                    {t.nom}
+                  </Link>
+                ),
+              )}
             </nav>
           ) : null}
           {session.membership.role === "admin" ? (
