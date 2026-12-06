@@ -156,10 +156,13 @@ select is(tests.pronos_writable('service_role'), '{}'::text[], 'service_role : a
 
 select is(tests.pronos_functions('anon'), '{}'::text[], 'anon : aucune fonction de pronos');
 select is(tests.pronos_functions('authenticated'),
-  array['pronos.question_prediction_counts', 'pronos.save_prediction',
+  array['pronos.add_qualifier_question', 'pronos.add_question', 'pronos.cancel_question', 'pronos.create_contest',
+        'pronos.delete_question', 'pronos.publish_rules', 'pronos.question_prediction_counts', 'pronos.resolve_question',
+        'pronos.save_prediction', 'pronos.set_contest_status', 'pronos.set_participant_excluded',
+        'pronos.sync_contest_matches', 'pronos.update_contest', 'pronos.update_question',
         'pronos_private.in_my_org', 'pronos_private.question_closed', 'pronos_private.question_lock_at',
         'pronos_private.question_revealed'],
-  'authenticated : save_prediction, question_prediction_counts et les 4 aides RLS, rien d''autre (ni reveal_condition ni les triggers)');
+  'authenticated : save_prediction, question_prediction_counts, les 12 fonctions admin (P3, admin du CSE vérifié dedans) et les 4 aides RLS, rien d''autre');
 select is(tests.pronos_functions('service_role'), '{}'::text[], 'service_role : aucune fonction de pronos (P1)');
 
 select is(
