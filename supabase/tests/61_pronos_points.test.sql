@@ -246,5 +246,13 @@ select tests.login_as('a.m1');
 select is((select count(*)::int from pronos.standings), 0, 'PRONOS suspendu sur A : classement invisible');
 select tests.logout();
 
+-- Suppression d'un CSE dont un concours a des participants (migration 12) : les
+-- adhésions supprimées anonymisent les participants, ce qui met en file un concours
+-- supprimé dans la même opération ; rien ne doit bloquer.
+select lives_ok($$delete from platform.organizations where id = tests.id('a.org')$$,
+  'suppression d''un CSE avec participants : aucune erreur de la file de recalcul');
+select is((select count(*)::int from pronos.contests where id = tests.id('a.c')), 0, 'son concours est supprimé');
+select is((select count(*)::int from pronos_private.recompute_queue where contest_id = tests.id('a.c')), 0, 'et retiré de la file');
+
 select * from finish();
 rollback;
