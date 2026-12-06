@@ -24,6 +24,11 @@ test("tuiles : modules actifs qui ont une page, dans l'ordre", () => {
   assert.deepEqual(tuilesModules([ligne("pronos", true)]), [], "suspendu : pas de tuile");
   assert.deepEqual(tuilesModules([]), [], "aucun module : aucune tuile");
   assert.deepEqual(tuilesModules([ligne("kollex")]), [], "kollex : pas encore de page");
+  assert.deepEqual(
+    tuilesModules([ligne("jargo"), ligne("pronos")]),
+    [{ code: "pronos", nom: "PRONOS", href: "/pronos" }, { code: "jargo", nom: "JARGO", href: "/jargo" }],
+    "jargo (J1) : tuile après PRONOS",
+  );
 });
 
 test("garde : le layout, chaque page et chaque action d'un module la vérifient, avec SON code", () => {

@@ -27,6 +27,12 @@
   --color-kl-focus: var(--kl-focus);
   --color-kl-danger: var(--kl-danger);
 
+  /* Module JARGO (J1) : couleurs des lettres (src/styles/design-tokens.css). */
+  --color-jg-bien: var(--jg-bien);
+  --color-jg-on-bien: var(--jg-on-bien);
+  --color-jg-mal: var(--jg-mal);
+  --color-jg-on-mal: var(--jg-on-mal);
+
   --radius-kl-control: var(--kl-radius-control);
   --radius-kl-panel: var(--kl-radius-panel);
   --radius-kl-pill: var(--kl-radius-pill);
