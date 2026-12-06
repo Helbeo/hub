@@ -4,11 +4,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   CLAVIER,
+  calculerStats,
   couleurs,
   couleursClavier,
   lireEtat,
   formaterJour,
   lettreDeTouche,
+  lireParties,
   messageErreur,
   normaliser,
   resultatAPartager,
@@ -86,4 +88,60 @@ test("état reçu de la base : contrat du socle, forme contrôlée", () => {
   assert.equal(lireEtat({ ...base, status: "autre" }), null);
   assert.equal(lireEtat({ ...base, guesses: [{ word: "X", feedback: "abc" }] }), null);
   assert.equal(lireEtat(null), null);
+});
+
+const jourEnCours = (day: string): EtatJargo => ({ day, length: 5, max_attempts: 6, status: "en_cours", guesses: [], solution: null });
+const gagnee = (day: string, attempts: number) => ({ day, status: "gagnee" as const, attempts });
+const perdue = (day: string) => ({ day, status: "perdue" as const, attempts: 6 });
+
+test("stats : aucune partie → tout à zéro", () => {
+  const s = calculerStats([], jourEnCours("2026-12-06"));
+  assert.deepEqual(s, { parties: 0, victoires: 0, pourcentage: 0, serieActuelle: 0, meilleureSerie: 0, repartition: [0, 0, 0, 0, 0, 0], echecs: 0 });
+});
+
+test("stats : parties, %, répartition, échecs ; la partie en cours ne compte pas", () => {
+  const s = calculerStats(
+    [gagnee("2026-12-01", 3), perdue("2026-12-02"), gagnee("2026-12-03", 3), { day: "2026-12-06", status: "en_cours", attempts: 2 }],
+    jourEnCours("2026-12-06"),
+  );
+  assert.equal(s.parties, 3);
+  assert.equal(s.victoires, 2);
+  assert.equal(s.pourcentage, 67);
+  assert.deepEqual(s.repartition, [0, 0, 2, 0, 0, 0]);
+  assert.equal(s.echecs, 1);
+});
+
+test("stats : séries (jours qui se suivent ; défaite ou jour manqué coupe)", () => {
+  const parties = [gagnee("2026-12-01", 2), gagnee("2026-12-02", 4), gagnee("2026-12-03", 1), perdue("2026-12-04"), gagnee("2026-12-05", 5)];
+  const s = calculerStats(parties, jourEnCours("2026-12-06"));
+  assert.equal(s.meilleureSerie, 3);
+  assert.equal(s.serieActuelle, 1, "victoire d'hier, partie du jour pas finie : la série tient");
+  assert.equal(calculerStats(parties, jourEnCours("2026-12-07")).serieActuelle, 0, "un jour manqué coupe la série");
+  const trou = calculerStats([gagnee("2026-12-01", 2), gagnee("2026-12-03", 2)], jourEnCours("2026-12-03"));
+  assert.equal(trou.meilleureSerie, 1);
+});
+
+test("stats : la partie du jour vue par l'écran remplace la ligne lue en base", () => {
+  const jour: EtatJargo = {
+    day: "2026-12-06",
+    length: 5,
+    max_attempts: 6,
+    status: "gagne",
+    guesses: [{ word: "POCHE", pattern: "00200" }, { word: "FRUIT", pattern: "22222" }],
+    solution: "FRUIT",
+  };
+  const s = calculerStats([gagnee("2026-12-05", 3), { day: "2026-12-06", status: "en_cours", attempts: 1 }], jour);
+  assert.equal(s.parties, 2);
+  assert.equal(s.serieActuelle, 2);
+  assert.deepEqual(s.repartition, [0, 1, 1, 0, 0, 0]);
+  const perduJour = calculerStats([gagnee("2026-12-05", 3)], { ...jour, status: "perdu", solution: "ARBRE" });
+  assert.equal(perduJour.serieActuelle, 0);
+  assert.equal(perduJour.echecs, 1);
+});
+
+test("lecture des parties : forme inattendue ignorée", () => {
+  assert.deepEqual(lireParties(null), []);
+  assert.deepEqual(lireParties([{ day: "2026-12-01", status: "gagnee", attempts: 2 }, { day: 1 }, { day: "x", status: "autre", attempts: 1 }]), [
+    gagnee("2026-12-01", 2),
+  ]);
 });

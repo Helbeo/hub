@@ -130,3 +130,90 @@ export function lireEtat(v: unknown): EtatJargo | null {
     solution: typeof e.solution === "string" ? e.solution : null,
   };
 }
+
+/** Partie terminée ou en cours, telle que lue dans jargo.games (statistiques du joueur). */
+export type PartieJouee = { day: string; status: "en_cours" | "gagnee" | "perdue"; attempts: number };
+
+export type StatsJargo = {
+  parties: number;
+  victoires: number;
+  /** Pourcentage de victoires, arrondi (0 sans partie terminée). */
+  pourcentage: number;
+  serieActuelle: number;
+  meilleureSerie: number;
+  /** Victoires en 1, 2… 6 essais (index 0 = 1 essai). */
+  repartition: number[];
+  echecs: number;
+};
+
+/** Lecture contrôlée des lignes de jargo.games (forme inattendue : ignorée). */
+export function lireParties(v: unknown): PartieJouee[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((x) => {
+    const p = x as Record<string, unknown> | null;
+    if (
+      !p ||
+      typeof p.day !== "string" ||
+      typeof p.attempts !== "number" ||
+      (p.status !== "en_cours" && p.status !== "gagnee" && p.status !== "perdue")
+    ) {
+      return [];
+    }
+    return [{ day: p.day, status: p.status, attempts: p.attempts }];
+  });
+}
+
+/** Nombre de jours entre deux dates « AAAA-MM-JJ » (b − a). */
+function ecartJours(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * Statistiques du joueur : ses parties enregistrées, complétées par la partie du jour
+ * telle que l'écran la voit (à jour dès le dernier essai, sans relire la base).
+ * Série : victoires sur des jours qui se suivent ; une défaite ou un jour sans partie
+ * terminée la coupe. La série actuelle compte jusqu'à aujourd'hui, ou jusqu'à hier tant
+ * que la partie du jour n'est pas finie.
+ */
+export function calculerStats(parties: readonly PartieJouee[], jour: EtatJargo): StatsJargo {
+  const parJour = new Map<string, PartieJouee>();
+  for (const p of parties) parJour.set(p.day, p);
+  if (jour.status !== "en_cours") {
+    parJour.set(jour.day, {
+      day: jour.day,
+      status: jour.status === "gagne" ? "gagnee" : "perdue",
+      attempts: jour.guesses.length,
+    });
+  }
+  const finies = [...parJour.values()].filter((p) => p.status !== "en_cours").sort((a, b) => a.day.localeCompare(b.day));
+
+  const repartition = Array.from({ length: ESSAIS_MAX }, () => 0);
+  let victoires = 0;
+  let meilleureSerie = 0;
+  let serie = 0;
+  let precedent: string | null = null;
+  for (const p of finies) {
+    if (p.status === "gagnee") {
+      victoires++;
+      if (p.attempts >= 1 && p.attempts <= ESSAIS_MAX) repartition[p.attempts - 1]++;
+      serie = precedent !== null && serie > 0 && ecartJours(precedent, p.day) === 1 ? serie + 1 : 1;
+      meilleureSerie = Math.max(meilleureSerie, serie);
+    } else {
+      serie = 0;
+    }
+    precedent = p.day;
+  }
+  // La série en cours n'est « actuelle » que si sa dernière victoire est d'aujourd'hui ou d'hier.
+  const derniere = finies.at(-1);
+  const serieActuelle = derniere && derniere.status === "gagnee" && ecartJours(derniere.day, jour.day) <= 1 ? serie : 0;
+
+  return {
+    parties: finies.length,
+    victoires,
+    pourcentage: finies.length ? Math.round((victoires / finies.length) * 100) : 0,
+    serieActuelle,
+    meilleureSerie,
+    repartition,
+    echecs: finies.length - victoires,
+  };
+}

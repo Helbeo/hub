@@ -3,13 +3,15 @@
 // Écran de jeu JARGO (J1) : grille de 6 essais de 5 lettres, clavier AZERTY à l'écran et
 // clavier physique. Chaque mot part au serveur (action jouerMot) qui le vérifie et renvoie
 // les couleurs : le navigateur ne connaît jamais le mot du jour avant la fin de la partie.
-import { useCallback, useEffect, useState, useTransition } from "react";
-import { Delete } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { ChartColumn, CircleHelp, Delete } from "lucide-react";
 import { motion, useAnimationControls } from "motion/react";
 import { jouerMot } from "@/app/(modules)/jargo/actions";
 import { classeBoutonSecondaire, classeTitre, Message } from "@/components/ecran-cse";
+import { CommentJouer, FOND, LIBELLE, Statistiques } from "@/components/jargo/modales-jargo";
 import {
   CLAVIER,
+  calculerStats,
   couleurs,
   couleursClavier,
   formaterJour,
@@ -17,18 +19,21 @@ import {
   resultatAPartager,
   type Couleur,
   type EtatJargo,
+  type PartieJouee,
 } from "@/lib/jargo-regles";
 import { cn } from "@/lib/utils";
 
-const FOND: Record<Couleur, string> = {
-  bien: "border-jg-bien bg-jg-bien text-jg-on-bien",
-  mal: "border-jg-mal bg-jg-mal text-jg-on-mal",
-  absente: "border-kl-line-strong bg-kl-line-strong text-kl-text",
-};
-const LIBELLE: Record<Couleur, string> = { bien: "bien placée", mal: "mal placée", absente: "absente" };
+const classeIcone =
+  "flex size-10 items-center justify-center rounded-kl-control text-kl-text-2 transition-colors hover:bg-kl-surface-2 hover:text-kl-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kl-focus";
 
-export function JeuJargo({ etatInitial }: { etatInitial: EtatJargo }) {
+export function JeuJargo({ etatInitial, parties }: { etatInitial: EtatJargo; parties: PartieJouee[] }) {
   const [etat, setEtat] = useState(etatInitial);
+  // Première visite (aucune partie jouée) : les règles s'ouvrent d'elles-mêmes.
+  const [fenetre, setFenetre] = useState<"regles" | "stats" | null>(
+    parties.length === 0 && etatInitial.guesses.length === 0 ? "regles" : null,
+  );
+  const stats = useMemo(() => calculerStats(parties, etat), [parties, etat]);
+  const essaisDuJour = etat.status === "gagne" ? etat.guesses.length : etat.status === "perdu" ? 0 : null;
   const [saisie, setSaisie] = useState("");
   const [message, setMessage] = useState<{ type: "info" | "erreur"; texte: string } | null>(null);
   const [envoi, startTransition] = useTransition();
@@ -61,6 +66,8 @@ export function JeuJargo({ etatInitial }: { etatInitial: EtatJargo }) {
       setEtat(r.etat);
       setSaisie("");
       setMessage(null);
+      // Partie terminée : les statistiques s'ouvrent, à jour.
+      if (r.etat.status !== "en_cours") setFenetre("stats");
     });
   }, [enCours, envoi, saisie, etat.length, refuser]);
 
@@ -79,6 +86,7 @@ export function JeuJargo({ etatInitial }: { etatInitial: EtatJargo }) {
   useEffect(() => {
     function auClavier(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (fenetre) return; // Une fenêtre est ouverte : le clavier ne joue pas.
       const cible = e.target as HTMLElement | null;
       if (cible?.closest("input, textarea, [contenteditable]")) return;
       if (e.key === "Enter") {
@@ -96,7 +104,7 @@ export function JeuJargo({ etatInitial }: { etatInitial: EtatJargo }) {
     }
     window.addEventListener("keydown", auClavier);
     return () => window.removeEventListener("keydown", auClavier);
-  }, [toucher]);
+  }, [toucher, fenetre]);
 
   const lignes = Array.from({ length: etat.max_attempts }, (_, i) => {
     const essai = etat.guesses[i];
@@ -107,10 +115,28 @@ export function JeuJargo({ etatInitial }: { etatInitial: EtatJargo }) {
 
   return (
     <section data-module="jargo" data-testid="module-jargo" className="flex flex-col gap-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className={classeTitre}>JARGO</h1>
-        <p className="text-sm text-kl-muted">Mot du {formaterJour(etat.day)}</p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className={classeTitre}>JARGO</h1>
+          <p className="text-sm text-kl-muted">Mot du {formaterJour(etat.day)}</p>
+        </div>
+        <div className="flex gap-1">
+          <button type="button" onClick={() => setFenetre("regles")} aria-label="Comment jouer ?" className={classeIcone}>
+            <CircleHelp aria-hidden className="size-6" />
+          </button>
+          <button type="button" onClick={() => setFenetre("stats")} aria-label="Statistiques" className={classeIcone}>
+            <ChartColumn aria-hidden className="size-6" />
+          </button>
+        </div>
       </div>
+
+      <CommentJouer ouverte={fenetre === "regles"} onFermer={() => setFenetre(null)} />
+      <Statistiques
+        ouverte={fenetre === "stats"}
+        onFermer={() => setFenetre(null)}
+        stats={stats}
+        essaisDuJour={essaisDuJour}
+      />
 
       <div role="grid" aria-label="Grille des essais" className="mx-auto grid w-full max-w-[19rem] gap-1.5">
         {lignes.map((ligne, i) => (
@@ -147,7 +173,11 @@ export function JeuJargo({ etatInitial }: { etatInitial: EtatJargo }) {
         {envoi ? <p className="text-center text-sm text-kl-muted">Vérification…</p> : null}
       </div>
 
-      {enCours ? <Clavier couleurs={clavier} desactive={envoi} onTouche={toucher} /> : <Fin etat={etat} />}
+      {enCours ? (
+        <Clavier couleurs={clavier} desactive={envoi} onTouche={toucher} />
+      ) : (
+        <Fin etat={etat} onStats={() => setFenetre("stats")} />
+      )}
     </section>
   );
 }
@@ -194,7 +224,7 @@ function Clavier({
   );
 }
 
-function Fin({ etat }: { etat: EtatJargo }) {
+function Fin({ etat, onStats }: { etat: EtatJargo; onStats: () => void }) {
   const [copie, setCopie] = useState(false);
   const gagne = etat.status === "gagne";
   async function partager() {
@@ -218,6 +248,9 @@ function Fin({ etat }: { etat: EtatJargo }) {
       <p className="text-sm text-kl-muted">Un nouveau mot vous attend demain.</p>
       <button type="button" onClick={partager} className={classeBoutonSecondaire}>
         {copie ? "Résultat copié" : "Copier mon résultat"}
+      </button>
+      <button type="button" onClick={onStats} className={classeBoutonSecondaire}>
+        Voir mes statistiques
       </button>
     </div>
   );

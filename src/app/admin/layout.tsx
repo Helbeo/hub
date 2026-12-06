@@ -8,7 +8,7 @@
 // Pas de métadonnées propres (titre d'onglet) : elles partiraient avant le contrôle.
 import { Suspense } from "react";
 import Link from "next/link";
-import { NomProduit, styleAccent } from "@/components/ecran-cse";
+import { LienAccueil, styleAccent } from "@/components/ecran-cse";
 import { exigerAdmin } from "@/lib/espace-admin";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
@@ -27,7 +27,7 @@ async function Garde({ children }: { children: React.ReactNode }) {
       <header className="border-b border-kl-line bg-kl-nav print:hidden">
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
           <div className="flex min-w-0 items-baseline gap-3">
-            <NomProduit />
+            <LienAccueil />
             <span className="flex min-w-0 flex-col">
               <span className="text-[13px] leading-[1.4] font-semibold tracking-[0.14em] text-kl-muted uppercase">Administration</span>
               <span className="truncate font-semibold" data-testid="nom-cse">{session.tenant.name}</span>
