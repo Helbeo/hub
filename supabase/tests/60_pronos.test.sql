@@ -135,9 +135,9 @@ select has_schema('pronos', 'le schéma pronos existe');
 select has_schema('pronos_private', 'le schéma pronos_private existe');
 select tables_are('pronos', array['competitions', 'teams', 'stages', 'matches', 'contests', 'questions',
                                   'question_choices', 'contest_rules', 'participants', 'rule_acceptances',
-                                  'predictions']::name[],
-  'pronos : catalogue (4), concours, questions, choix, règlements, participants, acceptations, pronostics, et aucune autre');
-select tables_are('pronos_private', array[]::name[], 'pronos_private : aucune table');
+                                  'predictions', 'standings']::name[],
+  'pronos : catalogue (4), concours, questions, choix, règlements, participants, acceptations, pronostics, classement (P2), et aucune autre');
+select tables_are('pronos_private', array['recompute_queue']::name[], 'pronos_private : file de recalcul (P2), et aucune autre');
 
 select is(
   (select coalesce(array_agg(c.relname::text order by c.relname), '{}')
