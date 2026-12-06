@@ -1,13 +1,14 @@
-// /pronos (P4a) : concours du CSE. En tête, ce qu'il reste à pronostiquer (saisie
-// ouverte, pas encore de prono) ; puis les concours ouverts et terminés.
+// /pronos (P4a, P4b) : concours du CSE. En tête, ce qu'il reste à pronostiquer (saisie
+// ouverte, pas encore de prono) ; puis les concours ouverts et terminés, avec le rang
+// de l'utilisateur quand il est classé.
 // Tout est lu après la garde du module, sous RLS et filtré sur le CSE de la session.
 import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { classeBoutonSecondaire, classeSection, classeTitre } from "@/components/ecran-cse";
 import { exigerModule } from "@/lib/modules";
-import { lireConcours, lireParticipations, lirePronos, lireQuestions } from "@/lib/pronos";
-import { aFaire, dateCoupEnvoi, instantVerrouillage, intitule, trierQuestions } from "@/lib/pronos-regles";
+import { lireConcours, lireMesRangs, lireParticipations, lirePronos, lireQuestions } from "@/lib/pronos";
+import { aFaire, dateCoupEnvoi, instantVerrouillage, intitule, rangCourt, trierQuestions } from "@/lib/pronos-regles";
 
 export default function PagePronos() {
   return (
@@ -22,7 +23,11 @@ async function Contenu() {
   const concours = await lireConcours(session);
   const ids = concours.map((c) => c.id);
   const [questions, participations] = await Promise.all([lireQuestions(session, ids), lireParticipations(session, ids)]);
-  const pronos = await lirePronos(session, participations.map((p) => p.id));
+  const [pronos, rangs] = await Promise.all([
+    lirePronos(session, participations.map((p) => p.id)),
+    lireMesRangs(session, participations.map((p) => p.id)),
+  ]);
+  const rangDe = (id: string) => rangs.find((r) => r.contest_id === id) ?? null;
   const maintenant = new Date();
 
   const ouverts = concours.filter((c) => c.status === "ouvert");
@@ -71,8 +76,9 @@ async function Contenu() {
                   <Link href={`/pronos/${c.id}`} className={classeBoutonSecondaire} data-testid="concours">
                     <span className="flex w-full items-center justify-between gap-3">
                       <span className="truncate">{c.title}</span>
-                      <span className="shrink-0 text-sm font-normal text-kl-muted" data-testid="compteur-a-faire">
-                        {n === 0 ? "À jour" : `${n} à faire`}
+                      <span className="flex shrink-0 gap-2 text-sm font-normal text-kl-muted">
+                        <span data-testid="compteur-a-faire">{n === 0 ? "À jour" : `${n} à faire`}</span>
+                        <MonRang rang={rangDe(c.id)} />
                       </span>
                     </span>
                   </Link>
@@ -91,7 +97,8 @@ async function Contenu() {
               <li key={c.id}>
                 <Link href={`/pronos/${c.id}`} className="text-sm text-kl-text-2 underline-offset-4 hover:underline">
                   {c.title}
-                </Link>
+                </Link>{" "}
+                <span className="text-sm text-kl-muted"><MonRang rang={rangDe(c.id)} /></span>
               </li>
             ))}
           </ul>
@@ -101,4 +108,10 @@ async function Contenu() {
       <Link href="/" className={classeBoutonSecondaire}>Retour à l&apos;accueil</Link>
     </section>
   );
+}
+
+/** « · 3e, 12 pts » : rang de l'utilisateur dans un concours, s'il est classé. */
+function MonRang({ rang }: { rang: { rank: number; points: number } | null }) {
+  if (!rang) return null;
+  return <span data-testid="mon-rang">· {rangCourt(rang.rank)}, {rang.points} pt{rang.points > 1 ? "s" : ""}</span>;
 }
