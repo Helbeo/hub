@@ -30,7 +30,7 @@ async function autrePersonne(browser: Browser, ip: string): Promise<{ context: B
 // Textes du module : ne doivent jamais partir vers un compte qui n'y a pas accès.
 const TEXTES_MODULE = ["Coupe de démonstration", "À pronostiquer", "Concours en cours", "module-pronos"];
 
-test("membre de demo-a : tuiles Kollex (en premier, vers kollex.fr) et PRONOS sur l'accueil, page /pronos", async ({ page }) => {
+test("membre de demo-a : tuiles Kollex (en premier, vers demo-a.kollex.fr) et PRONOS sur l'accueil, page /pronos", async ({ page }) => {
   await depuisIp(page, "10.8.0.1");
   await seConnecter(page, A, "membre@demo-a.test");
   await expect(connecte(page)).toHaveText("Connecté : Membre Démo A (membre)");
@@ -40,7 +40,7 @@ test("membre de demo-a : tuiles Kollex (en premier, vers kollex.fr) et PRONOS su
 
   // Kollex : site externe, nouvel onglet, sans opener ni referrer (pas d'ouverture : site hors CI).
   const kollex = page.getByRole("link", { name: "Kollex (nouvel onglet)" });
-  await expect(kollex).toHaveAttribute("href", "https://kollex.fr");
+  await expect(kollex).toHaveAttribute("href", "https://demo-a.kollex.fr");
   await expect(kollex).toHaveAttribute("target", "_blank");
   await expect(kollex).toHaveAttribute("rel", "noopener noreferrer");
 

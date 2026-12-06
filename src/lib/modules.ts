@@ -39,5 +39,7 @@ export async function exigerModule(code: CodeModule) {
 
 /** Tuiles de l'accueil : modules actifs du CSE (aucune hors session « ok »). */
 export async function tuilesDuCse() {
-  return tuilesModules(await modulesDuCse());
+  const session = await getSession();
+  if (session?.kind !== "ok") return [];
+  return tuilesModules(await modulesDuCse(), session.subdomain);
 }
