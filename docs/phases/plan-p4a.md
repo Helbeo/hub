@@ -1,6 +1,6 @@
 # Plan — P4a : écrans salarié (concours, à faire, saisie, « Je participe »)
 
-Statut : **codé, PR à relire.**
+Statut : **fusionné (PR 6), passé sur hub-dev le 06/12/2026.**
 
 ## 1. Écrans
 
