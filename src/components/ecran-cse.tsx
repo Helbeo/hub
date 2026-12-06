@@ -60,7 +60,7 @@ export function LienAccueil() {
   return (
     <Link
       href="/"
-      aria-label={`${PRODUIT} : retour à l'accueil`}
+      aria-label={`${PRODUIT}, accueil du CSE`}
       data-testid="lien-accueil"
       className="rounded-kl-control outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kl-focus"
     >
