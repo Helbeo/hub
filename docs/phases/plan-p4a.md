@@ -16,7 +16,7 @@ Statut : **codé, PR à relire.**
 - Lectures (`src/lib/pronos.ts`) sous RLS ET filtrées sur le CSE de la session (`tests/unit/lectures-cse.test.ts`) : le super-admin ne voit que le concours du CSE de l'adresse (test 08). Seuls les pronos de l'utilisateur sont lus.
 - Une seule écriture, `enregistrerProno` → `pronos.save_prediction`, qui revérifie tout (verrouillage à l'horloge du serveur, règlement, exclusion). L'écran calcule « ouverte / close » avec les mêmes règles que `question_closed` (`src/lib/pronos-regles.ts`, testé seul) pour l'affichage seulement ; les valeurs sont contrôlées avant l'appel (score entier 0–99, nombre fini et borné, identifiants).
 
-## 3. Correctif de base (migration 13)
+## 3. Correctif de base (migration 14)
 
 En écrivant le jeu de démonstration, la suppression d'un CSE dont un concours a des participants échouait (défaut de la migration 10 : l'anonymisation des participants mettait en file de recalcul un concours en cours de suppression). Correctif : un concours n'est mis en file que s'il existe encore. Test de non-régression dans `61_pronos_points` (échoue sans le correctif).
 
@@ -30,7 +30,7 @@ En écrivant le jeu de démonstration, la suppression d'un CSE dont un concours 
 
 ## 5. Vérification manuelle (Lucas, sur hub-dev après fusion)
 
-1. Coller dans le SQL Editor de hub-dev le script de la migration 13 (fourni après fusion), puis `supabase/tests/fixtures/pronos-demo-dev.psql` : un concours « Coupe d'essai » sur demo-a.
+1. Coller dans le SQL Editor de hub-dev le script de la migration 14 (fourni après fusion), puis `supabase/tests/fixtures/pronos-demo-dev.psql` : un concours « Coupe d'essai » sur demo-a.
 2. Sur `demo-a`, se connecter, tuile PRONOS : « À pronostiquer » liste 3 questions, « Coupe d'essai — 3 à faire ».
 3. Ouvrir le concours, mettre 2 – 1 avec les boutons +, « Enregistrer » : la fenêtre « Je participe » montre le règlement ; cocher, « Je participe » : « Pronostic enregistré. ».
 4. Recharger : 2 – 1 est gardé ; le changer, « Modifier mon prono » : pas de nouvelle fenêtre.

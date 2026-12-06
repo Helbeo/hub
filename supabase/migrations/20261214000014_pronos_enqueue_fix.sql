@@ -1,5 +1,5 @@
 -- =============================================================================
--- HUB — PRONOS — Migration 13 : file de recalcul et suppression d'un CSE
+-- HUB — PRONOS — Migration 14 : file de recalcul et suppression d'un CSE
 -- -----------------------------------------------------------------------------
 -- Défaut de la migration 10 trouvé en P4a : supprimer un CSE (ou un concours) dont un
 -- concours a des participants échouait. La suppression des adhésions anonymise les
