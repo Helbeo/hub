@@ -31,4 +31,4 @@ Ce dont PRONOS a besoin côté socle :
 4. **Écran** dans `/admin` du CSE : désigner ou retirer un animateur par module.
 5. **pgTAP** : isolation entre CSE, rôle sans effet si le module est suspendu, liste fermée des fonctions.
 
-Côté PRONOS, une fois la brique livrée : les fonctions admin (P3) accepteront `is_org_admin() or has_module_role('pronos', 'animateur')`, et `60_pronos.test.sql` ajoutera le cas « animateur : aucun contenu de pronostic avant le coup d'envoi ».
+Côté PRONOS, une fois la brique livrée : les fonctions admin (P3) accepteront `is_org_admin() or has_module_role('pronos', 'animateur')` (un seul endroit à changer : `pronos_private.admin_org()`, migration 11), et `60_pronos.test.sql` ajoutera le cas « animateur : aucun contenu de pronostic avant le coup d'envoi ».
