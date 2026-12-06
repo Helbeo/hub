@@ -6,7 +6,7 @@ import {
   CLAVIER,
   couleurs,
   couleursClavier,
-  estEtatJargo,
+  lireEtat,
   formaterJour,
   lettreDeTouche,
   messageErreur,
@@ -70,15 +70,20 @@ test("résultat à partager : carrés, score, jamais le mot", () => {
 });
 
 test("messages : clés fixes de la base, sinon message neutre", () => {
-  assert.equal(messageErreur("Mot absent du dictionnaire."), "Ce mot n'est pas dans le dictionnaire.");
+  assert.equal(messageErreur("Mot inconnu."), "Ce mot n'est pas dans le dictionnaire.");
   assert.equal(messageErreur("Accès refusé."), "Le mot n'a pas pu être joué. Réessayez.");
   assert.equal(messageErreur(undefined), "Le mot n'a pas pu être joué. Réessayez.");
 });
 
-test("état reçu : forme contrôlée", () => {
-  assert.equal(estEtatJargo(etat), true);
-  assert.equal(estEtatJargo({ ...etat, solution: null, status: "en_cours" }), true);
-  assert.equal(estEtatJargo({ ...etat, status: "autre" }), false);
-  assert.equal(estEtatJargo({ ...etat, guesses: [{ word: "X", pattern: "abc" }] }), false);
-  assert.equal(estEtatJargo(null), false);
+test("état reçu de la base : contrat du socle, forme contrôlée", () => {
+  const base = {
+    day: "2026-12-06", word_length: 5, max_attempts: 6, status: "gagnee", attempts: 2,
+    guesses: [{ word: "CABLE", feedback: "02222" }, { word: "TABLE", feedback: "22222" }], solution: "TABLE",
+  };
+  assert.deepEqual(lireEtat(base), etat);
+  assert.equal(lireEtat({ ...base, status: "a_jouer", guesses: [], solution: undefined })?.status, "en_cours");
+  assert.equal(lireEtat({ ...base, status: "perdue" })?.status, "perdu");
+  assert.equal(lireEtat({ ...base, status: "autre" }), null);
+  assert.equal(lireEtat({ ...base, guesses: [{ word: "X", feedback: "abc" }] }), null);
+  assert.equal(lireEtat(null), null);
 });

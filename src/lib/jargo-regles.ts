@@ -8,7 +8,7 @@ export type Couleur = "bien" | "mal" | "absente";
 
 export type Essai = { word: string; pattern: string };
 
-/** État de la partie du jour, renvoyé par jargo.today() et jargo.submit_guess(). */
+/** État de la partie du jour, tel que l'écran l'affiche (lu par lireEtat). */
 export type EtatJargo = {
   day: string;
   length: number;
@@ -85,7 +85,7 @@ export function messageErreur(message: string | undefined): string {
   switch (message) {
     case "Mot de 5 lettres attendu.":
       return "Il faut un mot de 5 lettres.";
-    case "Mot absent du dictionnaire.":
+    case "Mot inconnu.":
       return "Ce mot n'est pas dans le dictionnaire.";
     case "Partie terminée.":
       return "La partie du jour est terminée. Un nouveau mot vous attend demain.";
@@ -94,19 +94,39 @@ export function messageErreur(message: string | undefined): string {
   }
 }
 
-/** Contrôle de forme de l'état reçu de la base (tout autre contenu est refusé). */
-export function estEtatJargo(v: unknown): v is EtatJargo {
-  if (!v || typeof v !== "object") return false;
+/**
+ * État reçu de la base (jargo.get_today / jargo.submit_guess, contrat du socle JARGO :
+ * docs/phases/plan-j1.md) → état de l'écran ; null si la forme est inattendue.
+ * Base : {day, word_length, max_attempts, status: a_jouer|en_cours|gagnee|perdue,
+ * attempts, guesses: [{word, feedback}], solution (seulement partie finie)}.
+ */
+export function lireEtat(v: unknown): EtatJargo | null {
+  if (!v || typeof v !== "object") return null;
   const e = v as Record<string, unknown>;
-  return (
-    typeof e.day === "string" &&
-    typeof e.length === "number" &&
-    typeof e.max_attempts === "number" &&
-    (e.status === "en_cours" || e.status === "gagne" || e.status === "perdu") &&
-    Array.isArray(e.guesses) &&
-    e.guesses.every(
-      (g) => g && typeof g.word === "string" && typeof g.pattern === "string" && /^[012]+$/.test(g.pattern),
-    ) &&
-    (e.solution === null || typeof e.solution === "string")
-  );
+  const statuts = { a_jouer: "en_cours", en_cours: "en_cours", gagnee: "gagne", perdue: "perdu" } as const;
+  const status = typeof e.status === "string" ? statuts[e.status as keyof typeof statuts] : undefined;
+  if (
+    typeof e.day !== "string" ||
+    typeof e.word_length !== "number" ||
+    typeof e.max_attempts !== "number" ||
+    !status ||
+    !Array.isArray(e.guesses) ||
+    !(e.solution === null || e.solution === undefined || typeof e.solution === "string")
+  ) {
+    return null;
+  }
+  const guesses: Essai[] = [];
+  for (const g of e.guesses as unknown[]) {
+    const x = g as Record<string, unknown> | null;
+    if (!x || typeof x.word !== "string" || typeof x.feedback !== "string" || !/^[012]+$/.test(x.feedback)) return null;
+    guesses.push({ word: x.word, pattern: x.feedback });
+  }
+  return {
+    day: e.day,
+    length: e.word_length,
+    max_attempts: e.max_attempts,
+    status,
+    guesses,
+    solution: typeof e.solution === "string" ? e.solution : null,
+  };
 }

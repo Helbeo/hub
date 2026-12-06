@@ -1,6 +1,6 @@
 "use server";
 
-import { estEtatJargo, messageErreur, type EtatJargo } from "@/lib/jargo-regles";
+import { lireEtat, messageErreur, type EtatJargo } from "@/lib/jargo-regles";
 import { getModuleSession } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,6 +19,7 @@ export async function jouerMot(mot: string): Promise<ResultatEssai> {
   const supabase = await createClient();
   const { data, error } = await supabase.schema("jargo").rpc("submit_guess", { p_word: mot });
   if (error) return { erreur: messageErreur(error.message) };
-  if (!estEtatJargo(data)) return { erreur: messageErreur(undefined) };
-  return { etat: data };
+  const etat = lireEtat(data);
+  if (!etat) return { erreur: messageErreur(undefined) };
+  return { etat };
 }
