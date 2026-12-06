@@ -23,5 +23,6 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | P1 | PRONOS : schéma `pronos` (catalogue, concours, questions, pronostics), verrouillage côté serveur, isolation | [demande](demande-p1.md) | [plan](plan-p1.md) |
 | P2 | PRONOS : moteur de calcul des points, classement en cache, recalcul en file (pg_cron) | [demande](demande-p2.md) | [plan](plan-p2.md) |
 | P3 | PRONOS : fonctions admin du concours (création depuis le catalogue, barème, règlement, questions, résolution, exclusion) | [demande](demande-p3.md) | [plan](plan-p3.md) |
+| J1 | JARGO : socle du module (mot du jour par CSE, parties, essais, solution cachée), page protégée | [demande](demande-j1.md) | [plan](plan-j1.md) |
 
 Besoins de PRONOS envers le socle : [besoins-socle-pronos.md](besoins-socle-pronos.md).
