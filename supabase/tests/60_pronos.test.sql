@@ -229,7 +229,8 @@ select is((select array_agg(title order by title) from pronos.contests), array['
   'membre A : concours ouverts et terminés de son CSE, pas le brouillon');
 select is((select count(*)::int from pronos.questions where contest_id = tests.id('a.draft')), 0,
   'membre A : aucune question d''un brouillon');
-select is((select count(*)::int from pronos.matches), 5, 'membre A : lit le catalogue (PRONOS actif)');
+select is((select count(*)::int from pronos.matches where competition_id in (tests.id('cup'), tests.id('cup2'))), 5,
+  'membre A : lit le catalogue (PRONOS actif)');
 select tests.logout();
 
 select tests.login_as('a.admin');
@@ -248,7 +249,8 @@ select is(tests.save('a.q.futur', 1, 0), 'erreur : Accès refusé.', 'compte san
 select tests.logout();
 
 select tests.login_as('super');
-select is((select count(distinct org_id)::int from pronos.contests), 2, 'super-admin : voit les deux CSE (comme le socle)');
+select is((select count(distinct org_id)::int from pronos.contests where org_id in (tests.id('a.org'), tests.id('b.org'))), 2,
+  'super-admin : voit les deux CSE (comme le socle)');
 select tests.logout();
 
 select tests.login_anon();
