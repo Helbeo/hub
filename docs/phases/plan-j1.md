@@ -41,7 +41,7 @@ Aucune authentification, aucun CSE, aucun rôle propres à JARGO : tout vient du
 
 ## 6. Décisions ouvertes (Lucas)
 
-1. **Dictionnaire** : la liste de départ (369 mots) suffit pour tester, mais elle refuse beaucoup de vrais mots comme essais. Proposition : charger dans une migration suivante une liste libre de droits de mots français de 5 lettres (essais acceptés, plusieurs milliers) et garder une liste choisie de mots courants comme solutions.
+1. **Dictionnaire** — décidé par Lucas le 06/12/2026 : liste libre « an-array-of-french-words » (MIT), 5 891 mots acceptés comme essais (migration 13) ; les 369 mots courants restent les seuls mots du jour possibles. Avant : la liste de départ (369 mots) refusait beaucoup de vrais mots comme essais. Proposition : charger dans une migration suivante une liste libre de droits de mots français de 5 lettres (essais acceptés, plusieurs milliers) et garder une liste choisie de mots courants comme solutions.
 2. **Règles** : 5 lettres, 6 essais, un mot par CSE et par jour (minuit à Paris), accents ignorés.
 3. **Visibilité** : résultats des collègues (statut, nombre d'essais) visibles tout de suite ; leurs mots seulement après avoir fini.
 
