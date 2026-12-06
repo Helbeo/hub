@@ -6,7 +6,7 @@
  * Un module du catalogue (platform.modules) absent d'ici n'a pas encore de page :
  * pas de tuile, même s'il est activé pour le CSE (kollex, en attendant sa migration).
  */
-export const MODULES_DISPONIBLES = ["pronos"] as const;
+export const MODULES_DISPONIBLES = ["pronos", "jargo"] as const;
 export type CodeModule = (typeof MODULES_DISPONIBLES)[number];
 
 /** Ligne de platform.org_modules lue sous RLS (membres de leur CSE), avec le nom du catalogue. */

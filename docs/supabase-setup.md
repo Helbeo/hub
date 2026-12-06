@@ -25,10 +25,10 @@ Exceptions assumées à la règle « tout par migration » : ces réglages ne so
 
 | Réglage | Où | Valeur | Équivalent local | Depuis |
 |---|---|---|---|---|
-| Schémas exposés par l'API | **Project Settings → Data API → Exposed schemas** (ou **Integrations → Data API → Settings**) | `platform` et `pronos` (P1, à ajouter avant `db:push:dev` de la migration 9) : **retirer `public`** (T1) et **`graphql_public`** (T3) | `[api] schemas` | T1, T3 (03/12/2026), P1 (05/12/2026) |
+| Schémas exposés par l'API | **Project Settings → Data API → Exposed schemas** (ou **Integrations → Data API → Settings**) | `platform`, `pronos` (P1, à ajouter avant `db:push:dev` de la migration 9) et `jargo` (J1, à ajouter avant `db:push:dev` de la migration 12) : **retirer `public`** (T1) et **`graphql_public`** (T3) | `[api] schemas` | T1, T3 (03/12/2026), P1 (05/12/2026), J1 (06/12/2026) |
 | Chemin de recherche supplémentaire | même page, **Extra search path** | `extensions` uniquement : **retirer `public`** | `[api] extra_search_path` | T1 (03/12/2026) |
 
-Ne jamais exposer `platform_private` ni `pronos_private` (fonctions d'aide RLS), `public` ni `graphql_public` ; ne pas activer l'extension `pg_graphql` (**Database → Extensions**) : le HUB n'utilise pas GraphQL.
+Ne jamais exposer `platform_private`, `pronos_private` ni `jargo_private` (fonctions d'aide RLS), `public` ni `graphql_public` ; ne pas activer l'extension `pg_graphql` (**Database → Extensions**) : le HUB n'utilise pas GraphQL.
 
 Après chaque modification : **Save**, puis vérifier que l'appel à une table de `public` est refusé (l'API répond « Invalid schema: public »), de même pour `graphql_public`.
 
