@@ -1,9 +1,11 @@
-// /jargo (J1) : page provisoire, derrière la garde du module. L'écran de jeu
-// (grille, clavier) viendra ensuite et appellera jargo.get_today / jargo.submit_guess.
+// /jargo (J1) : écran de jeu du mot du jour, derrière la garde du module.
+// La partie du jour est lue par jargo.get_today() (la base vérifie encore le CSE et le module) ;
+// le mot n'arrive dans la page qu'une fois la partie terminée.
 import { Suspense } from "react";
-import Link from "next/link";
-import { classeBoutonSecondaire, classeTitre } from "@/components/ecran-cse";
+import { JeuJargo } from "@/components/jargo/jeu-jargo";
+import { lireEtat } from "@/lib/jargo-regles";
 import { exigerModule } from "@/lib/modules";
+import { createClient } from "@/lib/supabase/server";
 
 export default function PageJargo() {
   return (
@@ -15,11 +17,9 @@ export default function PageJargo() {
 
 async function Contenu() {
   await exigerModule("jargo");
-  return (
-    <section className="flex flex-col gap-4 text-center" data-testid="module-jargo">
-      <h1 className={classeTitre}>JARGO — bientôt disponible</h1>
-      <p className="text-sm text-muted-foreground">Le mot du jour à deviner entre collègues arrive bientôt sur votre CSE.</p>
-      <Link href="/" className={classeBoutonSecondaire}>Retour à l&apos;accueil</Link>
-    </section>
-  );
+  const supabase = await createClient();
+  const { data, error } = await supabase.schema("jargo").rpc("get_today");
+  const etat = lireEtat(data);
+  if (error || !etat) throw new Error(error?.message ?? "État de partie invalide.");
+  return <JeuJargo etatInitial={etat} />;
 }

@@ -73,3 +73,14 @@
 
   --kl-danger: #B42318;
 }
+
+/* Module JARGO (J1) : couleurs des lettres, propres au jeu (hors partie SOCLE reprise de
+ * Kollex). Posées sur le conteneur du jeu ([data-module="jargo"]), thème sombre.
+ * Contrastes (texte sur fond) : bien 5,05:1 ; mal 8,17:1 ; absente = --kl-line-strong, 8,85:1.
+ * La couleur n'est jamais la seule information : chaque case a son libellé (lecteur d'écran). */
+[data-module="jargo"] {
+  --jg-bien: #2E7D4F;     /* lettre bien placée */
+  --jg-on-bien: #FFFFFF;
+  --jg-mal: #D4A537;      /* lettre présente ailleurs */
+  --jg-on-mal: #10131B;
+}
