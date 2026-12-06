@@ -1,9 +1,10 @@
-// Lectures de PRONOS (P4a), sous RLS, filtrées explicitement sur le CSE de la session
+// Lectures de PRONOS (P4a, P4b), sous RLS, filtrées explicitement sur le CSE de la session
 // (règle de CLAUDE.md, tests/unit/lectures-cse.test.ts). Le contenu des pronostics des
-// autres n'est jamais lu ici : seulement ceux de l'utilisateur.
+// autres n'est lisible qu'une fois la question révélée : la RLS de pronos.predictions
+// (question_revealed) le garantit, les écrans P4b ne le demandent qu'à ce moment.
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { PronoLu, QuestionLue } from "@/lib/pronos-regles";
+import type { PronoLu, PronoParticipant, QuestionLue } from "@/lib/pronos-regles";
 
 type SessionOk = { membership: { org_id: string; user_id: string } };
 
@@ -24,6 +25,7 @@ const CHAMPS_CONCOURS = "id, title, status, kind, closes_at, points_exact, point
 
 const CHAMPS_QUESTION =
   "id, contest_id, kind, label, locks_at, status, position, points, revealed_at, " +
+  "answer_home, answer_away, answer_choice_id, answer_number, answer_bool, " +
   "match:matches!questions_match_id_competition_id_fkey(kickoff_at, status, home_score, away_score, home_label, away_label, " +
   "stage:stages(name), home:teams!matches_home_team_id_fkey(name, flag), away:teams!matches_away_team_id_fkey(name, flag)), " +
   "about:matches!questions_about_match_id_fkey(kickoff_at, status), " +
@@ -136,4 +138,106 @@ export async function lireAcceptation(session: SessionOk, participant: string | 
     .maybeSingle<{ version: number }>();
   if (error) throw new Error(error.message);
   return data?.version ?? null;
+}
+
+// -----------------------------------------------------------------------------
+// P4b : classement, participants, pronos révélés
+// -----------------------------------------------------------------------------
+
+export type LigneClassement = {
+  participant_id: string;
+  points: number;
+  exact_count: number;
+  outcome_count: number;
+  rank: number;
+  computed_at: string;
+};
+
+const CHAMPS_CLASSEMENT = "participant_id, points, exact_count, outcome_count, rank, computed_at";
+
+/** Classement en cache d'un concours (moteur P2), par rang. */
+export async function lireClassement(session: SessionOk, concours: string): Promise<LigneClassement[]> {
+  const db = await pronos();
+  const { data, error } = await db
+    .from("standings")
+    .select(CHAMPS_CLASSEMENT)
+    .eq("org_id", session.membership.org_id)
+    .eq("contest_id", concours)
+    .order("rank", { ascending: true })
+    .returns<LigneClassement[]>();
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** Lignes de classement de ces participations (rang de l'utilisateur dans chaque concours). */
+export async function lireMesRangs(session: SessionOk, participations: readonly string[]): Promise<(LigneClassement & { contest_id: string })[]> {
+  if (participations.length === 0) return [];
+  const db = await pronos();
+  const { data, error } = await db
+    .from("standings")
+    .select(`contest_id, ${CHAMPS_CLASSEMENT}`)
+    .eq("org_id", session.membership.org_id)
+    .in("participant_id", participations)
+    .returns<(LigneClassement & { contest_id: string })[]>();
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export type ParticipantLu = { id: string; user_id: string | null; excluded_at: string | null };
+
+/** Participants d'un concours (anonymisés et exclus compris : à filtrer selon l'écran). */
+export async function lireParticipants(session: SessionOk, concours: string): Promise<ParticipantLu[]> {
+  const db = await pronos();
+  const { data, error } = await db
+    .from("participants")
+    .select("id, user_id, excluded_at")
+    .eq("org_id", session.membership.org_id)
+    .eq("contest_id", concours)
+    .returns<ParticipantLu[]>();
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** Noms des membres du CSE (platform.memberships.display_name), par paquets de 100 comptes. */
+export async function lireNoms(session: SessionOk, comptes: readonly (string | null)[]): Promise<Map<string, string>> {
+  const ids = [...new Set(comptes.filter((c): c is string => c !== null))];
+  const supabase = await createClient();
+  const noms = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase
+      .from("memberships")
+      .select("user_id, display_name")
+      .eq("org_id", session.membership.org_id)
+      .in("user_id", ids.slice(i, i + 100))
+      .returns<{ user_id: string; display_name: string }[]>();
+    if (error) throw new Error(error.message);
+    for (const m of data ?? []) noms.set(m.user_id, m.display_name);
+  }
+  return noms;
+}
+
+/** Pronostics d'une question : ceux de tous les participants si elle est révélée (RLS), sinon le sien seulement. */
+export async function lirePronosQuestion(session: SessionOk, question: string): Promise<PronoParticipant[]> {
+  const db = await pronos();
+  const { data, error } = await db
+    .from("predictions")
+    .select(`participant_id, ${CHAMPS_PRONO}`)
+    .eq("org_id", session.membership.org_id)
+    .eq("question_id", question)
+    .returns<PronoParticipant[]>();
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** Pronostics d'un participant : questions révélées seulement pour un autre que soi (RLS). */
+export async function lirePronosParticipant(session: SessionOk, participant: string): Promise<PronoParticipant[]> {
+  const db = await pronos();
+  const { data, error } = await db
+    .from("predictions")
+    .select(`participant_id, ${CHAMPS_PRONO}`)
+    .eq("org_id", session.membership.org_id)
+    .eq("participant_id", participant)
+    .returns<PronoParticipant[]>();
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }

@@ -1,12 +1,19 @@
-// PRONOS (P4a) : règles d'affichage de la saisie (mêmes cas que question_closed),
-// contrôle des valeurs envoyées à save_prediction, résumés et « à faire ».
+// PRONOS (P4a, P4b) : règles d'affichage de la saisie (mêmes cas que question_closed),
+// contrôle des valeurs envoyées à save_prediction, résumés et « à faire » ; révélation
+// (mêmes cas que question_revealed), répartition, historique, rang.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   aFaire,
+  bonneReponse,
   drapeau,
   etatSaisie,
+  historique,
   intitule,
+  nomParticipant,
+  rangCourt,
+  repartition,
+  revelee,
   parametresSaisie,
   resumeProno,
   trierQuestions,
@@ -117,4 +124,76 @@ test("paramètres de save_prediction : une seule valeur, du bon type, bornée", 
   assert.deepEqual(parametresSaisie({ questionId: ID, type: "nombre", valeur: Infinity }), refus, "infini");
   assert.deepEqual(parametresSaisie({ questionId: ID, type: "choix", choix: "pas-un-uuid" }), refus);
   assert.deepEqual(parametresSaisie({ questionId: ID, type: "oui_non", valeur: true, reglement: 0 }), refus, "version invalide");
+});
+
+// -----------------------------------------------------------------------------
+// P4b
+// -----------------------------------------------------------------------------
+test("révélation : comme question_revealed (coup d'envoi passé d'un match commencé, clôture passée, résolue, figée)", () => {
+  assert.equal(revelee(question(), MAINTENANT), false, "match à venir");
+  assert.equal(revelee(question({ match: match({ kickoff_at: AVANT }) }), MAINTENANT), false, "coup d'envoi passé mais match encore « prevu »");
+  assert.equal(revelee(question({ match: match({ kickoff_at: AVANT, status: "en_cours" }) }), MAINTENANT), true);
+  assert.equal(revelee(question({ match: match({ kickoff_at: AVANT, status: "termine" }) }), MAINTENANT), true);
+  assert.equal(revelee(question({ match: match({ kickoff_at: APRES, status: "en_cours" }) }), MAINTENANT), false, "statut avancé avant l'heure");
+  assert.equal(revelee(question({ match: match({ kickoff_at: AVANT, status: "reporte" }) }), MAINTENANT), false, "reporté : jamais");
+  assert.equal(revelee(question({ match: match({ status: "reporte" }), revealed_at: AVANT }), MAINTENANT), true, "révélation figée");
+  assert.equal(revelee(question({ status: "resolue" }), MAINTENANT), true, "résolue");
+  const libre = (locks_at: string) => question({ kind: "oui_non", match: null, label: "Prolongation ?", locks_at });
+  assert.equal(revelee(libre(AVANT), MAINTENANT), true, "question libre : clôture passée");
+  assert.equal(revelee(libre(APRES), MAINTENANT), false, "question libre : avant la clôture");
+});
+
+test("répartition : la réponse la plus fréquente d'abord, puis l'ordre alphabétique", () => {
+  const q = question();
+  const r = repartition(q, [
+    prono({ home_score: 1, away_score: 0 }),
+    prono({ home_score: 2, away_score: 1 }),
+    prono({ home_score: 2, away_score: 1 }),
+    prono({ home_score: 0, away_score: 0 }),
+  ]);
+  assert.deepEqual(r, [
+    { reponse: "2 – 1", nombre: 2 },
+    { reponse: "0 – 0", nombre: 1 },
+    { reponse: "1 – 0", nombre: 1 },
+  ]);
+  assert.deepEqual(repartition(q, []), []);
+});
+
+test("historique : questions révélées seulement, dans l'ordre des coups d'envoi, total cumulé", () => {
+  const Q1 = "33333333-3333-4333-8333-333333333333";
+  const Q3 = "44444444-4444-4444-8444-444444444444";
+  const tot = question({ id: Q1, match: match({ kickoff_at: "2027-06-01T19:00:00Z", status: "termine" }) });
+  const tard = question({ id: ID2, match: match({ kickoff_at: "2027-06-05T19:00:00Z", status: "termine" }) });
+  const avenir = question({ id: ID, match: match() });
+  const annulee = question({ id: Q3, status: "annulee", match: match({ kickoff_at: AVANT, status: "termine" }) });
+  const h = historique(
+    [avenir, tard, annulee, tot],
+    [
+      prono({ question_id: ID2, home_score: 1, away_score: 1, points: 3 }),
+      prono({ question_id: Q1, home_score: 2, away_score: 0, points: 1 }),
+      prono({ question_id: ID, home_score: 0, away_score: 0 }),
+      prono({ question_id: Q3, home_score: 0, away_score: 0, points: 0 }),
+    ],
+    MAINTENANT,
+  );
+  assert.deepEqual(h.map((l) => [l.question.id, l.cumul]), [[Q1, 1], [ID2, 4]], "à venir et annulée exclues");
+  const enAttente = historique([tot], [prono({ question_id: Q1, home_score: 2, away_score: 0 })], MAINTENANT);
+  assert.equal(enAttente[0].cumul, 0, "pas encore compté : n'ajoute rien");
+});
+
+test("bonne réponse : seulement une fois la question résolue", () => {
+  assert.equal(bonneReponse(question({ answer_home: 2, answer_away: 1 })), null, "pas résolue");
+  assert.equal(bonneReponse(question({ status: "resolue", answer_home: 2, answer_away: 1 })), "2 – 1");
+  assert.equal(bonneReponse(question({ status: "resolue", kind: "oui_non", match: null, answer_bool: false })), "Non");
+  assert.equal(bonneReponse(question({ status: "resolue" })), null, "aucune réponse posée");
+});
+
+test("noms et rangs", () => {
+  const noms = new Map([[ID, "Camille"]]);
+  assert.equal(nomParticipant(noms, ID), "Camille");
+  assert.equal(nomParticipant(noms, ID2), "Participant", "nom introuvable : repli neutre");
+  assert.equal(nomParticipant(noms, null), "Participant");
+  assert.equal(rangCourt(1), "1er");
+  assert.equal(rangCourt(2), "2e");
+  assert.equal(rangCourt(11), "11e");
 });
