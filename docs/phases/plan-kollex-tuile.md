@@ -13,7 +13,7 @@ première position, qui ouvre kollex.fr dans un nouvel onglet.
 - Tests : unitaires (`tests/unit/modules.test.ts`), e2e (`07-modules`, `08-super-admin`) ;
   le contraste AA de l'accueil membre de demo-a (`09-contraste`) couvre la nouvelle tuile.
 
-## Hypothèse (à confirmer par Lucas)
+## Décision de Lucas (06/12/2026)
 La tuile suit la même règle que PRONOS et JARGO : elle n'apparaît que si le module
 `kollex` est activé pour le CSE (`npm run module:dev -- <cse> kollex on` sur hub-dev).
 
