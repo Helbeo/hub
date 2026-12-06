@@ -84,3 +84,59 @@ select o.id, i.email, i.code, now() + interval '30 days', m.user_id
 -- -----------------------------------------------------------------------------
 select platform.set_org_module('demo-a', 'pronos', true);
 select platform.set_org_module('demo-a', 'kollex', true);
+
+-- -----------------------------------------------------------------------------
+-- PRONOS (P4a) : catalogue fictif et un concours ouvert sur demo-a, pour les tests de
+-- bout en bout (dates relatives au moment du seed). Intitulés génériques seulement.
+-- Équipes absentes des jeux d'essai pgTAP (noms uniques par sport).
+-- demo-b a aussi un concours (module non activé) : il ne doit jamais apparaître sur
+-- demo-a, même pour le super-admin (tests/e2e/08-super-admin.spec.ts).
+-- -----------------------------------------------------------------------------
+with comp as (
+  insert into pronos.competitions (sport, name, season, starts_at, ends_at)
+  values ('football', 'Coupe de démonstration', '2026', now() - interval '2 days', now() + interval '40 days')
+  returning id
+), etapes as (
+  insert into pronos.stages (competition_id, code, name, position, knockout)
+  select comp.id, s.code, s.name, s.position, s.knockout
+    from comp, (values ('groupes', 'Phase de groupes', 1, false), ('finale', 'Finale', 9, true)) as s (code, name, position, knockout)
+  returning id, code, competition_id
+), equipes as (
+  insert into pronos.teams (sport, name, short_name, flag)
+  values ('football', 'Portugal', 'POR', 'pt'), ('football', 'Italie', 'ITA', 'it'),
+         ('football', 'Brésil', 'BRA', 'br'), ('football', 'Japon', 'JPN', 'jp')
+  on conflict (sport, name) do update set flag = excluded.flag
+  returning id, name
+)
+insert into pronos.matches (competition_id, stage_id, home_team_id, away_team_id, home_label, away_label, kickoff_at, status, home_score, away_score, external_ref)
+select e.competition_id, e.id, h.id, a.id, m.hl, m.al, now() + m.decalage, m.statut, m.hs, m.as_, m.ref
+  from (values
+    ('groupes', 'Portugal', 'Italie', null, null, interval '2 days', 'prevu', null::smallint, null::smallint, 'demo-m1'),
+    ('groupes', 'Brésil', 'Japon',   null, null, interval '3 days', 'prevu', null, null, 'demo-m2'),
+    ('groupes', 'Italie', 'Japon',   null, null, interval '-1 day', 'termine', 2::smallint, 1::smallint, 'demo-m3'),
+    ('finale',  null, null, 'Vainqueur A', 'Vainqueur B', interval '30 days', 'prevu', null, null, 'demo-m4')
+  ) as m (etape, hn, an, hl, al, decalage, statut, hs, as_, ref)
+  join etapes e on e.code = m.etape
+  left join equipes h on h.name = m.hn
+  left join equipes a on a.name = m.an;
+
+with o as (select id, subdomain from platform.organizations where subdomain in ('demo-a', 'demo-b')),
+     c as (select id from pronos.competitions where name = 'Coupe de démonstration')
+insert into pronos.contests (org_id, kind, competition_id, title, status, closes_at, resolves_at)
+select o.id, 'evenement', c.id, case o.subdomain when 'demo-a' then 'Coupe de démonstration' else 'Concours Démo B' end,
+       'ouvert', now() + interval '40 days', now() + interval '41 days'
+  from o, c;
+
+insert into pronos.questions (org_id, contest_id, kind, match_id, competition_id, position)
+select ct.org_id, ct.id, 'score', m.id, m.competition_id, row_number() over (partition by ct.id order by m.kickoff_at)
+  from pronos.contests ct join pronos.matches m on m.competition_id = ct.competition_id;
+
+insert into pronos.questions (org_id, contest_id, kind, label, locks_at, position, points)
+select ct.org_id, ct.id, 'oui_non', 'Y aura-t-il une prolongation en finale ?', now() + interval '20 days', 10, 3
+  from pronos.contests ct join platform.organizations o on o.id = ct.org_id where o.subdomain = 'demo-a';
+
+insert into pronos.contest_rules (contest_id, org_id, version, body)
+select ct.id, ct.org_id, 1,
+       'Concours gratuit, sans mise ni contrepartie financière, réservé aux membres du CSE.' || chr(10) ||
+       'Score exact : 3 points. Bon résultat : 1 point. Pronostics modifiables jusqu''au coup d''envoi.'
+  from pronos.contests ct;

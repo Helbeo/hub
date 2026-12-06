@@ -1,0 +1,70 @@
+-- =============================================================================
+-- PRONOS — jeu de démonstration de hub-dev (P4a) : un concours ouvert sur demo-a,
+-- pour essayer les écrans salarié. À coller en entier dans le SQL Editor de hub-dev
+-- (jamais en production : refusé si le CSE demo-a n'existe pas). Testé par pgTAP
+-- (supabase/tests/63_pronos_demo_dev.test.sql). Données fictives, intitulés génériques.
+--
+-- « Coupe d'essai » : 2 matchs à venir (J+2, J+3), 1 match terminé (J-1, 2-1),
+-- 1 finale à l'affiche inconnue (J+30), 1 question oui/non (clôture J+20),
+-- règlement version 1. Refuse de tourner deux fois.
+-- =============================================================================
+do $demo$
+declare
+  v_org   uuid;
+  v_comp  uuid;
+  v_grp   uuid;
+  v_fin   uuid;
+  v_c     uuid;
+begin
+  select id into v_org from platform.organizations where subdomain = 'demo-a';
+  if v_org is null then
+    raise exception 'CSE demo-a introuvable : ce script ne sert que sur hub-dev.';
+  end if;
+  if exists (select 1 from pronos.competitions where name = 'Coupe d''essai') then
+    raise exception 'Démonstration PRONOS déjà installée (Coupe d''essai).';
+  end if;
+  if not exists (select 1 from platform.org_modules where org_id = v_org and module = 'pronos' and disabled_at is null) then
+    raise exception 'PRONOS n''est pas actif sur demo-a.';
+  end if;
+
+  insert into pronos.competitions (sport, name, season, starts_at, ends_at)
+  values ('football', 'Coupe d''essai', '2026', now() - interval '2 days', now() + interval '40 days')
+  returning id into v_comp;
+  insert into pronos.stages (competition_id, code, name, position, knockout)
+  values (v_comp, 'groupes', 'Phase de groupes', 1, false) returning id into v_grp;
+  insert into pronos.stages (competition_id, code, name, position, knockout)
+  values (v_comp, 'finale', 'Finale', 9, true) returning id into v_fin;
+
+  insert into pronos.teams (sport, name, short_name, flag) values
+    ('football', 'Pays-Bas', 'NED', 'nl'), ('football', 'Belgique', 'BEL', 'be'),
+    ('football', 'Maroc', 'MAR', 'ma'), ('football', 'Canada', 'CAN', 'ca')
+  on conflict (sport, name) do nothing;
+
+  insert into pronos.matches (competition_id, stage_id, home_team_id, away_team_id, home_label, away_label, kickoff_at, status, home_score, away_score)
+  select v_comp, case when m.etape = 'finale' then v_fin else v_grp end,
+         (select t.id from pronos.teams t where t.sport = 'football' and t.name = m.hn),
+         (select t.id from pronos.teams t where t.sport = 'football' and t.name = m.an),
+         m.hl, m.al, now() + m.decalage, m.statut, m.hs, m.as_
+    from (values
+      ('groupes', 'Pays-Bas', 'Belgique', null, null, interval '2 days', 'prevu', null::smallint, null::smallint),
+      ('groupes', 'Maroc', 'Canada', null, null, interval '3 days', 'prevu', null, null),
+      ('groupes', 'Belgique', 'Maroc', null, null, interval '-1 day', 'termine', 2::smallint, 1::smallint),
+      ('finale', null, null, 'Vainqueur A', 'Vainqueur B', interval '30 days', 'prevu', null, null)
+    ) as m (etape, hn, an, hl, al, decalage, statut, hs, as_);
+
+  insert into pronos.contests (org_id, kind, competition_id, title, status, closes_at, resolves_at)
+  values (v_org, 'evenement', v_comp, 'Coupe d''essai', 'ouvert', now() + interval '40 days', now() + interval '41 days')
+  returning id into v_c;
+
+  insert into pronos.questions (org_id, contest_id, kind, match_id, competition_id, position)
+  select v_org, v_c, 'score', m.id, v_comp, row_number() over (order by m.kickoff_at)
+    from pronos.matches m where m.competition_id = v_comp;
+  insert into pronos.questions (org_id, contest_id, kind, label, locks_at, position, points)
+  values (v_org, v_c, 'oui_non', 'Y aura-t-il une prolongation en finale ?', now() + interval '20 days', 10, 3);
+
+  insert into pronos.contest_rules (contest_id, org_id, version, body)
+  values (v_c, v_org, 1,
+          'Concours gratuit, sans mise ni contrepartie financière, réservé aux membres du CSE.' || chr(10) ||
+          'Score exact : 3 points. Bon résultat : 1 point. Pronostics modifiables jusqu''au coup d''envoi.');
+end
+$demo$;

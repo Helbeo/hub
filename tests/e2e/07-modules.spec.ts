@@ -28,7 +28,7 @@ async function autrePersonne(browser: Browser, ip: string): Promise<{ context: B
 }
 
 // Textes du module : ne doivent jamais partir vers un compte qui n'y a pas accès.
-const TEXTES_MODULE = ["bientôt disponible", "Les pronostics entre collègues", "module-pronos"];
+const TEXTES_MODULE = ["Coupe de démonstration", "À pronostiquer", "Concours en cours", "module-pronos"];
 
 test("membre de demo-a : tuiles Kollex (en premier, vers kollex.fr) et PRONOS sur l'accueil, page /pronos", async ({ page }) => {
   await depuisIp(page, "10.8.0.1");
@@ -46,7 +46,7 @@ test("membre de demo-a : tuiles Kollex (en premier, vers kollex.fr) et PRONOS su
 
   await tuiles.filter({ hasText: "PRONOS" }).click();
   await expect(page).toHaveURL(`${A}/pronos`);
-  await expect(page.getByRole("heading", { name: "PRONOS — bientôt disponible" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "PRONOS", exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByTestId("nom-cse")).toHaveText("CSE Démo A");
   await page.getByRole("link", { name: "Retour à l'accueil" }).click();
   await expect(connecte(page)).toBeVisible();
