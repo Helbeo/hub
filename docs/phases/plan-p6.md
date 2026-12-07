@@ -1,6 +1,6 @@
 # Plan — P6 : écran Éditeur des scores
 
-Statut : **codé, PR à relire.** Migration 15 (`20261215000015_pronos_editeur.sql`).
+Statut : **fusionné (PR 14, 07/12/2026), migration 15 passée sur hub-dev le 07/12.** Migration 15 (`20261215000015_pronos_editeur.sql`).
 
 ## 1. Base (migration 15)
 

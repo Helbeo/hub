@@ -28,6 +28,7 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | P5a | PRONOS : écrans admin du concours (liste, création depuis une compétition, réglages et barème, règlement, ouverture et fin) | [demande](demande-p5a.md) | [plan](plan-p5a.md) |
 | P5b | PRONOS : questions de l'admin (libres, « Qui se qualifie ? », modification, annulation, nouveaux matchs), bonnes réponses, exclusion d'un participant | [demande](demande-p5b.md) | [plan](plan-p5b.md) |
 | P6 | PRONOS : écran Éditeur des scores (super-admins) : résultat et statut des matchs du catalogue, affiche des phases finales, coup d'envoi (migration 15) | [demande](demande-p6.md) | [plan](plan-p6.md) |
+| P7 | PRONOS : concours des CSE : matchs personnalisés, concours internes sur n'importe quel sujet, score d'un match saisi par l'admin pour son concours (migration 16) | [demande](demande-p7.md) | [plan](plan-p7.md) |
 | J1 | JARGO : socle du module (mot du jour par CSE, parties, essais, solution cachée), page protégée | [demande](demande-j1.md) | [plan](plan-j1.md) |
 
 Besoins de PRONOS envers le socle : [besoins-socle-pronos.md](besoins-socle-pronos.md).
