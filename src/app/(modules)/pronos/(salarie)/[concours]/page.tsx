@@ -4,6 +4,8 @@
 // Puis « Mes ligues » (P8) : les mini-ligues dont l'utilisateur est membre.
 // Au premier pronostic (ou après une nouvelle version du règlement), la fenêtre
 // « Je participe » demande d'accepter le règlement (saisie-prono.tsx).
+// Sur ordinateur (P9) : questions à gauche ; à droite, ma participation, le classement et
+// mes ligues (même contenu que sur téléphone, plus l'encart « Ma participation »).
 // Concours inconnu, d'un autre CSE ou en brouillon → introuvable.
 import { Suspense } from "react";
 import Link from "next/link";
@@ -25,7 +27,20 @@ import {
   lireReglement,
   lireUnConcours,
 } from "@/lib/pronos";
-import { equipesMatchPerso, etatSaisie, nomParticipant, resumeProno, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
+import {
+  dateCoupEnvoi,
+  equipesMatchPerso,
+  etatSaisie,
+  instantVerrouillage,
+  nomParticipant,
+  rangCourt,
+  resumeProno,
+  revelee,
+  trierQuestions,
+  type QuestionLue,
+} from "@/lib/pronos-regles";
+import { Chiffres, Colonnes, Encart, EnTetePage, Lateral, Principal } from "@/components/pronos/mise-en-page";
+import { cn } from "@/lib/utils";
 import { Squelette } from "@/components/squelette";
 
 export default function PageConcours({ params }: PageProps<"/pronos/[concours]">) {
@@ -84,9 +99,14 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
   // Règlement à accepter avant le prochain pronostic : jamais accepté, ou nouvelle version.
   const aAccepter = reglement && accepte !== reglement.version ? reglement : null;
 
+  // Panneau latéral sur ordinateur (P9) : ma participation, calculée sur les lectures déjà faites.
+  const comptes = pronos.filter((p) => p.points != null);
+  const prochaine = ouvertes[0] ? instantVerrouillage(ouvertes[0]) : null;
+  const sansProno = ouvertes.filter((q) => !pronoDe(q)).length;
+
   return (
-    <section className="flex flex-col gap-6" data-testid="concours-page">
-      <div className="flex flex-col gap-2">
+    <Colonnes testId="concours-page">
+      <EnTetePage>
         <h1 className={classeTitre}>{concours.title}</h1>
         <p className="text-sm text-kl-text-2" data-testid="bareme">
           Score exact : {pts(concours.points_exact)} · Bon résultat : {pts(concours.points_outcome)}
@@ -95,110 +115,141 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
         {concours.status === "termine" ? <Message>Ce concours est terminé.</Message> : null}
         {exclu ? <Message type="erreur">Votre participation est suspendue par l&apos;organisateur.</Message> : null}
         {reglement ? (
-          <details className="rounded-kl-control bg-kl-surface-2 px-3 py-2 text-sm">
+          <details className="rounded-kl-control bg-kl-surface-2 px-3 py-2 text-sm lg:max-w-3xl">
             <summary className="cursor-pointer font-medium">Règlement (version {reglement.version})</summary>
             <div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-line text-kl-text-2">{reglement.body}</div>
           </details>
         ) : null}
-      </div>
+      </EnTetePage>
 
-      {concours.status === "ouvert" ? (
-        <div className="flex flex-col gap-3" data-testid="ouvertes">
-          <h2 className={classeSection}>À pronostiquer</h2>
-          {ouvertes.length === 0 ? <p className="text-sm text-muted-foreground">Rien à pronostiquer pour le moment.</p> : null}
-          <ul className="flex flex-col gap-3">
-            {ouvertes.map((q) => (
-              <li key={q.id} id={`q-${q.id}`} className="flex flex-col gap-3 rounded-kl-control bg-kl-surface-2 p-4" data-testid="question">
-                <EnTeteQuestion q={q} />
-                {exclu ? null : (
-                  <SaisieProno
-                    question={{ id: q.id, kind: q.kind, choix: q.choix, domicile: equipeCourte(q, "home"), exterieur: equipeCourte(q, "away") }}
-                    prono={pronoDe(q)}
-                    reglement={reglement}
-                    aAccepter={aAccepter?.version ?? null}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <div className="flex flex-col gap-3" data-testid="bloc-classement">
-        <h2 className={classeSection}>Classement</h2>
-        {lignes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Le classement apparaîtra après les premiers matchs comptés.</p>
-        ) : (
-          <>
-            <div className="rounded-kl-control bg-kl-surface-2/60">
-              <TableauClassement concours={id} lignes={lignes} />
-            </div>
-            <p className="text-xs text-kl-muted">
-              {classement.length} participant{classement.length > 1 ? "s" : ""}
-              {miseAJour ? ` · mis à jour le ${miseAJour}` : ""}
-            </p>
-          </>
-        )}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {classement.length > 0 ? (
-            <Link href={`/pronos/${id}/classement`} className={classeBoutonSecondaire}>Classement complet</Link>
-          ) : null}
-          {participation ? (
-            <Link href={`/pronos/${id}/participant/${participation.id}`} className={classeBoutonSecondaire}>Mes points</Link>
-          ) : null}
-        </div>
-      </div>
-
-      {ligues.length > 0 ? (
-        <div className="flex flex-col gap-3" data-testid="mes-ligues">
-          <h2 className={classeSection}>Mes ligues</h2>
-          <ul className="flex flex-col divide-y divide-kl-line rounded-kl-control bg-kl-surface-2">
-            {ligues.map((l) => (
-              <li key={l.id}>
-                <Link href={`/pronos/${id}/ligue/${l.id}`} className="flex items-center justify-between gap-3 p-4 font-medium hover:underline">
-                  {l.name}
-                  <span aria-hidden className="text-kl-muted">›</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {closes.length > 0 ? (
-        <div className="flex flex-col gap-3" data-testid="closes">
-          <h2 className={classeSection}>Pronostics clos</h2>
-          <ul className="flex flex-col divide-y divide-kl-line rounded-kl-control bg-kl-surface-2">
-            {closes.map((q) => {
-              const p = pronoDe(q);
-              const etat = etatSaisie(q, maintenant);
-              return (
-                <li key={q.id} className="flex flex-col gap-1 p-4" data-testid="question-close">
+      <Principal>
+        {concours.status === "ouvert" ? (
+          <div className="flex flex-col gap-3 max-lg:order-1" data-testid="ouvertes">
+            <h2 className={classeSection}>À pronostiquer</h2>
+            {ouvertes.length === 0 ? <p className="text-sm text-muted-foreground">Rien à pronostiquer pour le moment.</p> : null}
+            <ul className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:items-start">
+              {ouvertes.map((q) => (
+                <li key={q.id} id={`q-${q.id}`} className="flex flex-col gap-3 rounded-kl-control bg-kl-surface-2 p-4" data-testid="question">
                   <EnTeteQuestion q={q} />
-                  <p className="text-sm text-kl-text-2">
-                    Mon prono : <span className="font-semibold text-kl-text">{p ? resumeProno(q, p) : "aucun"}</span>
-                    {p?.is_default ? " (1-1 par défaut)" : ""}
-                    {p?.points != null ? <span className="font-semibold text-kl-accent-text"> · {pts(p.points)}</span> : null}
-                  </p>
-                  {revelee(q, maintenant) ? (
-                    <Link
-                      href={`/pronos/${id}/question/${q.id}`}
-                      className="self-start text-sm font-medium text-kl-accent-text underline-offset-4 hover:underline"
-                    >
-                      Voir les pronos des autres
-                    </Link>
-                  ) : null}
-                  {!etat.ouverte && etat.raison === "reportee" ? <p className="text-xs text-kl-muted">Match reporté : en attente d&apos;une nouvelle date.</p> : null}
-                  {!etat.ouverte && etat.raison === "affiche" ? <p className="text-xs text-kl-muted">Affiche pas encore connue.</p> : null}
+                  {exclu ? null : (
+                    <SaisieProno
+                      question={{ id: q.id, kind: q.kind, choix: q.choix, domicile: equipeCourte(q, "home"), exterieur: equipeCourte(q, "away") }}
+                      prono={pronoDe(q)}
+                      reglement={reglement}
+                      aAccepter={aAccepter?.version ?? null}
+                    />
+                  )}
                 </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
-      <Link href="/pronos" className={classeBoutonSecondaire}>Tous les concours</Link>
-    </section>
+        {closes.length > 0 ? (
+          <div className="flex flex-col gap-3 max-lg:order-4" data-testid="closes">
+            <h2 className={classeSection}>Pronostics clos</h2>
+            <ul className="flex flex-col divide-y divide-kl-line rounded-kl-control bg-kl-surface-2">
+              {closes.map((q) => {
+                const p = pronoDe(q);
+                const etat = etatSaisie(q, maintenant);
+                return (
+                  <li key={q.id} className="flex flex-col gap-1 p-4" data-testid="question-close">
+                    <EnTeteQuestion q={q} />
+                    <p className="text-sm text-kl-text-2">
+                      Mon prono : <span className="font-semibold text-kl-text">{p ? resumeProno(q, p) : "aucun"}</span>
+                      {p?.is_default ? " (1-1 par défaut)" : ""}
+                      {p?.points != null ? <span className="font-semibold text-kl-accent-text"> · {pts(p.points)}</span> : null}
+                    </p>
+                    {revelee(q, maintenant) ? (
+                      <Link
+                        href={`/pronos/${id}/question/${q.id}`}
+                        className="self-start text-sm font-medium text-kl-accent-text underline-offset-4 hover:underline"
+                      >
+                        Voir les pronos des autres
+                      </Link>
+                    ) : null}
+                    {!etat.ouverte && etat.raison === "reportee" ? <p className="text-xs text-kl-muted">Match reporté : en attente d&apos;une nouvelle date.</p> : null}
+                    {!etat.ouverte && etat.raison === "affiche" ? <p className="text-xs text-kl-muted">Affiche pas encore connue.</p> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+
+        <Link href="/pronos" className={cn(classeBoutonSecondaire, "max-lg:order-5 lg:w-auto lg:self-start")}>Tous les concours</Link>
+      </Principal>
+
+      <Lateral titre="Classement et ma participation">
+        <Encart titre="Ma participation" testId="ma-participation">
+          {participation ? (
+            <>
+              <Chiffres
+                items={[
+                  { libelle: "Rang", valeur: maLigne ? rangCourt(maLigne.rank) : "—" },
+                  { libelle: "Points", valeur: maLigne?.points ?? 0 },
+                  { libelle: "Scores exacts", valeur: maLigne?.exact_count ?? 0 },
+                  { libelle: "Bons résultats", valeur: maLigne?.outcome_count ?? 0 },
+                ]}
+              />
+              <p className="text-sm text-kl-text-2">
+                {pronos.length} prono{pronos.length > 1 ? "s" : ""} enregistré{pronos.length > 1 ? "s" : ""}
+                {comptes.length > 0 ? `, dont ${comptes.length} déjà compté${comptes.length > 1 ? "s" : ""}` : ""}.
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-kl-text-2">Pas encore inscrit : votre premier pronostic vous inscrit au concours.</p>
+          )}
+          {concours.status === "ouvert" && prochaine ? (
+            <p className="text-sm text-kl-text-2">
+              Prochaine clôture : <span className="font-semibold text-kl-text">{dateCoupEnvoi(prochaine)}</span>
+              {sansProno > 0 ? <span className="text-kl-accent-text"> · {sansProno} prono{sansProno > 1 ? "s" : ""} à faire</span> : null}
+            </p>
+          ) : null}
+        </Encart>
+
+        <div className="flex flex-col gap-3 max-lg:order-2 lg:rounded-kl-control lg:bg-kl-surface-2 lg:p-4" data-testid="bloc-classement">
+          <h2 className={cn(classeSection, "lg:text-[18px]")}>Classement</h2>
+          {lignes.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Le classement apparaîtra après les premiers matchs comptés.</p>
+          ) : (
+            <>
+              <div className="rounded-kl-control bg-kl-surface-2/60 lg:bg-kl-surface">
+                <TableauClassement concours={id} lignes={lignes} />
+              </div>
+              <p className="text-xs text-kl-muted">
+                {classement.length} participant{classement.length > 1 ? "s" : ""}
+                {miseAJour ? ` · mis à jour le ${miseAJour}` : ""}
+              </p>
+            </>
+          )}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+            {classement.length > 0 ? (
+              <Link href={`/pronos/${id}/classement`} className={classeBoutonSecondaire}>Classement complet</Link>
+            ) : null}
+            {participation ? (
+              <Link href={`/pronos/${id}/participant/${participation.id}`} className={classeBoutonSecondaire}>Mes points</Link>
+            ) : null}
+          </div>
+        </div>
+
+        {ligues.length > 0 ? (
+          <div className="flex flex-col gap-3 max-lg:order-3 lg:rounded-kl-control lg:bg-kl-surface-2 lg:p-4" data-testid="mes-ligues">
+            <h2 className={cn(classeSection, "lg:text-[18px]")}>Mes ligues</h2>
+            <ul className="flex flex-col divide-y divide-kl-line rounded-kl-control bg-kl-surface-2 lg:bg-kl-surface">
+              {ligues.map((l) => (
+                <li key={l.id}>
+                  <Link href={`/pronos/${id}/ligue/${l.id}`} className="flex items-center justify-between gap-3 p-4 font-medium hover:underline">
+                    {l.name}
+                    <span aria-hidden className="text-kl-muted">›</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </Lateral>
+    </Colonnes>
   );
 }
 
