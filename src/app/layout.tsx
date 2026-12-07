@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   applicationName: PRODUIT,
   // Plateforme pas encore ouverte : pas de référencement (voir aussi robots.ts, X-Robots-Tag).
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
-  appleWebApp: { capable: true, title: PRODUIT, statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: PRODUIT, statusBarStyle: "default" },
   icons: { icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }] },
 };
 

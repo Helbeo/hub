@@ -2,10 +2,15 @@
 //  - barre du navigateur (viewport.themeColor) et icône installée (manifeste) ;
 //  - pages HTML minimales renvoyées par le proxy (404 « CSE introuvable », 503), sans feuille
 //    de style ni ressource externe.
-// Elles doivent rester égales aux tokens du thème sombre (src/styles/design-tokens.css) :
-// vérifié par tests/unit/design-tokens.test.ts. Fichier autorisé par scripts/check-colors.mjs.
+// Thème clair « menthe » (D1) : elles doivent rester égales aux tokens --hub-* de
+// src/styles/design-tokens.css : vérifié par tests/unit/design-tokens.test.ts.
+// Fichier autorisé par scripts/check-colors.mjs.
 export const THEME_COLORS = {
-  background: "#10131B", // --kl-bg
-  text: "#F2EFE8", // --kl-text
-  muted: "#9CA3B4", // --kl-muted
+  background: "#F4F7F6", // --hub-bg
+  surface: "#FFFFFF", // --hub-surface
+  line: "#E2E9E6", // --hub-line
+  text: "#10131B", // --hub-text
+  muted: "#5B6170", // --hub-muted
+  mint: "#5FD9AD", // --hub-mint
+  mintStrong: "#1FB586", // --hub-mint-strong
 } as const;
