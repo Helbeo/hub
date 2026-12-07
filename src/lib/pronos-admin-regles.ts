@@ -172,15 +172,24 @@ export function texteReglement(v: unknown): Ok<string> | Ko {
  * Modèle de règlement proposé à la première publication. À faire valider juridiquement
  * (concours gratuit, lots, données personnelles) : l'admin du CSE l'adapte.
  */
-export function modeleReglement(titreConcours: string, nomCse: string): string {
+export function modeleReglement(titreConcours: string, nomCse: string, genre: "evenement" | "quotidien" = "evenement"): string {
+  const sport = genre === "evenement";
   return [
     `Règlement du concours « ${titreConcours} » organisé par ${nomCse}.`,
     "",
-    "1. Participation gratuite, sans mise ni contrepartie financière, réservée aux membres du CSE.",
-    "2. Chaque pronostic est modifiable jusqu'au coup d'envoi du match (ou jusqu'à la clôture de la question), puis verrouillé.",
-    "3. Points : voir le barème affiché sur la page du concours. Un match sans résultat officiel ne compte pas.",
-    "4. Égalités départagées par le nombre de scores exacts, puis de bons résultats, puis la date d'inscription.",
-    "5. Les pronostics de chacun deviennent visibles des autres participants au coup d'envoi.",
+    "1. Participation gratuite, libre et facultative, sans mise ni contrepartie financière, réservée aux membres du CSE. Elle n'a aucun lien avec l'évaluation ni la rémunération.",
+    sport
+      ? "2. Chaque pronostic est modifiable jusqu'au coup d'envoi du match (ou jusqu'à la clôture de la question), puis verrouillé."
+      : "2. Chaque réponse est modifiable jusqu'à la clôture de la question (ou au coup d'envoi d'un match), puis verrouillée.",
+    sport
+      ? "3. Points : voir le barème affiché sur la page du concours. Un match sans résultat officiel ne compte pas."
+      : "3. Points : indiqués pour chaque question (barème du concours pour un match). Une question annulée ne compte pour personne.",
+    sport
+      ? "4. Égalités départagées par le nombre de scores exacts, puis de bons résultats, puis la date d'inscription."
+      : "4. Égalités départagées par le nombre de scores exacts sur les matchs, puis de bons résultats, puis la date d'inscription (la plus ancienne d'abord).",
+    sport
+      ? "5. Les pronostics de chacun deviennent visibles des autres participants au coup d'envoi, avec leur nom."
+      : "5. Les réponses de chacun deviennent visibles des autres participants à la clôture de la question, avec leur nom.",
     "6. Lots éventuels : précisés par le CSE.",
     "7. Le CSE peut suspendre la participation d'un membre en cas d'abus.",
   ].join("\n");
@@ -339,4 +348,35 @@ export function actionsQuestion(q: QuestionPourAdmin, o: { revelee: boolean; pro
 /** Une clôture modifiable ? Non pour « Qui se qualifie ? » (elle suit le coup d'envoi du match). */
 export function clotureModifiable(q: { about_match_id: string | null }): boolean {
   return q.about_match_id === null;
+}
+
+// -----------------------------------------------------------------------------
+// P7 : matchs personnalisés du CSE (question de score libre « Équipe A – Équipe B »)
+// -----------------------------------------------------------------------------
+
+function equipe(v: unknown, nom: string): Ok<string> | Ko {
+  const t = texte(v).replace(/\s+/g, " ");
+  if (t.length < 1 || t.length > 60) return ko(`${nom} : 1 à 60 caractères.`);
+  if (t.includes("–")) return ko(`${nom} : sans tiret long (–).`);
+  return { ok: true, valeur: t };
+}
+
+/**
+ * Paramètres de pronos.add_question pour un match du CSE : question de score, intitulé
+ * « Équipe A – Équipe B », clôture au coup d'envoi (obligatoire, heure de Paris).
+ * Points comptés avec le barème du concours, comme un match du catalogue.
+ */
+export function parametresMatchPerso(concours: string, f: (nom: string) => unknown): Ok<ParamsQuestion> | Ko {
+  if (!UUID.test(concours)) return ko("Concours introuvable.");
+  const a = equipe(f("domicile"), "Équipe à domicile");
+  if (!a.ok) return a;
+  const b = equipe(f("exterieur"), "Équipe à l'extérieur");
+  if (!b.ok) return b;
+  if (a.valeur.toLocaleLowerCase("fr") === b.valeur.toLocaleLowerCase("fr")) return ko("Choisissez deux équipes différentes.");
+  const envoi = date(f("coup_envoi"), "Coup d'envoi", true);
+  if (!envoi.ok) return envoi;
+  return {
+    ok: true,
+    valeur: { p_contest: concours, p_kind: "score", p_label: `${a.valeur} – ${b.valeur}`, p_locks_at: envoi.valeur, p_points: 3, p_choices: null },
+  };
 }

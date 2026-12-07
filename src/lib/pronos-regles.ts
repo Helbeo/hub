@@ -92,6 +92,19 @@ export function intitule(q: QuestionLue): string {
   return q.label ?? "Question";
 }
 
+/**
+ * Match personnalisé d'un CSE (P7) : question de score libre dont l'intitulé est
+ * « Équipe A – Équipe B » (posé par le formulaire « Ajouter un match »). Rend les deux
+ * équipes, ou null pour toute autre question.
+ */
+export function equipesMatchPerso(q: { kind: string; match?: unknown; label: string | null }): [string, string] | null {
+  if (q.kind !== "score" || q.match || !q.label) return null;
+  const parties = q.label.split(" – ");
+  if (parties.length !== 2) return null;
+  const [a, b] = parties.map((x) => x.trim());
+  return a && b ? [a, b] : null;
+}
+
 export function nomEquipe(equipe: Equipe | null, repli: string | null): string {
   return equipe?.name ?? repli ?? "À déterminer";
 }

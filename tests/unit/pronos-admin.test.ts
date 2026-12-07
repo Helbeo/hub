@@ -102,9 +102,13 @@ test("règlement : texte requis, 50 000 caractères au plus ; modèle sans vocab
   assert.equal(texteReglement("   ").ok, false);
   assert.equal(texteReglement("a".repeat(50_001)).ok, false);
   const modele = modeleReglement("Coupe", "CSE Démo");
-  assert.match(modele, /gratuite, sans mise ni contrepartie financière/);
+  assert.match(modele, /gratuite, libre et facultative, sans mise ni contrepartie financière/);
   assert.match(modele, /« Coupe » organisé par CSE Démo/);
   assert.doesNotMatch(modele, /\b(pari|cote|parier|gain)/i);
+  const interne = modeleReglement("Quiz de Noël", "CSE Démo", "quotidien");
+  assert.doesNotMatch(interne, /résultat officiel|coup d'envoi du match/, "concours interne : ni résultat officiel ni coup d'envoi en premier");
+  assert.match(interne, /clôture de la question/);
+  assert.doesNotMatch(interne, /\b(pari|cote|parier|gain)/i);
 });
 
 // -----------------------------------------------------------------------------
@@ -174,4 +178,31 @@ test("actions possibles sur une question (mêmes règles que P3)", () => {
   assert.deepEqual(actionsQuestion({ ...match, status: "annulee" }, { ...o, statutConcours: "brouillon" }).retablir, true);
   assert.deepEqual(actionsQuestion({ ...match, status: "annulee" }, o).retablir, false, "rétablir : brouillon seulement");
   assert.deepEqual(actionsQuestion(libre, { ...o, statutConcours: "termine" }), { modifier: false, resoudre: false, annuler: false, retablir: false, supprimer: false });
+});
+
+test("P7 : match du CSE → question de score « Équipe A – Équipe B », clôture au coup d'envoi", async () => {
+  const { parametresMatchPerso } = await import("../../src/lib/pronos-admin-regles.ts");
+  const { equipesMatchPerso } = await import("../../src/lib/pronos-regles.ts");
+  const C = "11111111-1111-4111-8111-111111111111";
+  const f = (o: Record<string, string>) => (n: string) => o[n] ?? null;
+  const r = parametresMatchPerso(C, f({ domicile: " Compta  ", exterieur: "Informatique", coup_envoi: "2027-06-15T18:30" }));
+  assert.deepEqual(r, {
+    ok: true,
+    valeur: { p_contest: C, p_kind: "score", p_label: "Compta – Informatique", p_locks_at: "2027-06-15T16:30:00.000Z", p_points: 3, p_choices: null },
+  }, "été : Paris = UTC+2");
+  const erreur = (o: Record<string, string>) => {
+    const x = parametresMatchPerso(C, f(o));
+    return x.ok ? null : x.erreur;
+  };
+  assert.equal(erreur({ domicile: "", exterieur: "B", coup_envoi: "2027-06-15T18:30" }), "Équipe à domicile : 1 à 60 caractères.");
+  assert.equal(erreur({ domicile: "A", exterieur: "x".repeat(61), coup_envoi: "2027-06-15T18:30" }), "Équipe à l'extérieur : 1 à 60 caractères.");
+  assert.equal(erreur({ domicile: "A – B", exterieur: "C", coup_envoi: "2027-06-15T18:30" }), "Équipe à domicile : sans tiret long (–).");
+  assert.equal(erreur({ domicile: "Compta", exterieur: "compta", coup_envoi: "2027-06-15T18:30" }), "Choisissez deux équipes différentes.");
+  assert.equal(erreur({ domicile: "A", exterieur: "B", coup_envoi: "" }), "Coup d'envoi : date requise.");
+  assert.equal(parametresMatchPerso("x", f({})).ok, false);
+
+  assert.deepEqual(equipesMatchPerso({ kind: "score", label: "Compta – Informatique" }), ["Compta", "Informatique"]);
+  assert.equal(equipesMatchPerso({ kind: "score", label: "Score de la finale ?" }), null, "question de score ordinaire");
+  assert.equal(equipesMatchPerso({ kind: "oui_non", label: "A – B" }), null, "pas une question de score");
+  assert.equal(equipesMatchPerso({ kind: "score", match: {}, label: null }), null, "match du catalogue");
 });
