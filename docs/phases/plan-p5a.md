@@ -1,6 +1,6 @@
 # Plan — P5a : écrans admin du concours (concours, réglages, règlement, ouverture)
 
-Statut : **codé, PR à relire.** Aucune migration : les fonctions de P3 font tout.
+Statut : **fusionné (PR 12, 07/12/2026).** Aucune migration : les fonctions de P3 font tout.
 
 ## 1. Écrans (`/pronos/admin`, thème clair de l'administration)
 

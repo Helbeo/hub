@@ -2,11 +2,12 @@
 
 // Formulaires de l'administration des concours PRONOS (P5a). Les actions revérifient
 // tout et la base a le dernier mot (fonctions de P3) : ces écrans n'affichent que son verdict.
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { changerStatut, creerConcours, modifierConcours, publierReglement, type ResultatAdmin } from "@/app/(modules)/pronos/admin/actions";
 import { classeFenetre, classeFond, classeBoutonDanger } from "@/components/admin/commun";
 import { cn } from "@/lib/utils";
+import { useFormulaire } from "@/components/pronos-admin/use-formulaire";
 import { Message, classeBouton, classeBoutonSecondaire, classeChamp, classeLibelle, classeSection } from "@/components/ecran-cse";
 
 function Retour({ resultat }: { resultat: ResultatAdmin }) {
@@ -27,10 +28,10 @@ function Champ({ libelle, children, aide }: { libelle: string; children: React.R
 export type OptionCompetition = { id: string; libelle: string };
 
 export function FormulaireNouveau({ competitions }: { competitions: readonly OptionCompetition[] }) {
-  const [resultat, action, enCours] = useActionState<ResultatAdmin, FormData>(creerConcours, null);
+  const [resultat, onSubmit, enCours] = useFormulaire(creerConcours);
   const [genre, setGenre] = useState<"evenement" | "quotidien">(competitions.length > 0 ? "evenement" : "quotidien");
   return (
-    <form action={action} className="flex flex-col gap-4" data-testid="formulaire-nouveau">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" data-testid="formulaire-nouveau">
       <fieldset className="flex flex-col gap-2">
         <legend className={classeLibelle}>Type de concours</legend>
         <label className="flex items-start gap-2 text-sm">
@@ -91,10 +92,10 @@ export type ValeursReglages = {
 };
 
 export function FormulaireReglages({ v }: { v: ValeursReglages }) {
-  const [resultat, action, enCours] = useActionState<ResultatAdmin, FormData>(modifierConcours, null);
+  const [resultat, onSubmit, enCours] = useFormulaire(modifierConcours);
   const fige = !v.brouillon;
   return (
-    <form action={action} className="flex flex-col gap-4" data-testid="formulaire-reglages">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" data-testid="formulaire-reglages">
       <input type="hidden" name="concours" value={v.concours} />
       <Champ libelle="Titre">
         <input name="titre" required maxLength={120} defaultValue={v.titre} className={classeChamp} />
@@ -146,9 +147,9 @@ export function FormulaireReglages({ v }: { v: ValeursReglages }) {
 }
 
 export function FormulaireReglement({ concours, texte, version, ouvert }: { concours: string; texte: string; version: number | null; ouvert: boolean }) {
-  const [resultat, action, enCours] = useActionState<ResultatAdmin, FormData>(publierReglement, null);
+  const [resultat, onSubmit, enCours] = useFormulaire(publierReglement);
   return (
-    <form action={action} className="flex flex-col gap-3" data-testid="formulaire-reglement">
+    <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="formulaire-reglement">
       <input type="hidden" name="concours" value={concours} />
       <Champ
         libelle={version ? `Règlement (version ${version} en vigueur)` : "Règlement (pas encore publié)"}

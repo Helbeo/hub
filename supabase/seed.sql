@@ -167,3 +167,9 @@ select p.org_id, p.contest_id, q.id, p.id, v.h, v.a
 
 select pronos_private.recompute_contest(c.id)
   from pronos.contests c join platform.organizations o on o.id = c.org_id where o.subdomain = 'demo-a';
+
+-- PRONOS (P5b) : question libre déjà verrouillée sur demo-a, sans pronostic, pour saisir
+-- sa bonne réponse dans l'administration (tests/e2e/11-pronos-admin.spec.ts).
+insert into pronos.questions (org_id, contest_id, kind, label, locks_at, position, points)
+select ct.org_id, ct.id, 'oui_non', 'Un penalty lors du match d''ouverture ?', now() - interval '1 day', 11, 3
+  from pronos.contests ct join platform.organizations o on o.id = ct.org_id where o.subdomain = 'demo-a';

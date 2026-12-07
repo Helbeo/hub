@@ -24,10 +24,10 @@ export type ReglementLu = { version: number; body: string };
 const CHAMPS_CONCOURS = "id, title, status, kind, closes_at, points_exact, points_outcome, points_goal_diff";
 
 const CHAMPS_QUESTION =
-  "id, contest_id, kind, label, locks_at, status, position, points, revealed_at, " +
+  "id, contest_id, kind, label, locks_at, status, position, points, revealed_at, match_id, about_match_id, " +
   "answer_home, answer_away, answer_choice_id, answer_number, answer_bool, " +
   "match:matches!questions_match_id_competition_id_fkey(kickoff_at, status, home_score, away_score, home_label, away_label, " +
-  "stage:stages(name), home:teams!matches_home_team_id_fkey(name, flag), away:teams!matches_away_team_id_fkey(name, flag)), " +
+  "stage:stages(name, knockout), home:teams!matches_home_team_id_fkey(name, flag), away:teams!matches_away_team_id_fkey(name, flag)), " +
   "about:matches!questions_about_match_id_fkey(kickoff_at, status), " +
   "choix:question_choices!question_choices_question_id_org_id_fkey(id, label, position)";
 
@@ -183,14 +183,14 @@ export async function lireMesRangs(session: SessionOk, participations: readonly 
   return data ?? [];
 }
 
-export type ParticipantLu = { id: string; user_id: string | null; excluded_at: string | null };
+export type ParticipantLu = { id: string; user_id: string | null; excluded_at: string | null; joined_at: string };
 
 /** Participants d'un concours (anonymisés et exclus compris : à filtrer selon l'écran). */
 export async function lireParticipants(session: SessionOk, concours: string): Promise<ParticipantLu[]> {
   const db = await pronos();
   const { data, error } = await db
     .from("participants")
-    .select("id, user_id, excluded_at")
+    .select("id, user_id, excluded_at, joined_at")
     .eq("org_id", session.membership.org_id)
     .eq("contest_id", concours)
     .returns<ParticipantLu[]>();

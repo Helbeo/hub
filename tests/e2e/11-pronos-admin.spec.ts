@@ -1,4 +1,4 @@
-// PRONOS (P5a) : administration des concours par l'admin du CSE. Seed local : concours
+// PRONOS (P5a, P5b) : administration des concours par l'admin du CSE. Seed local : concours
 // « Coupe de démonstration » ouvert sur demo-a, compétition du même nom au catalogue
 // (4 matchs, phases « Phase de groupes » et « Finale »).
 // Parcours : nouveau concours en brouillon, réglages et barème, ouverture refusée sans
@@ -50,7 +50,7 @@ test("admin de demo-a : crée, règle, publie, ouvre puis termine un concours", 
   await page.getByRole("button", { name: "Créer le brouillon" }).click();
   await expect(page.getByRole("heading", { name: titre })).toBeVisible();
   await expect(page.getByTestId("admin-concours").getByTestId("statut")).toHaveText("Brouillon");
-  await expect(page.getByTestId("questions-admin").getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByTestId("bloc-questions")).toContainText("4 questions · 0 participant");
   await expect(page.getByTestId("condition-manquante")).toHaveText("Règlement publié");
   const urlAdmin = page.url();
   const id = urlAdmin.split("/").pop()!;
@@ -108,7 +108,7 @@ test("admin de demo-a : crée, règle, publie, ouvre puis termine un concours", 
   // Pas de lien d'administration pour un membre, et l'administration est introuvable.
   await pageMembre.goto(`${A}/pronos`);
   await expect(pageMembre.getByTestId("lien-admin-pronos")).toHaveCount(0);
-  for (const chemin of ["/pronos/admin", `/pronos/admin/${id}`, "/pronos/admin/nouveau"]) {
+  for (const chemin of ["/pronos/admin", `/pronos/admin/${id}`, "/pronos/admin/nouveau", `/pronos/admin/${id}/questions`, `/pronos/admin/${id}/participants`]) {
     await pageMembre.goto(`${A}${chemin}`);
     await expect(pageMembre.getByRole("heading", { name: "Page introuvable" }), chemin).toBeVisible();
     await expect(pageMembre.getByText("Concours PRONOS")).toHaveCount(0);
@@ -147,4 +147,88 @@ test("admin de demo-a : lien depuis l'administration ; concours inconnu → intr
     await page.goto(`${A}${chemin}`);
     await expect(page.getByRole("heading", { name: "Page introuvable" }), chemin).toBeVisible();
   }
+});
+
+test("admin de demo-a : questions (ajout, modification, suppression, annulation, bonne réponse) et participants", async ({ page }) => {
+  test.setTimeout(150_000);
+  const problemes: string[] = [];
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.11.3.1" });
+  await seConnecter(page, A, "admin@demo-a.test");
+  await page.goto(`${A}/pronos/admin`);
+  await page.getByTestId("concours-admin").filter({ hasText: /^Coupe de démonstration/ }).click();
+  await expect(page.getByTestId("bloc-questions")).toContainText("1 en attente de la bonne réponse");
+  await page.getByRole("link", { name: "Gérer les questions" }).click();
+  await expect(page.getByRole("heading", { name: "Questions" })).toBeVisible();
+  const questions = page.getByTestId("question-admin");
+  const avant = 6; // 5 questions du seed + le penalty verrouillé
+  await expect(questions).toHaveCount(avant);
+
+  // Question libre verrouillée : bonne réponse, puis affichée et corrigeable.
+  await expect(page.getByTestId("a-resoudre")).toContainText("1 question attend sa bonne réponse");
+  const penalty = questions.filter({ hasText: "Un penalty lors du match d'ouverture ?" });
+  await penalty.getByLabel("Oui").check();
+  await penalty.getByRole("button", { name: "Enregistrer la bonne réponse" }).click();
+  await expect(penalty.getByTestId("reponse-admin")).toHaveText("Bonne réponse : Oui");
+  await expect(penalty.getByTestId("etat-question")).toHaveText("Résolue");
+  await expect(page.getByTestId("a-resoudre")).toHaveCount(0);
+
+  // « Qui se qualifie ? » : la finale n'a pas encore d'affiche → aucun match proposé.
+  await expect(page.getByText("Aucun match à élimination directe à venir dont l'affiche est connue.")).toBeVisible();
+  // Nouveaux matchs : aucun depuis la création.
+  await page.getByRole("button", { name: "Ajouter les nouveaux matchs" }).click();
+  await expect(page.getByText("Aucun nouveau match au catalogue.")).toBeVisible();
+
+  // Ajout d'une question à choix, modification, puis suppression (aucun prono).
+  const formulaire = page.getByTestId("formulaire-question");
+  await formulaire.getByLabel("Type").selectOption("choix");
+  await formulaire.getByLabel("Question", { exact: true }).fill("Meilleure attaque ?");
+  await formulaire.getByLabel("Réponses proposées").fill("Portugal\nItalie\nPortugal");
+  await formulaire.getByRole("button", { name: "Ajouter la question" }).click();
+  await expect(formulaire.getByRole("alert")).toHaveText("Réponses : chacune une seule fois.");
+  await formulaire.getByLabel("Réponses proposées").fill("Portugal\nItalie\nBrésil");
+  await formulaire.getByLabel("Points").fill("5");
+  await formulaire.getByRole("button", { name: "Ajouter la question" }).click();
+  await expect(formulaire.getByRole("status")).toHaveText("Question ajoutée.");
+  await expect(questions).toHaveCount(avant + 1);
+  problemes.push(...(await contraste(page)));
+  await capturer(page, "28-pronos-admin-questions");
+
+  const nouvelle = questions.filter({ hasText: "Meilleure attaque ?" });
+  await expect(nouvelle).toContainText("5 pts · 0 prono");
+  await nouvelle.getByText("Modifier", { exact: true }).click();
+  await nouvelle.getByTestId("formulaire-modif-question").getByLabel("Question").fill("Meilleure attaque du tournoi ?");
+  await nouvelle.getByRole("button", { name: "Enregistrer" }).click();
+  const modifiee = questions.filter({ hasText: "Meilleure attaque du tournoi ?" });
+  await expect(modifiee.getByRole("status")).toHaveText("Question modifiée.");
+  await modifiee.getByRole("button", { name: "Supprimer" }).click();
+  await page.getByTestId("confirmation").getByRole("button", { name: "Supprimer" }).click();
+  await expect(questions.filter({ hasText: "Meilleure attaque" })).toHaveCount(0);
+  await expect(questions).toHaveCount(avant);
+
+  // Annulation (concours ouvert : définitive, pas de « Rétablir »).
+  await formulaire.getByLabel("Type").selectOption("nombre");
+  await formulaire.getByLabel("Question", { exact: true }).fill("Nombre de buts en finale ?");
+  await formulaire.getByRole("button", { name: "Ajouter la question" }).click();
+  await expect(formulaire.getByRole("status")).toHaveText("Question ajoutée.");
+  const buts = questions.filter({ hasText: "Nombre de buts en finale ?" });
+  await buts.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByTestId("confirmation")).toContainText("ne pourra pas être rétablie");
+  await page.getByTestId("confirmation").getByRole("button", { name: "Annuler la question" }).click();
+  await expect(buts.getByTestId("etat-question")).toHaveText("Annulée");
+  await expect(buts.getByRole("button", { name: "Rétablir" })).toHaveCount(0);
+
+  // Participants : exclure (confirmation), puis réintégrer.
+  await page.getByRole("link", { name: "Retour au concours" }).click();
+  await page.getByRole("link", { name: "Participants" }).click();
+  await expect(page.getByRole("heading", { name: "Participants" })).toBeVisible();
+  const superAdmin = page.getByTestId("participant-admin").filter({ hasText: "Super Admin Démo A" });
+  await superAdmin.getByRole("button", { name: "Exclure" }).click();
+  await page.getByTestId("confirmation").getByRole("button", { name: "Exclure" }).click();
+  await expect(superAdmin).toContainText("exclu");
+  problemes.push(...(await contraste(page)));
+  await capturer(page, "29-pronos-admin-participants");
+  await superAdmin.getByRole("button", { name: "Réintégrer" }).click();
+  await expect(superAdmin.getByRole("button", { name: "Exclure" })).toBeVisible();
+
+  expect(problemes).toEqual([]);
 });

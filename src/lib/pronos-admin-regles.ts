@@ -185,3 +185,158 @@ export function modeleReglement(titreConcours: string, nomCse: string): string {
     "7. Le CSE peut suspendre la participation d'un membre en cas d'abus.",
   ].join("\n");
 }
+
+// -----------------------------------------------------------------------------
+// P5b : questions, bonnes réponses, exclusion
+// -----------------------------------------------------------------------------
+
+export type TypeLibre = "choix" | "oui_non" | "nombre" | "score";
+export const LIBELLE_TYPE: Record<TypeLibre, string> = {
+  choix: "Choix parmi des réponses",
+  oui_non: "Oui / non",
+  nombre: "Nombre",
+  score: "Score (hors catalogue)",
+};
+
+function points(v: unknown): Ok<number> | Ko {
+  return entier(v, "Points", 0, 100);
+}
+
+function libelle(v: unknown): Ok<string> | Ko {
+  const t = texte(v);
+  return t.length >= 1 && t.length <= 200 ? { ok: true, valeur: t } : ko("Question : 1 à 200 caractères.");
+}
+
+/** Réponses proposées d'une question à choix : une par ligne, 2 à 50 distinctes, 120 caractères au plus. */
+export function reponsesProposees(v: unknown): Ok<string[]> | Ko {
+  const lignes = texte(v).split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== "");
+  if (new Set(lignes.map((l) => l.toLocaleLowerCase("fr"))).size !== lignes.length) return ko("Réponses : chacune une seule fois.");
+  if (lignes.length < 2 || lignes.length > 50) return ko("Réponses : de 2 à 50, une par ligne.");
+  if (lignes.some((l) => l.length > 120)) return ko("Réponses : 120 caractères au plus chacune.");
+  return { ok: true, valeur: lignes };
+}
+
+export type ParamsQuestion = {
+  p_contest: string;
+  p_kind: TypeLibre;
+  p_label: string;
+  p_locks_at: string | null;
+  p_points: number;
+  p_choices: string[] | null;
+};
+
+/** Paramètres de pronos.add_question (clôture vide = clôture du concours). */
+export function parametresQuestion(concours: string, f: (nom: string) => unknown): Ok<ParamsQuestion> | Ko {
+  if (!UUID.test(concours)) return ko("Concours introuvable.");
+  const genre = f("genre");
+  if (genre !== "choix" && genre !== "oui_non" && genre !== "nombre" && genre !== "score") return ko("Choisissez le type de question.");
+  const l = libelle(f("libelle"));
+  if (!l.ok) return l;
+  const cloture = date(f("cloture"), "Clôture", false);
+  if (!cloture.ok) return cloture;
+  const p = points(f("points"));
+  if (!p.ok) return p;
+  let choix: string[] | null = null;
+  if (genre === "choix") {
+    const r = reponsesProposees(f("reponses"));
+    if (!r.ok) return r;
+    choix = r.valeur;
+  }
+  return { ok: true, valeur: { p_contest: concours, p_kind: genre, p_label: l.valeur, p_locks_at: cloture.valeur, p_points: p.valeur, p_choices: choix } };
+}
+
+/** Paramètres de pronos.update_question ; la clôture d'un « Qui se qualifie ? » suit le match (jamais envoyée). */
+export function parametresModifQuestion(
+  question: string,
+  dateModifiable: boolean,
+  f: (nom: string) => unknown,
+): Ok<{ p_question: string; p_label: string; p_locks_at: string | null; p_points: number }> | Ko {
+  if (!UUID.test(question)) return ko("Question introuvable.");
+  const l = libelle(f("libelle"));
+  if (!l.ok) return l;
+  const cloture = dateModifiable ? date(f("cloture"), "Clôture", true) : ({ ok: true, valeur: null } as const);
+  if (!cloture.ok) return cloture;
+  const p = points(f("points"));
+  if (!p.ok) return p;
+  return { ok: true, valeur: { p_question: question, p_label: l.valeur, p_locks_at: cloture.valeur, p_points: p.valeur } };
+}
+
+export type ParamsReponse = {
+  p_question: string;
+  p_home: number | null;
+  p_away: number | null;
+  p_choice_id: string | null;
+  p_number: number | null;
+  p_bool: boolean | null;
+};
+
+/** Paramètres de pronos.resolve_question selon le type de la question (relu en base par l'action). */
+export function parametresReponse(question: string, genre: TypeLibre, f: (nom: string) => unknown): Ok<ParamsReponse> | Ko {
+  if (!UUID.test(question)) return ko("Question introuvable.");
+  const base = { p_question: question, p_home: null, p_away: null, p_choice_id: null, p_number: null, p_bool: null };
+  switch (genre) {
+    case "score": {
+      const d = entier(f("domicile"), "Score", 0, 200);
+      if (!d.ok) return d;
+      const e = entier(f("exterieur"), "Score", 0, 200);
+      if (!e.ok) return e;
+      return { ok: true, valeur: { ...base, p_home: d.valeur, p_away: e.valeur } };
+    }
+    case "choix": {
+      const c = texte(f("choix"));
+      return UUID.test(c) ? { ok: true, valeur: { ...base, p_choice_id: c } } : ko("Choisissez la bonne réponse.");
+    }
+    case "oui_non": {
+      const v = f("valeur");
+      return v === "oui" || v === "non" ? { ok: true, valeur: { ...base, p_bool: v === "oui" } } : ko("Choisissez la bonne réponse.");
+    }
+    case "nombre": {
+      const t = texte(f("nombre")).replace(",", ".");
+      const n = Number(t);
+      return t !== "" && Number.isFinite(n) && Math.abs(n) <= 1_000_000_000 ? { ok: true, valeur: { ...base, p_number: n } } : ko("Nombre invalide.");
+    }
+  }
+}
+
+/** Paramètres de pronos.add_qualifier_question. */
+export function parametresQualif(concours: string, f: (nom: string) => unknown): Ok<{ p_contest: string; p_match_id: string; p_points: number }> | Ko {
+  if (!UUID.test(concours)) return ko("Concours introuvable.");
+  const m = texte(f("match"));
+  if (!UUID.test(m)) return ko("Choisissez un match.");
+  const p = points(f("points"));
+  if (!p.ok) return p;
+  return { ok: true, valeur: { p_contest: concours, p_match_id: m, p_points: p.valeur } };
+}
+
+export type QuestionPourAdmin = {
+  match_id: string | null;
+  about_match_id: string | null;
+  status: "ouverte" | "resolue" | "annulee";
+  locks_at: string | null;
+};
+
+export type ActionsQuestion = { modifier: boolean; resoudre: boolean; annuler: boolean; retablir: boolean; supprimer: boolean };
+
+/**
+ * Ce que l'admin peut faire d'une question (mêmes règles que les fonctions de P3 ; la base
+ * a le dernier mot). Question de match : seulement l'annuler (ou la rétablir en brouillon).
+ */
+export function actionsQuestion(q: QuestionPourAdmin, o: { revelee: boolean; pronos: number; statutConcours: Statut; maintenant: Date }): ActionsQuestion {
+  const aucune = { modifier: false, resoudre: false, annuler: false, retablir: false, supprimer: false };
+  if (o.statutConcours === "termine") return aucune;
+  if (q.status === "annulee") return { ...aucune, retablir: o.statutConcours === "brouillon" };
+  const libre = q.match_id === null;
+  const verrouillee = q.locks_at !== null && o.maintenant.getTime() >= new Date(q.locks_at).getTime();
+  return {
+    modifier: libre && q.status === "ouverte" && !o.revelee,
+    resoudre: libre && verrouillee,
+    annuler: true,
+    retablir: false,
+    supprimer: libre && o.pronos === 0,
+  };
+}
+
+/** Une clôture modifiable ? Non pour « Qui se qualifie ? » (elle suit le coup d'envoi du match). */
+export function clotureModifiable(q: { about_match_id: string | null }): boolean {
+  return q.about_match_id === null;
+}
