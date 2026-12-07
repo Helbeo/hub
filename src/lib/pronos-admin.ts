@@ -86,3 +86,33 @@ export async function lireCompetitions(): Promise<CompetitionLue[]> {
   if (error) throw new Error(error.message);
   return data ?? [];
 }
+
+/** Nombre de pronostics par question d'un concours (jamais leur contenu) : pronos.question_prediction_counts. */
+export async function lireNombresPronos(concours: string): Promise<Map<string, number>> {
+  const db = await pronos();
+  const { data, error } = await db.rpc("question_prediction_counts", { p_contest_id: concours });
+  if (error) throw new Error(error.message);
+  const lignes = (data ?? []) as { question_id: string; predictions: number }[];
+  return new Map(lignes.map((r) => [r.question_id, r.predictions]));
+}
+
+export type QuestionAdminLue = {
+  id: string;
+  contest_id: string;
+  kind: "score" | "choix" | "oui_non" | "nombre";
+  match_id: string | null;
+  about_match_id: string | null;
+};
+
+/** Une question du CSE (type et liens), relue par les actions avant d'appeler la base. */
+export async function lireQuestionAdmin(session: SessionOk, id: string): Promise<QuestionAdminLue | null> {
+  const db = await pronos();
+  const { data, error } = await db
+    .from("questions")
+    .select("id, contest_id, kind, match_id, about_match_id")
+    .eq("org_id", session.membership.org_id)
+    .eq("id", id)
+    .maybeSingle<QuestionAdminLue>();
+  if (error) throw new Error(error.message);
+  return data;
+}

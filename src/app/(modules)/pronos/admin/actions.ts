@@ -1,14 +1,23 @@
 "use server";
 
-// Administration des concours PRONOS (P5a) : chaque action vérifie la garde du module,
+// Administration des concours PRONOS (P5a, P5b) : chaque action vérifie la garde du module,
 // puis le rôle admin du CSE, puis appelle une fonction de P3 qui revérifie tout (admin
 // du CSE de l'appelant, concours du CSE, barème figé dès l'ouverture, dates) et journalise.
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { messageErreurBase } from "@/lib/invitations";
 import { getModuleSession } from "@/lib/modules";
-import { estAdminPronos, lireConcoursAdminUn } from "@/lib/pronos-admin";
-import { parametresCreation, parametresReglages, texteReglement } from "@/lib/pronos-admin-regles";
+import { estAdminPronos, lireConcoursAdminUn, lireQuestionAdmin } from "@/lib/pronos-admin";
+import {
+  clotureModifiable,
+  parametresCreation,
+  parametresModifQuestion,
+  parametresQualif,
+  parametresQuestion,
+  parametresReglages,
+  parametresReponse,
+  texteReglement,
+} from "@/lib/pronos-admin-regles";
 import { createClient } from "@/lib/supabase/server";
 
 export type ResultatAdmin = { ok: true; message: string } | { ok: false; erreur: string } | null;
@@ -81,4 +90,116 @@ export async function changerStatut(concours: string, statut: "ouvert" | "termin
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   refresh();
   return { ok: true, message: statut === "ouvert" ? "Concours ouvert." : "Concours terminé." };
+}
+
+// -----------------------------------------------------------------------------
+// P5b : questions, bonnes réponses, participants
+// -----------------------------------------------------------------------------
+
+/** Nouvelle question libre (useActionState). */
+export async function ajouterQuestion(_precedent: ResultatAdmin, formData: FormData): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  const p = parametresQuestion(String(formData.get("concours") ?? ""), (nom) => formData.get(nom));
+  if (!p.ok) return { ok: false, erreur: p.erreur };
+  const { error } = await (await pronos()).rpc("add_question", p.valeur);
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Question ajoutée." };
+}
+
+/** « Qui se qualifie ? » sur un match à élimination directe (useActionState). */
+export async function ajouterQualif(_precedent: ResultatAdmin, formData: FormData): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  const p = parametresQualif(String(formData.get("concours") ?? ""), (nom) => formData.get(nom));
+  if (!p.ok) return { ok: false, erreur: p.erreur };
+  const { error } = await (await pronos()).rpc("add_qualifier_question", p.valeur);
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Question « Qui se qualifie ? » ajoutée." };
+}
+
+/** Libellé, clôture et points d'une question libre ouverte et non révélée (useActionState). */
+export async function modifierQuestion(_precedent: ResultatAdmin, formData: FormData): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  const id = String(formData.get("question") ?? "");
+  const q = UUID.test(id) ? await lireQuestionAdmin(session, id) : null;
+  if (!q) return { ok: false, erreur: "Question introuvable." };
+  const p = parametresModifQuestion(id, clotureModifiable(q), (nom) => formData.get(nom));
+  if (!p.ok) return { ok: false, erreur: p.erreur };
+  const { error } = await (await pronos()).rpc("update_question", p.valeur);
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Question modifiée." };
+}
+
+/** Bonne réponse d'une question libre verrouillée ; une seconde fois = correction (useActionState). */
+export async function resoudreQuestion(_precedent: ResultatAdmin, formData: FormData): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  const id = String(formData.get("question") ?? "");
+  // Type relu en base : le formulaire ne choisit pas quelle réponse envoyer.
+  const q = UUID.test(id) ? await lireQuestionAdmin(session, id) : null;
+  if (!q) return { ok: false, erreur: "Question introuvable." };
+  const p = parametresReponse(id, q.kind, (nom) => formData.get(nom));
+  if (!p.ok) return { ok: false, erreur: p.erreur };
+  const { error } = await (await pronos()).rpc("resolve_question", p.valeur);
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Bonne réponse enregistrée : les points sont recalculés dans la minute." };
+}
+
+/** Annuler une question (elle ne compte plus) ou la rétablir (brouillon seulement), après confirmation. */
+export async function annulerQuestion(question: string, annuler: boolean): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  if (!UUID.test(String(question)) || typeof annuler !== "boolean") return { ok: false, erreur: "Question introuvable." };
+  const { error } = await (await pronos()).rpc("cancel_question", { p_question: question, p_cancel: annuler });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: annuler ? "Question annulée." : "Question rétablie." };
+}
+
+/** Supprimer une question libre sans aucun pronostic, après confirmation. */
+export async function supprimerQuestion(question: string): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  if (!UUID.test(String(question))) return { ok: false, erreur: "Question introuvable." };
+  const { error } = await (await pronos()).rpc("delete_question", { p_question: question });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Question supprimée." };
+}
+
+/** Ajouter les matchs arrivés au catalogue depuis la création (jamais ceux annulés dans le concours). */
+export async function synchroniserMatchs(concours: string): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  if (!UUID.test(String(concours))) return { ok: false, erreur: "Concours introuvable." };
+  const { data, error } = await (await pronos()).rpc("sync_contest_matches", { p_contest: concours });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  const n = Number(data ?? 0);
+  return { ok: true, message: n === 0 ? "Aucun nouveau match au catalogue." : `${n} match${n > 1 ? "s" : ""} ajouté${n > 1 ? "s" : ""}.` };
+}
+
+/** Exclure (hors classement, saisie refusée) ou réintégrer un participant, après confirmation. */
+export async function exclureParticipant(participant: string, exclu: boolean): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  if (!UUID.test(String(participant)) || typeof exclu !== "boolean") return { ok: false, erreur: "Participant introuvable." };
+  const { error } = await (await pronos()).rpc("set_participant_excluded", { p_participant: participant, p_excluded: exclu });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: exclu ? "Participant exclu." : "Participant réintégré : ses points reviennent au prochain recalcul." };
 }
