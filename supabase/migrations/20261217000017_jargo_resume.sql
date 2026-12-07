@@ -24,10 +24,17 @@
 --   dernier_coup  trouvé au 6e et dernier essai ;
 --   pas_trouve    mot pas trouvé en 6 essais ;
 --   mieux_50      mieux que 50 % des joueurs du CSE ce jour-là ;
---   mieux_90      mieux que 90 % des joueurs du CSE ce jour-là.
--- « Mieux que » : sur les jours PASSÉS seulement (classement définitif), au moins
--- 3 autres joueurs ayant fini ; résultat = nombre d'essais, une défaite compte 7 ;
--- « mieux » = strictement moins d'essais.
+--   mieux_90      mieux que 90 % des joueurs du CSE ce jour-là ;
+-- puis, validés par Lucas le 07/12/2026 :
+--   deux_coups    trouvé en 2 essais ;
+--   seul          seul du CSE à trouver le mot ce jour-là (au moins 2 autres joueurs ont fini) ;
+--   leve_tot      trouvé avant 8 h (heure de Paris) ;
+--   serie_3/7/30  3, 7, 30 jours d'affilée avec le mot trouvé (compté à chaque série qui
+--                 atteint ce nombre de jours) ;
+--   fidele_10/50/100  10, 50, 100 parties terminées.
+-- « Mieux que » et « seul » : sur les jours PASSÉS seulement (résultat définitif).
+-- « Mieux que » : au moins 3 autres joueurs ayant fini ; résultat = nombre d'essais, une
+-- défaite compte 7 ; « mieux » = strictement moins d'essais.
 -- Vérifié par supabase/tests/72_jargo_resume.test.sql.
 -- =============================================================================
 
@@ -97,7 +104,7 @@ security definer
 set search_path = ''
 as $$
   with mes as (
-    select g.puzzle_id, g.day, g.status, g.attempts, jargo_private.score(g.status, g.attempts) as score
+    select g.puzzle_id, g.day, g.status, g.attempts, g.finished_at, jargo_private.score(g.status, g.attempts) as score
       from jargo.games g
      where g.org_id = p_org and g.user_id = p_user and g.status <> 'en_cours'
   ),
@@ -119,6 +126,19 @@ as $$
       from mes m
      where m.day < jargo_private.current_day()
   ),
+  -- Séries : jours gagnés consécutifs (même « îlot » = même jour moins rang) ; k = jour de la série.
+  victoires as (
+    select m.day, m.day - (row_number() over (order by m.day))::integer as ilot
+      from mes m
+     where m.status = 'gagnee'
+  ),
+  series as (
+    select v.day, row_number() over (partition by v.ilot order by v.day) as k from victoires v
+  ),
+  -- n-ième partie terminée.
+  parties as (
+    select m.day, row_number() over (order by m.day) as n from mes m
+  ),
   obtenus as (
     select 'premier' as code, m.day from mes m join premiers p on p.puzzle_id = m.puzzle_id and p.user_id = p_user
     union all select 'un_coup', m.day from mes m where m.status = 'gagnee' and m.attempts = 1
@@ -126,6 +146,19 @@ as $$
     union all select 'pas_trouve', m.day from mes m where m.status = 'perdue'
     union all select 'mieux_50', r.day from rangs r where r.autres >= 3 and r.battus * 2 >= r.autres
     union all select 'mieux_90', r.day from rangs r where r.autres >= 3 and r.battus * 10 >= r.autres * 9
+    union all select 'deux_coups', m.day from mes m where m.status = 'gagnee' and m.attempts = 2
+    union all select 'seul', m.day from mes m
+               where m.status = 'gagnee' and m.day < jargo_private.current_day()
+                 and not exists (select 1 from jargo.games o
+                                  where o.org_id = p_org and o.puzzle_id = m.puzzle_id and o.status = 'gagnee'
+                                    and o.user_id is distinct from p_user)
+                 and (select count(*) from jargo.games o
+                       where o.org_id = p_org and o.puzzle_id = m.puzzle_id and o.status <> 'en_cours'
+                         and o.user_id is distinct from p_user) >= 2
+    union all select 'leve_tot', m.day from mes m
+               where m.status = 'gagnee' and (m.finished_at at time zone 'Europe/Paris')::time < time '08:00'
+    union all select 'serie_' || s.k, s.day from series s where s.k in (3, 7, 30)
+    union all select 'fidele_' || p.n, p.day from parties p where p.n in (10, 50, 100)
   )
   select coalesce(jsonb_agg(jsonb_build_object('code', b.code, 'count', b.n, 'last_day', b.dernier) order by b.code), '[]'::jsonb)
     from (select o.code, count(*) as n, max(o.day) as dernier from obtenus o group by o.code) b
