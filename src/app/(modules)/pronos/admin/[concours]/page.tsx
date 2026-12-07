@@ -1,6 +1,6 @@
 // /pronos/admin/[concours] (P5a) : un concours du CSE pour ses admins. Statut (ouvrir,
 // terminer, avec confirmation), réglages (titre, dates ; barème en brouillon seulement),
-// règlement (nouvelle version), questions en lecture (leur gestion : P5b).
+// règlement (nouvelle version), liens vers les questions et les participants (P5b).
 // Concours inconnu, d'un autre CSE ou identifiant mal formé → introuvable.
 import { Suspense } from "react";
 import Link from "next/link";
@@ -13,7 +13,7 @@ import { exigerModule } from "@/lib/modules";
 import { lireParticipants, lireQuestions, lireReglement } from "@/lib/pronos";
 import { exigerAdminPronos, lireConcoursAdminUn } from "@/lib/pronos-admin";
 import { isoVersParis, modeleReglement } from "@/lib/pronos-admin-regles";
-import { dateCoupEnvoi, instantVerrouillage, intitule, trierQuestions } from "@/lib/pronos-regles";
+import { trierQuestions } from "@/lib/pronos-regles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,6 +39,9 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
   ]);
   const actives = trierQuestions(questions.filter((q) => q.status !== "annulee"));
   const annulees = questions.length - actives.length;
+  const maintenant = new Date();
+  // Questions libres verrouillées sans bonne réponse (la saisir : page Questions).
+  const aResoudre = actives.filter((q) => !q.match_id && q.status === "ouverte" && q.locks_at && maintenant >= new Date(q.locks_at)).length;
   const inscrits = participants.filter((p) => p.user_id !== null).length;
   const termine = c.status === "termine";
 
@@ -113,26 +116,17 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
         </div>
       )}
 
-      <div className="flex flex-col gap-3">
-        <h2 className={classeSection}>Questions</h2>
+      <div className="flex flex-col gap-3" data-testid="bloc-questions">
+        <h2 className={classeSection}>Questions et participants</h2>
         <p className="text-sm text-kl-text-2">
-          {c.competition ? "Les matchs de la compétition, ajoutés automatiquement. " : ""}
-          Ajout de questions libres, annulation et bonnes réponses : prochaine étape.
-          {annulees > 0 ? ` ${annulees} annulée${annulees > 1 ? "s" : ""}.` : ""}
+          {actives.length} question{actives.length > 1 ? "s" : ""}
+          {annulees > 0 ? ` (et ${annulees} annulée${annulees > 1 ? "s" : ""})` : ""}
+          {aResoudre > 0 ? ` · ${aResoudre} en attente de la bonne réponse` : ""} · {inscrits} participant{inscrits > 1 ? "s" : ""}
         </p>
-        {actives.length > 0 ? (
-          <ul className="flex flex-col divide-y divide-kl-line rounded-kl-control border border-kl-line bg-kl-surface text-sm" data-testid="questions-admin">
-            {actives.map((q) => {
-              const t = instantVerrouillage(q);
-              return (
-                <li key={q.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                  <span className="min-w-0 truncate">{intitule(q)}</span>
-                  <span className="shrink-0 text-xs text-kl-muted">{t ? dateCoupEnvoi(t) : "date à venir"}</span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Link href={`/pronos/admin/${c.id}/questions`} className={classeBoutonSecondaire}>Gérer les questions</Link>
+          <Link href={`/pronos/admin/${c.id}/participants`} className={classeBoutonSecondaire}>Participants</Link>
+        </div>
       </div>
 
       <Link href="/pronos/admin" className={classeBoutonSecondaire}>Retour aux concours</Link>
