@@ -1,5 +1,5 @@
 -- =============================================================================
--- JARGO J2 — Migration 17 : résumé du CSE (jargo.get_summary) et badges.
+-- JARGO J2 — Migration 18 : résumé du CSE (jargo.get_summary) et badges.
 -- Agrégats du jour et de la veille limités au CSE de l'appelant, mot de la veille,
 -- position du joueur, badges calculés ; jamais la solution du jour, jamais un mot
 -- essayé ; fonctions internes non appelables ; module suspendu ; départ d'un membre.
