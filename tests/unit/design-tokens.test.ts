@@ -32,10 +32,16 @@ test("fonds du calcul d'accent = tokens des deux thèmes", () => {
   assert.deepEqual(FONDS.clair, [clair["--kl-bg"], clair["--kl-surface"], clair["--kl-surface-2"]]);
 });
 
-test("couleurs écrites en clair (barre du navigateur, pages du proxy) = tokens du thème sombre", () => {
-  assert.equal(THEME_COLORS.background.toLowerCase(), sombre["--kl-bg"]);
-  assert.equal(THEME_COLORS.text.toLowerCase(), sombre["--kl-text"]);
-  assert.equal(THEME_COLORS.muted.toLowerCase(), sombre["--kl-muted"]);
+test("couleurs écrites en clair (barre du navigateur, pages du proxy) = tokens du thème clair « menthe » (D1)", () => {
+  const hub = variables("[data-hub]", "hub");
+  const attendu = {
+    background: "--hub-bg", surface: "--hub-surface", line: "--hub-line", text: "--hub-text",
+    muted: "--hub-muted", mint: "--hub-mint", mintStrong: "--hub-mint-strong",
+  } as const;
+  assert.deepEqual(Object.keys(THEME_COLORS).sort(), Object.keys(attendu).sort());
+  for (const [cle, token] of Object.entries(attendu)) {
+    assert.equal(THEME_COLORS[cle as keyof typeof THEME_COLORS].toLowerCase(), hub[token], cle);
+  }
 });
 
 test("accent par défaut des tokens = accent neutre calculé, pour chaque thème", () => {
