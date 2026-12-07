@@ -34,6 +34,7 @@ Ces 7 fonctions sont des exceptions voulues à l'alerte advisor 0029 (security d
 - pgTAP `65_pronos_ligues.test.sql` (62 contrôles) : refus (visiteur, salarié, admin d'un autre CSE, super-admin), nom, ajout (doublon, exclu, autre concours, autre CSE), visibilité (membre, non-membre, autre CSE, module suspendu), classement et remise à zéro, exclu masqué, FK composites, limite de 200, suppression en cascade, journal.
 - Unitaires `pronos-ligues.test.ts` : nom, cases cochées, participants ajoutables, période comptée.
 - Navigateur `13-pronos-ligues.spec.ts` : création, ajout des membres, classement, « Mes ligues », membre hors ligue → introuvable, remise à zéro, retrait, suppression ; salarié sans accès à la gestion.
+- En local : 1 141 contrôles pgTAP, 154 tests unitaires, 55 tests navigateur, lint et build verts.
 
 ## 6. Vérification manuelle (Lucas, sur hub-dev après fusion)
 

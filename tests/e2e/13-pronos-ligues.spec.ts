@@ -64,7 +64,8 @@ test("admin de demo-a : crée une ligue, choisit ses membres, remet à zéro, su
   await expect(ligue.locator("summary")).toHaveText(`${nom} · 2 membres`);
   await ouvrir(ligue);
   await expect(ligue.getByTestId("membre-ligue")).toHaveCount(2);
-  await expect(ligue.getByText("Tous les participants actifs du concours sont déjà dans cette ligue.")).toBeVisible();
+  // Les participants déjà membres ne sont plus proposés (d'autres tests peuvent en avoir ajouté).
+  await expect(ligue.getByLabel("Admin Démo A", { exact: true })).toHaveCount(0);
   problemes.push(...(await contraste(page)));
   await capturer(page, "31-pronos-admin-ligues");
 
