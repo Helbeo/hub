@@ -3,7 +3,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  BADGES,
   CLAVIER,
+  CODES_BADGES,
+  badgesDuJour,
+  lireResume,
+  ordinal,
+  phrasesComparaison,
   calculerStats,
   couleurs,
   couleursClavier,
@@ -144,4 +150,64 @@ test("lecture des parties : forme inattendue ignorée", () => {
   assert.deepEqual(lireParties([{ day: "2026-12-01", status: "gagnee", attempts: 2 }, { day: 1 }, { day: "x", status: "autre", attempts: 1 }]), [
     gagnee("2026-12-01", 2),
   ]);
+});
+
+// -----------------------------------------------------------------------------
+// J2 : résumé du CSE (jargo.get_summary) et badges. Calculs côté base :
+// supabase/tests/72_jargo_resume.test.sql.
+// -----------------------------------------------------------------------------
+const jourBase = {
+  day: "2026-12-07",
+  players: 4,
+  finished: 3,
+  found: 2,
+  lost: 1,
+  distribution: [0, 1, 1, 0, 0, 0],
+  me: { rank: 2, others: 2, better_than: 50 },
+};
+
+test("résumé : lecture contrôlée de jargo.get_summary", () => {
+  const r = lireResume({
+    today: jourBase,
+    yesterday: { ...jourBase, day: "2026-12-06", me: null, solution: "ARBRE" },
+    badges: [
+      { code: "premier", count: 2, last_day: "2026-12-07" },
+      { code: "inconnu", count: 1, last_day: "2026-12-07" },
+    ],
+  });
+  assert.ok(r);
+  assert.deepEqual(r.aujourdhui.moi, { rang: 2, autres: 2, mieuxQue: 50 });
+  assert.deepEqual(r.aujourdhui.repartition, [0, 1, 1, 0, 0, 0]);
+  assert.equal(r.hier?.solution, "ARBRE");
+  assert.equal(r.hier?.moi, null);
+  assert.deepEqual(r.badges, [{ code: "premier", nombre: 2, dernierJour: "2026-12-07" }], "badge inconnu ignoré");
+  assert.equal(lireResume({ today: jourBase, yesterday: null, badges: [] })?.hier, null, "pas de mot hier");
+  assert.equal(lireResume({ today: { ...jourBase, distribution: [1, 2] }, yesterday: null, badges: [] }), null, "répartition incomplète");
+  assert.equal(lireResume({ today: jourBase, yesterday: { ...jourBase }, badges: [] }), null, "veille sans mot");
+  assert.equal(lireResume(null), null);
+});
+
+test("fin de partie : phrases de comparaison", () => {
+  assert.deepEqual(phrasesComparaison({ rang: 1, autres: 0, mieuxQue: null }), [
+    "Vous êtes le premier du CSE à trouver le mot !",
+    "Personne d'autre n'a encore fini : revenez plus tard pour vous comparer.",
+  ]);
+  assert.deepEqual(phrasesComparaison({ rang: 3, autres: 5, mieuxQue: 60 }), [
+    "Vous êtes le 3e du CSE à trouver le mot.",
+    "Mieux que 60 % des joueurs du CSE (5 autres joueurs ont fini).",
+  ]);
+  assert.deepEqual(phrasesComparaison({ rang: null, autres: 1, mieuxQue: 0 }), [
+    "Mieux que 0 % des joueurs du CSE (1 autre joueur a fini).",
+  ]);
+  assert.equal(ordinal(1), "1er");
+  assert.equal(ordinal(2), "2e");
+});
+
+test("badges : catalogue complet, badges gagnés le jour donné", () => {
+  assert.deepEqual(Object.keys(BADGES).sort(), [...CODES_BADGES].sort());
+  const badges = [
+    { code: "premier" as const, nombre: 3, dernierJour: "2026-12-07" },
+    { code: "un_coup" as const, nombre: 1, dernierJour: "2026-12-01" },
+  ];
+  assert.deepEqual(badgesDuJour(badges, "2026-12-07"), ["premier"]);
 });

@@ -14,22 +14,26 @@ import { cn } from "@/lib/utils";
  * sa menthe ne sert qu'à son cadre (marque, décor).
  * En-tête : marque provisoire et nom du produit. Puis le nom du CSE et le contenu, dans une
  * carte blanche (sauf `panneau={false}` : écrans pleine largeur comme le jeu Jargo).
+ * `large` : sur grand écran (ordinateur), le contenu prend la largeur de l'en-tête au lieu
+ * d'une colonne de téléphone (Jargo J2 : jeu au centre, panneaux sur les côtés).
  */
 export function EcranCse({
   nom,
   branding,
   panneau = true,
+  large = false,
   children,
 }: {
   nom: string;
   branding?: unknown;
   panneau?: boolean;
+  large?: boolean;
   children: ReactNode;
 }) {
   return (
     <CadreHub branding={branding}>
       <EnTeteHub />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-8 sm:justify-center sm:px-8 sm:py-12">
+      <main className={cn("mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-8 sm:justify-center sm:px-8 sm:py-12", large && "lg:max-w-6xl")}>
         <div className="flex flex-col gap-2">
           <p className="font-display text-[22px] leading-[1.2] font-bold sm:text-[26px]" data-testid="nom-cse">{nom}</p>
           <span aria-hidden className="h-1 w-10 rounded-kl-pill bg-kl-accent" />
