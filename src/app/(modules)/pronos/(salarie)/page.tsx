@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { classeBoutonSecondaire, classeSection, classeTitre } from "@/components/ecran-cse";
 import { exigerModule } from "@/lib/modules";
+import { estAdminDuCse } from "@/lib/session-state";
 import { lireConcours, lireMesRangs, lireParticipations, lirePronos, lireQuestions } from "@/lib/pronos";
 import { aFaire, dateCoupEnvoi, instantVerrouillage, intitule, rangCourt, trierQuestions } from "@/lib/pronos-regles";
 
@@ -105,6 +106,9 @@ async function Contenu() {
         </div>
       ) : null}
 
+      {estAdminDuCse(session) ? (
+        <Link href="/pronos/admin" className={classeBoutonSecondaire} data-testid="lien-admin-pronos">Gérer les concours</Link>
+      ) : null}
       <Link href="/" className={classeBoutonSecondaire}>Retour à l&apos;accueil</Link>
     </section>
   );

@@ -7,7 +7,7 @@
 import { useState, useTransition } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Minus, Plus } from "lucide-react";
-import { enregistrerProno } from "@/app/(modules)/pronos/actions";
+import { enregistrerProno } from "@/app/(modules)/pronos/(salarie)/actions";
 import { classeFenetre, classeFond } from "@/components/admin/commun";
 import { classeBouton, classeBoutonSecondaire, classeChamp, classeSection } from "@/components/ecran-cse";
 import { buttonVariants } from "@/components/ui/button";
