@@ -1,7 +1,7 @@
 // Module PRONOS (T6a) : réservé aux membres d'un CSE qui a le module actif.
 // Tout autre cas (visiteur, compte sans CSE ou d'un autre CSE, module non activé ou
 // suspendu) → page « introuvable », sans redirection et sans contenu du module.
-// Le cadre vient des groupes : écrans salarié (« (salarie) », thème sombre) et
+// Le cadre vient des groupes : écrans salarié (« (salarie) », thème clair D1) et
 // administration des concours (« admin », thème clair, P5a), qui refont le contrôle.
 // Chaque page appelle aussi exigerModule : un layout n'empêche pas la page de s'exécuter.
 // Pas de métadonnées propres (titre d'onglet) : elles partiraient avant le contrôle.

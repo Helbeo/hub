@@ -46,7 +46,7 @@ test("tuile Kollex : sous-domaine Kollex du CSE, en première position, seulemen
 });
 
 test("tuile Kollex : nouvel onglet, sans opener ni referrer", () => {
-  const t = readFileSync(join("src", "app", "page.tsx"), "utf8");
+  const t = readFileSync(join("src", "components", "accueil", "carte-application.tsx"), "utf8");
   assert.match(t, /target="_blank"\s+rel="noopener noreferrer"/);
 });
 
@@ -83,5 +83,13 @@ test("garde : le layout, chaque page et chaque action d'un module la vérifient,
     }
     // Aucun autre type de fichier (route d'API, métadonnées, etc.) n'échappe à ces règles.
     assert.deepEqual(tous.filter((f) => !/(layout|page)\.tsx$|actions\.ts$/.test(f)), [], code);
+  }
+});
+
+test("accueil (D1) : chaque application qui peut avoir une tuile a sa charte (phrase, pictogramme, couleur)", () => {
+  const charte = readFileSync("src/components/accueil/charte-applications.tsx", "utf8");
+  for (const code of [...Object.keys(MODULES_EXTERNES), ...MODULES_DISPONIBLES]) {
+    const bloc = new RegExp(`\\n  ${code}: \\{[^}]*description: "[^"]+"[^}]*Icone: \\w+[^}]*from-mod-${code} to-mod-${code}-2 text-mod-${code}-on`);
+    assert.match(charte, bloc, `charte de « ${code} »`);
   }
 });

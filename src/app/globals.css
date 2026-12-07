@@ -32,6 +32,35 @@
   --color-jg-on-bien: var(--jg-on-bien);
   --color-jg-mal: var(--jg-mal);
   --color-jg-on-mal: var(--jg-on-mal);
+  --color-jg-absente: var(--jg-absente);
+  --color-jg-on-absente: var(--jg-on-absente);
+
+  /* Accueil du HUB (thème clair « menthe ») et charte des applications. */
+  --color-hub-bg: var(--hub-bg);
+  --color-hub-surface: var(--hub-surface);
+  --color-hub-surface-2: var(--hub-surface-2);
+  --color-hub-line: var(--hub-line);
+  --color-hub-line-strong: var(--hub-line-strong);
+  --color-hub-text: var(--hub-text);
+  --color-hub-text-2: var(--hub-text-2);
+  --color-hub-muted: var(--hub-muted);
+  --color-hub-mint: var(--hub-mint);
+  --color-hub-mint-strong: var(--hub-mint-strong);
+  --color-hub-mint-soft: var(--hub-mint-soft);
+  --color-hub-mint-soft-2: var(--hub-mint-soft-2);
+  --color-hub-mint-text: var(--hub-mint-text);
+  --shadow-hub: var(--hub-shadow);
+  --shadow-hub-hover: var(--hub-shadow-hover);
+  --radius-hub-card: var(--hub-radius-card);
+  --color-mod-kollex: var(--mod-kollex);
+  --color-mod-kollex-2: var(--mod-kollex-2);
+  --color-mod-kollex-on: var(--mod-kollex-on);
+  --color-mod-pronos: var(--mod-pronos);
+  --color-mod-pronos-2: var(--mod-pronos-2);
+  --color-mod-pronos-on: var(--mod-pronos-on);
+  --color-mod-jargo: var(--mod-jargo);
+  --color-mod-jargo-2: var(--mod-jargo-2);
+  --color-mod-jargo-on: var(--mod-jargo-on);
 
   --radius-kl-control: var(--kl-radius-control);
   --radius-kl-panel: var(--kl-radius-panel);

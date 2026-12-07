@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export const FOND: Record<Couleur, string> = {
   bien: "border-jg-bien bg-jg-bien text-jg-on-bien",
   mal: "border-jg-mal bg-jg-mal text-jg-on-mal",
-  absente: "border-kl-line-strong bg-kl-line-strong text-kl-text",
+  absente: "border-jg-absente bg-jg-absente text-jg-on-absente",
 };
 export const LIBELLE: Record<Couleur, string> = { bien: "bien placée", mal: "mal placée", absente: "absente" };
 

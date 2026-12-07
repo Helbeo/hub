@@ -1,4 +1,5 @@
-// Cadre de l'administration (T5c, repris en P5a pour les concours PRONOS) : thème clair,
+// Cadre de l'administration (T5c, repris en P5a pour les concours PRONOS) : thème clair
+// (tons menthe de la DA D1 : [data-hub]),
 // accent du CSE calculé pour ce thème (T6e), en-tête « Administration » et navigation.
 // Composant serveur sans contrôle : chaque layout appelant vérifie d'abord le rôle.
 import Link from "next/link";
@@ -18,7 +19,7 @@ export function CadreAdmin({
   children: React.ReactNode;
 }) {
   return (
-    <div data-theme="light" data-accent style={styleAccent(branding, "clair")} className="flex min-h-full flex-1 flex-col bg-kl-bg text-kl-text">
+    <div data-hub data-theme="light" data-accent style={styleAccent(branding, "clair")} className="flex min-h-full flex-1 flex-col bg-kl-bg text-kl-text">
       <header className="border-b border-kl-line bg-kl-nav print:hidden">
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
           <div className="flex min-w-0 items-baseline gap-3">

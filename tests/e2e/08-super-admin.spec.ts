@@ -34,7 +34,7 @@ test("admin + super-admin de demo-a : accueil, invitations, membres et PRONOS ne
   // Accueil : nom, rôle, les tuiles de demo-a seulement (Kollex, PRONOS), lien d'administration.
   await sansDemoB(page, "/");
   await expect(page.getByTestId("connecte")).toHaveText("Connecté : Super Admin Démo A (admin)");
-  await expect(page.getByTestId("tuile-module")).toHaveText(["Kollex (nouvel onglet)", "PRONOS"]);
+  await expect(page.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS"]);
   await expect(page.getByRole("link", { name: "Administration" })).toBeVisible();
 
   // Invitations : la liste de demo-a seulement (demo-b a 3 invitations dans le seed).
