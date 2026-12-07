@@ -1,6 +1,6 @@
 # Plan — P7 : concours des CSE (matchs perso, concours internes, scores)
 
-Statut : **codé, PR à relire.** Migration 16 (`20261216000016_pronos_scores_cse.sql`).
+Statut : **fusionné (PR 16) et appliqué sur hub-dev le 07/12/2026.** Migration 16 (`20261216000016_pronos_scores_cse.sql`).
 
 ## 1. Matchs du CSE (sans migration)
 
