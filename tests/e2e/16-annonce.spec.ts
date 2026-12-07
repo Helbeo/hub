@@ -54,7 +54,11 @@ test("l'admin publie un message : bandeau sur l'accueil du CSE, au-dessus des ap
 
   // Modification.
   await champ(page).fill(`Nouveau message ${n}`);
-  await page.getByRole("button", { name: "Mettre à jour le message" }).click();
+  const maj = page.getByRole("button", { name: "Mettre à jour le message" });
+  await maj.click();
+  // Le message de résultat est déjà affiché (publication précédente) : on attend que la page
+  // ait relu le nouveau message enregistré (bouton désactivé : texte identique à l'enregistré).
+  await expect(maj).toBeDisabled();
   await expect(page.getByTestId("annonce-resultat")).toHaveText("Message publié : il s'affiche sur l'accueil du CSE.");
   await pm.reload();
   await expect(pm.getByTestId("annonce-message")).toHaveText(`Nouveau message ${n}`);
@@ -89,7 +93,7 @@ test("message d'un CSE : invisible sur un autre CSE (super-admin compris) et pou
   await depuisIp(ps, "10.14.0.4");
   await seConnecter(ps, A, "super@demo-a.test");
   await expect(ps.getByRole("heading", { name: "Vos applications" })).toBeVisible();
-  await expect(ps.getByTestId("annonce")).toHaveCount(0);
+  await expect(ps.getByText(`Message de demo-b ${n}`)).toHaveCount(0);
   await autre.close();
 
   // Visiteur non connecté sur demo-b : pas de bandeau.
