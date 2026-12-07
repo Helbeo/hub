@@ -380,3 +380,32 @@ export function parametresMatchPerso(concours: string, f: (nom: string) => unkno
     valeur: { p_contest: concours, p_kind: "score", p_label: `${a.valeur} – ${b.valeur}`, p_locks_at: envoi.valeur, p_points: 3, p_choices: null },
   };
 }
+
+// -----------------------------------------------------------------------------
+// P7 : score d'un match du catalogue saisi par le CSE pour son concours (migration 16)
+// -----------------------------------------------------------------------------
+
+/** Vrai si l'admin peut saisir (ou effacer) le score du CSE : match du catalogue commencé, question active, concours pas terminé. */
+export function scoreMatchModifiable(
+  q: { match_id: string | null; status: QuestionPourAdmin["status"]; coup_envoi: string | null },
+  statutConcours: Statut,
+  maintenant: Date,
+): boolean {
+  return (
+    q.match_id !== null &&
+    q.status !== "annulee" &&
+    statutConcours !== "termine" &&
+    q.coup_envoi !== null &&
+    maintenant.getTime() >= new Date(q.coup_envoi).getTime()
+  );
+}
+
+/** Paramètres de pronos.set_match_score (les deux scores, de 0 à 200). */
+export function parametresScoreMatch(question: string, f: (nom: string) => unknown): Ok<{ p_question: string; p_home: number; p_away: number }> | Ko {
+  if (!UUID.test(question)) return ko("Question introuvable.");
+  const d = entier(f("domicile"), "Score", 0, 200);
+  if (!d.ok) return d;
+  const e = entier(f("exterieur"), "Score", 0, 200);
+  if (!e.ok) return e;
+  return { ok: true, valeur: { p_question: question, p_home: d.valeur, p_away: e.valeur } };
+}

@@ -105,6 +105,21 @@ export function equipesMatchPerso(q: { kind: string; match?: unknown; label: str
   return a && b ? [a, b] : null;
 }
 
+/**
+ * Score officiel d'un match pour ce concours (P7) : celui saisi par l'admin du CSE
+ * s'il existe (question résolue), sinon celui de l'Éditeur une fois le match terminé.
+ */
+export function scoreOfficiel(q: QuestionLue): { domicile: number; exterieur: number; source: "cse" | "editeur" } | null {
+  if (!q.match) return null;
+  if (q.status === "resolue" && q.answer_home != null && q.answer_away != null) {
+    return { domicile: q.answer_home, exterieur: q.answer_away, source: "cse" };
+  }
+  if (q.match.status === "termine" && q.match.home_score !== null && q.match.away_score !== null) {
+    return { domicile: q.match.home_score, exterieur: q.match.away_score, source: "editeur" };
+  }
+  return null;
+}
+
 export function nomEquipe(equipe: Equipe | null, repli: string | null): string {
   return equipe?.name ?? repli ?? "À déterminer";
 }
