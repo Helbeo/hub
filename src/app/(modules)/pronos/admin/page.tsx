@@ -9,10 +9,11 @@ import { dateLongue } from "@/lib/invitations";
 import { exigerModule } from "@/lib/modules";
 import { exigerAdminPronos, lireConcoursAdmin } from "@/lib/pronos-admin";
 import { estEditeur } from "@/lib/pronos-editeur";
+import { Squelette } from "@/components/squelette";
 
 export default function PageAdminConcours() {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu />
     </Suspense>
   );

@@ -26,10 +26,11 @@ import {
   lireUnConcours,
 } from "@/lib/pronos";
 import { equipesMatchPerso, etatSaisie, nomParticipant, resumeProno, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
+import { Squelette } from "@/components/squelette";
 
 export default function PageConcours({ params }: PageProps<"/pronos/[concours]">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

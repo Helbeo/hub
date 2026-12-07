@@ -7,10 +7,11 @@
 import { Suspense } from "react";
 import { EcranCse } from "@/components/ecran-cse";
 import { exigerModule } from "@/lib/modules";
+import { EcranChargement } from "@/components/squelette";
 
 export default function JargoLayout({ children }: LayoutProps<"/jargo">) {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="cse" forme="jeu" />}>
       <Garde>{children}</Garde>
     </Suspense>
   );

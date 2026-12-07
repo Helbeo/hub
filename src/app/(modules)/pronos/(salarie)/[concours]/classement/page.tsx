@@ -10,12 +10,13 @@ import { TableauClassement, heureMiseAJour, type LigneAffichee } from "@/compone
 import { exigerModule } from "@/lib/modules";
 import { lireClassement, lireNoms, lireParticipants, lireParticipations, lireUnConcours } from "@/lib/pronos";
 import { nomParticipant } from "@/lib/pronos-regles";
+import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PageClassement({ params }: PageProps<"/pronos/[concours]/classement">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

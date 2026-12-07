@@ -25,12 +25,13 @@ import { exigerAdminPronos, lireConcoursAdminUn, lireNombresPronos } from "@/lib
 import { LIBELLE_TYPE, actionsQuestion, clotureModifiable, isoVersParis, scoreMatchModifiable } from "@/lib/pronos-admin-regles";
 import { bonneReponse, dateCoupEnvoi, equipesMatchPerso, nomEquipe, scoreOfficiel, instantVerrouillage, intitule, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
 import { cn } from "@/lib/utils";
+import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PageQuestionsAdmin({ params }: PageProps<"/pronos/admin/[concours]/questions">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

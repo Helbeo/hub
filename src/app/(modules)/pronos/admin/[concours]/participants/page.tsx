@@ -14,12 +14,13 @@ import { exigerModule } from "@/lib/modules";
 import { lireClassement, lireNoms, lireParticipants } from "@/lib/pronos";
 import { exigerAdminPronos, lireConcoursAdminUn } from "@/lib/pronos-admin";
 import { nomParticipant, rangCourt } from "@/lib/pronos-regles";
+import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PageParticipantsAdmin({ params }: PageProps<"/pronos/admin/[concours]/participants">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

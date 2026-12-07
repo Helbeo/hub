@@ -8,10 +8,11 @@ import { JeuJargo } from "@/components/jargo/jeu-jargo";
 import { lireEtat, lireParties } from "@/lib/jargo-regles";
 import { exigerModule } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
+import { Squelette } from "@/components/squelette";
 
 export default function PageJargo() {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette forme="jeu" />}>
       <Contenu />
     </Suspense>
   );

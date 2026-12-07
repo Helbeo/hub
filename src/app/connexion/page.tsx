@@ -8,6 +8,7 @@ import { INVITATION_COOKIE, TEXTES_ADHESION, normalizeInvitationCode } from "@/l
 import { LOGIN_EMAIL_COOKIE, normalizeEmail } from "@/lib/auth-rules";
 import { getSession } from "@/lib/session";
 import { changerAdresse, demanderConnexion, validerCode } from "./actions";
+import { EcranChargement } from "@/components/squelette";
 
 export const metadata: Metadata = { title: "Connexion" };
 
@@ -77,7 +78,7 @@ async function Connexion({ searchParams }: PageProps<"/connexion">) {
 
 export default function Page(props: PageProps<"/connexion">) {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="cse" forme="formulaire" />}>
       <Connexion {...props} />
     </Suspense>
   );

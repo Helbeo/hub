@@ -11,10 +11,11 @@ import { estAdminDuCse } from "@/lib/session-state";
 import { estEditeur } from "@/lib/pronos-editeur";
 import { lireConcours, lireMesRangs, lireParticipations, lirePronos, lireQuestions } from "@/lib/pronos";
 import { aFaire, dateCoupEnvoi, instantVerrouillage, intitule, rangCourt, trierQuestions } from "@/lib/pronos-regles";
+import { Squelette } from "@/components/squelette";
 
 export default function PagePronos() {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu />
     </Suspense>
   );

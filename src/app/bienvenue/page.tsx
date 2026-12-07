@@ -8,6 +8,7 @@ import { defaultDisplayName } from "@/lib/adhesion";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { rejoindreCse } from "./actions";
+import { EcranChargement } from "@/components/squelette";
 
 export const metadata: Metadata = { title: "Bienvenue" };
 
@@ -54,7 +55,7 @@ async function Bienvenue({ searchParams }: PageProps<"/bienvenue">) {
 
 export default function Page(props: PageProps<"/bienvenue">) {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="cse" forme="formulaire" />}>
       <Bienvenue {...props} />
     </Suspense>
   );

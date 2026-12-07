@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { CadreAdmin } from "@/components/admin/cadre-admin";
 import { exigerModule } from "@/lib/modules";
 import { exigerAdminPronos } from "@/lib/pronos-admin";
+import { EcranChargement } from "@/components/squelette";
 
 const LIENS = [
   { href: "/pronos/admin", libelle: "Concours" },
@@ -14,7 +15,7 @@ const LIENS = [
 
 export default function AdminPronosLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="admin" />}>
       <Garde>{children}</Garde>
     </Suspense>
   );

@@ -14,12 +14,13 @@ import { lireParticipants, lireQuestions, lireReglement } from "@/lib/pronos";
 import { exigerAdminPronos, lireConcoursAdminUn } from "@/lib/pronos-admin";
 import { isoVersParis, modeleReglement } from "@/lib/pronos-admin-regles";
 import { trierQuestions } from "@/lib/pronos-regles";
+import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PageAdminUnConcours({ params }: PageProps<"/pronos/admin/[concours]">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

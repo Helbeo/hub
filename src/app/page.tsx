@@ -9,13 +9,14 @@ import { classeBouton } from "@/components/ecran-cse";
 import { tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { EcranChargement } from "@/components/squelette";
 
 // Page d'accueil d'un CSE (T6a, refonte D1) : la porte d'entrée de l'écosystème. Nom du CSE,
 // qui est connecté, et une carte par application active, ouverte en un clic.
 // Le proxy a déjà vérifié que le CSE existe (sinon : 404 « CSE introuvable »).
 export default function Accueil() {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="accueil" />}>
       <Contenu />
     </Suspense>
   );

@@ -22,12 +22,13 @@ import {
   lireUnConcours,
 } from "@/lib/pronos";
 import { historique, nomParticipant, rangCourt, resumeProno } from "@/lib/pronos-regles";
+import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PageParticipant({ params }: PageProps<"/pronos/[concours]/participant/[participant]">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

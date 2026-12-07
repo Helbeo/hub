@@ -10,10 +10,11 @@ import { dateLongue, statutInvitation, typeInvitation, type InvitationLue } from
 import { lienCse } from "@/lib/liens-cse";
 import { qrSvg } from "@/lib/qr";
 import { createClient } from "@/lib/supabase/server";
+import { Squelette } from "@/components/squelette";
 
 export default function PageAffiche({ params }: PageProps<"/admin/invitations/[id]/affiche">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

@@ -16,10 +16,11 @@ import {
 } from "@/lib/invitations";
 import { lienCse } from "@/lib/liens-cse";
 import { createClient } from "@/lib/supabase/server";
+import { Squelette } from "@/components/squelette";
 
 export default function PageInvitations() {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu />
     </Suspense>
   );

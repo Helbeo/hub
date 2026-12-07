@@ -2,10 +2,11 @@
 import { Suspense } from "react";
 import { EcranCse } from "@/components/ecran-cse";
 import { exigerModule } from "@/lib/modules";
+import { EcranChargement } from "@/components/squelette";
 
 export default function SalarieLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="cse" />}>
       <Garde>{children}</Garde>
     </Suspense>
   );
