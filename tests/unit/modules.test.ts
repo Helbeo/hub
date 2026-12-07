@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MODULES_DISPONIBLES, MODULES_EXTERNES, moduleActif, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
+import { MODULES_DISPONIBLES, MODULES_EXTERNES, lienExterne, moduleActif, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
 
 const ligne = (module: string, suspendu = false): LigneModule => ({
   module,
@@ -21,22 +21,28 @@ test("module actif : activé pour le CSE et non suspendu", () => {
 
 const PRONOS = { code: "pronos", nom: "PRONOS", href: "/pronos", externe: false } as const;
 const JARGO = { code: "jargo", nom: "JARGO", href: "/jargo", externe: false } as const;
-const KOLLEX = { code: "kollex", nom: "KOLLEX", href: "https://kollex.fr", externe: true } as const;
+const KOLLEX = { code: "kollex", nom: "KOLLEX", href: "https://demo-a.kollex.fr", externe: true } as const;
 
 test("tuiles : modules actifs qui ont une page ou un site, dans l'ordre", () => {
-  assert.deepEqual(tuilesModules([ligne("pronos")]), [PRONOS]);
-  assert.deepEqual(tuilesModules([ligne("pronos", true)]), [], "suspendu : pas de tuile");
-  assert.deepEqual(tuilesModules([]), [], "aucun module : aucune tuile");
-  assert.deepEqual(tuilesModules([ligne("inconnu")]), [], "module sans page ni site : pas de tuile");
-  assert.deepEqual(tuilesModules([ligne("jargo"), ligne("pronos")]), [PRONOS, JARGO], "jargo (J1) : tuile après PRONOS");
+  assert.deepEqual(tuilesModules([ligne("pronos")], "demo-a"), [PRONOS]);
+  assert.deepEqual(tuilesModules([ligne("pronos", true)], "demo-a"), [], "suspendu : pas de tuile");
+  assert.deepEqual(tuilesModules([], "demo-a"), [], "aucun module : aucune tuile");
+  assert.deepEqual(tuilesModules([ligne("inconnu")], "demo-a"), [], "module sans page ni site : pas de tuile");
+  assert.deepEqual(tuilesModules([ligne("jargo"), ligne("pronos")], "demo-a"), [PRONOS, JARGO], "jargo (J1) : tuile après PRONOS");
 });
 
-test("tuile Kollex : site externe fixe, en première position, seulement si activé", () => {
-  assert.deepEqual(MODULES_EXTERNES, { kollex: "https://kollex.fr" }, "adresse fixe, sans paramètre");
-  assert.deepEqual(tuilesModules([ligne("kollex")]), [KOLLEX]);
-  assert.deepEqual(tuilesModules([ligne("jargo"), ligne("pronos"), ligne("kollex")]), [KOLLEX, PRONOS, JARGO], "Kollex en premier");
-  assert.deepEqual(tuilesModules([ligne("kollex", true), ligne("pronos")]), [PRONOS], "kollex suspendu : pas de tuile");
-  assert.deepEqual(tuilesModules([ligne("pronos")]), [PRONOS], "kollex non activé : pas de tuile");
+test("tuile Kollex : sous-domaine Kollex du CSE, en première position, seulement si activé", () => {
+  assert.deepEqual(MODULES_EXTERNES, { kollex: "kollex.fr" });
+  assert.equal(lienExterne("kollex", "demo-a"), "https://demo-a.kollex.fr", "demo-a → demo-a.kollex.fr, sans paramètre");
+  assert.equal(lienExterne("kollex", "cse-b"), "https://cse-b.kollex.fr");
+  for (const mauvais of ["", "a", "Demo", "x.evil.com", "demo/a", "demo?a=1", "demo@evil", "a".repeat(41)]) {
+    assert.equal(lienExterne("kollex", mauvais), null, `sous-domaine refusé : « ${mauvais} »`);
+  }
+  assert.deepEqual(tuilesModules([ligne("kollex")], "x.evil.com"), [], "sous-domaine douteux : pas de tuile");
+  assert.deepEqual(tuilesModules([ligne("kollex")], "demo-a"), [KOLLEX]);
+  assert.deepEqual(tuilesModules([ligne("jargo"), ligne("pronos"), ligne("kollex")], "demo-a"), [KOLLEX, PRONOS, JARGO], "Kollex en premier");
+  assert.deepEqual(tuilesModules([ligne("kollex", true), ligne("pronos")], "demo-a"), [PRONOS], "kollex suspendu : pas de tuile");
+  assert.deepEqual(tuilesModules([ligne("pronos")], "demo-a"), [PRONOS], "kollex non activé : pas de tuile");
 });
 
 test("tuile Kollex : nouvel onglet, sans opener ni referrer", () => {
