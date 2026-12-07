@@ -75,19 +75,22 @@
 }
 
 /* Module JARGO (J1) : couleurs des lettres, propres au jeu (hors partie SOCLE reprise de
- * Kollex). Posées sur le conteneur du jeu ([data-module="jargo"]), thème sombre.
- * Contrastes (texte sur fond) : bien 5,05:1 ; mal 8,17:1 ; absente = --kl-line-strong, 8,85:1.
+ * Kollex). Posées sur le conteneur du jeu ([data-module="jargo"]), thème clair (D1).
+ * Contrastes (texte sur fond, testés) : bien 5,05:1 ; mal 8,17:1 ; absente 4,9:1.
  * La couleur n'est jamais la seule information : chaque case a son libellé (lecteur d'écran). */
 [data-module="jargo"] {
   --jg-bien: #2E7D4F;     /* lettre bien placée */
   --jg-on-bien: #FFFFFF;
   --jg-mal: #D4A537;      /* lettre présente ailleurs */
   --jg-on-mal: #10131B;
+  --jg-absente: #687180;  /* lettre absente du mot */
+  --jg-on-absente: #FFFFFF;
 }
 
-/* HUB — porte d'entrée (accueil), thème clair « menthe » (refonte de l'accueil, D1).
+/* HUB — thème clair « menthe » de toute la plateforme côté salarié (D1) : accueil, connexion,
+ * bienvenue, applications, administration, page introuvable.
  * Hors de la partie SOCLE reprise de Kollex : noms --hub-* propres au HUB, posés sur le
- * conteneur de l'accueil ([data-hub], avec data-theme="light" pour les composants communs).
+ * conteneur de chaque écran ([data-hub], avec data-theme="light" pour les composants communs).
  * Le HUB reste neutre : la menthe ne sert qu'à son propre cadre (marque, décor, avatar) ; la
  * couleur du CSE reste l'accent (--kl-accent, bouton principal, focus) ; chaque application
  * garde sa propre couleur (--mod-*, ci-dessous).
@@ -108,6 +111,16 @@
   --hub-mint-soft: #E3F6EE;   /* aplats (avatar, décor) */
   --hub-mint-soft-2: #C9EEDF; /* décor */
   --hub-mint-text: #0B7A57;   /* texte menthe (lien, initiales) */
+
+  /* Les composants communs (champs, encadrés, boutons) lisent --kl-* : sous [data-hub], leurs
+   * fonds et traits prennent les tons menthe. Fonds au moins aussi clairs que ceux du thème
+   * clair de Kollex : l'accent du CSE calculé pour « clair » y reste AA (testé). */
+  --kl-bg: #F4F7F6;
+  --kl-surface: #FFFFFF;
+  --kl-surface-2: #EEF3F1;
+  --kl-nav: #FFFFFF;
+  --kl-line: #E2E9E6;
+  --kl-line-strong: #CCD8D3;
 
   --hub-shadow: 0 1px 2px rgb(16 19 27 / 0.04), 0 6px 20px rgb(16 19 27 / 0.05);
   --hub-shadow-hover: 0 2px 4px rgb(16 19 27 / 0.05), 0 14px 32px rgb(16 19 27 / 0.09);

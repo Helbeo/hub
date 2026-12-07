@@ -32,6 +32,8 @@
   --color-jg-on-bien: var(--jg-on-bien);
   --color-jg-mal: var(--jg-mal);
   --color-jg-on-mal: var(--jg-on-mal);
+  --color-jg-absente: var(--jg-absente);
+  --color-jg-on-absente: var(--jg-on-absente);
 
   /* Accueil du HUB (thème clair « menthe ») et charte des applications. */
   --color-hub-bg: var(--hub-bg);

@@ -74,3 +74,21 @@ test("charte des applications : pictogramme lisible (≥ 3:1) sur les deux tons 
     }
   }
 });
+
+test("écrans clairs du HUB ([data-hub]) : l'accent du CSE calculé pour « clair » reste AA sur les fonds menthe", () => {
+  const kl = Object.fromEntries(
+    Object.entries(variables("[data-hub]", "kl")).filter(([k]) => ["--kl-bg", "--kl-surface", "--kl-surface-2"].includes(k)),
+  );
+  assert.equal(Object.keys(kl).length, 3);
+  // Teintes et clartés variées, dont les couleurs des CSE de démonstration.
+  const couleurs = ["#2563eb", "#16a34a", "#e9b949", "#ffffff", "#ffff00", "#00ffff", "#ff66cc", "#7c3aed", "#10131b", "#5f6673"];
+  for (const c of couleurs) {
+    const texte = accentCse(c, "clair")["--kl-accent-text"];
+    for (const [nom, fond] of Object.entries(kl)) assert.ok(contraste(texte, fond) >= AA, `${c} sur ${nom}`);
+  }
+});
+
+test("Jargo : lettre lisible sur chaque couleur de case", () => {
+  const jg = variables('[data-module="jargo"]', "jg");
+  for (const c of ["bien", "mal", "absente"]) assert.ok(contraste(jg[`--jg-on-${c}`], jg[`--jg-${c}`]) >= AA, c);
+});
