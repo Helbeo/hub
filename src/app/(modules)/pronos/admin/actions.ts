@@ -17,6 +17,7 @@ import {
   parametresQuestion,
   parametresReglages,
   parametresReponse,
+  parametresScoreMatch,
   texteReglement,
 } from "@/lib/pronos-admin-regles";
 import { createClient } from "@/lib/supabase/server";
@@ -216,4 +217,33 @@ export async function exclureParticipant(participant: string, exclu: boolean): P
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   refresh();
   return { ok: true, message: exclu ? "Participant exclu." : "Participant réintégré : ses points reviennent au prochain recalcul." };
+}
+
+// -----------------------------------------------------------------------------
+// P7 : score d'un match du catalogue pour le concours du CSE (migration 16)
+// -----------------------------------------------------------------------------
+
+/** Score saisi par l'admin pour son concours (prime sur celui de l'Éditeur). */
+export async function enregistrerScoreMatch(_precedent: ResultatAdmin, formData: FormData): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  const p = parametresScoreMatch(String(formData.get("question") ?? ""), (nom) => formData.get(nom));
+  if (!p.ok) return { ok: false, erreur: p.erreur };
+  const { error } = await (await pronos()).rpc("set_match_score", p.valeur);
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Score enregistré pour votre concours : les points sont recalculés dans la minute." };
+}
+
+/** Effacer le score du CSE : le concours reprend celui de l'Éditeur. */
+export async function revenirScoreEditeur(question: string): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  if (!UUID.test(String(question))) return { ok: false, erreur: "Question introuvable." };
+  const { error } = await (await pronos()).rpc("set_match_score", { p_question: question, p_home: null, p_away: null });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Score de l'Éditeur rétabli." };
 }

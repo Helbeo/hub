@@ -8,6 +8,7 @@ import {
   ajouterMatch,
   ajouterQualif,
   ajouterQuestion,
+  enregistrerScoreMatch,
   modifierQuestion,
   resoudreQuestion,
   type ResultatAdmin,
@@ -262,6 +263,38 @@ export function FormulaireReponse({
       <button type="submit" disabled={enCours} className={cn(classePetitBouton, "self-start")}>
         {enCours ? "…" : corriger ? "Corriger la bonne réponse" : "Enregistrer la bonne réponse"}
       </button>
+    </form>
+  );
+}
+
+/** Score d'un match du catalogue pour le concours du CSE (P7) ; prérempli avec le score en vigueur. */
+export function FormulaireScoreMatch({
+  question,
+  domicile,
+  exterieur,
+  nomDomicile,
+  nomExterieur,
+}: {
+  question: string;
+  domicile: number | null;
+  exterieur: number | null;
+  nomDomicile: string;
+  nomExterieur: string;
+}) {
+  const [resultat, onSubmit, enCours] = useFormulaire(enregistrerScoreMatch);
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="formulaire-score-match">
+      <input type="hidden" name="question" value={question} />
+      <div className="grid grid-cols-2 gap-3">
+        <Champ libelle={nomDomicile}>
+          <input type="number" name="domicile" min={0} max={200} step={1} required inputMode="numeric" defaultValue={domicile ?? ""} className={classeChamp} />
+        </Champ>
+        <Champ libelle={nomExterieur}>
+          <input type="number" name="exterieur" min={0} max={200} step={1} required inputMode="numeric" defaultValue={exterieur ?? ""} className={classeChamp} />
+        </Champ>
+      </div>
+      <Retour resultat={resultat} />
+      <button type="submit" disabled={enCours} className={cn(classePetitBouton, "self-start")}>{enCours ? "…" : "Enregistrer le score"}</button>
     </form>
   );
 }

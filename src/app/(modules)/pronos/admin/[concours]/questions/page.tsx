@@ -6,7 +6,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { annulerQuestion, supprimerQuestion, synchroniserMatchs } from "@/app/(modules)/pronos/admin/actions";
+import { annulerQuestion, revenirScoreEditeur, supprimerQuestion, synchroniserMatchs } from "@/app/(modules)/pronos/admin/actions";
 import { classeBoutonSecondaire, classeSection, classeTitre } from "@/components/ecran-cse";
 import { PastilleStatut } from "@/components/pronos-admin/pastille";
 import {
@@ -17,12 +17,13 @@ import {
   FormulaireMatch,
   FormulaireQuestion,
   FormulaireReponse,
+  FormulaireScoreMatch,
 } from "@/components/pronos-admin/questions";
 import { exigerModule } from "@/lib/modules";
 import { lireQuestions } from "@/lib/pronos";
 import { exigerAdminPronos, lireConcoursAdminUn, lireNombresPronos } from "@/lib/pronos-admin";
-import { LIBELLE_TYPE, actionsQuestion, clotureModifiable, isoVersParis } from "@/lib/pronos-admin-regles";
-import { bonneReponse, dateCoupEnvoi, equipesMatchPerso, instantVerrouillage, intitule, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
+import { LIBELLE_TYPE, actionsQuestion, clotureModifiable, isoVersParis, scoreMatchModifiable } from "@/lib/pronos-admin-regles";
+import { bonneReponse, dateCoupEnvoi, equipesMatchPerso, nomEquipe, scoreOfficiel, instantVerrouillage, intitule, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
 import { cn } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,6 +66,9 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
     { revelee: revelee(q, maintenant), pronos: nombres.get(q.id) ?? 0, statutConcours: c.status, maintenant },
   );
   const aResoudre = triees.filter((q) => actions(q).resoudre && q.status !== "resolue");
+  const scoreModifiable = (q: Q) =>
+    scoreMatchModifiable({ match_id: q.match_id ?? null, status: q.status, coup_envoi: q.match?.kickoff_at ?? null }, c.status, maintenant);
+  const scoresASaisir = triees.filter((q) => scoreModifiable(q) && !scoreOfficiel(q) && q.match?.status !== "annule");
 
   return (
     <section className="flex flex-col gap-8" data-testid="admin-questions">
@@ -79,6 +83,12 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
       {aResoudre.length > 0 ? (
         <p className="rounded-kl-control border border-kl-accent px-3 py-2 text-sm" data-testid="a-resoudre">
           {aResoudre.length} question{aResoudre.length > 1 ? "s" : ""} attend{aResoudre.length > 1 ? "ent" : ""} sa bonne réponse.
+        </p>
+      ) : null}
+
+      {scoresASaisir.length > 0 ? (
+        <p className="rounded-kl-control border border-kl-accent px-3 py-2 text-sm" data-testid="scores-a-saisir">
+          {scoresASaisir.length} match{scoresASaisir.length > 1 ? "s" : ""} attend{scoresASaisir.length > 1 ? "ent" : ""} son score.
         </p>
       ) : null}
 
@@ -113,6 +123,33 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
                   <summary className="cursor-pointer text-sm font-medium">{q.status === "resolue" ? "Corriger la bonne réponse" : "Bonne réponse"}</summary>
                   <div className="mt-2">
                     <FormulaireReponse question={q.id} genre={q.kind} choix={q.choix} corriger={q.status === "resolue"} equipes={perso} />
+                  </div>
+                </details>
+              ) : null}
+              {scoreModifiable(q) ? (
+                <details open={!scoreOfficiel(q)} className="flex flex-col gap-2">
+                  <summary className="cursor-pointer text-sm font-medium">Score du match pour votre concours</summary>
+                  <div className="mt-2 flex flex-col gap-3">
+                    <p className="text-xs text-kl-muted" data-testid="source-score">
+                      {(() => {
+                        const s = scoreOfficiel(q);
+                        return !s
+                          ? "Pas encore de score : saisissez-le à la fin du temps réglementaire."
+                          : s.source === "cse"
+                            ? `Score saisi par votre CSE : ${s.domicile} – ${s.exterieur}.`
+                            : `Score de l'Éditeur : ${s.domicile} – ${s.exterieur} (vous pouvez le corriger pour votre concours).`;
+                      })()}
+                    </p>
+                    <FormulaireScoreMatch
+                      question={q.id}
+                      domicile={scoreOfficiel(q)?.domicile ?? null}
+                      exterieur={scoreOfficiel(q)?.exterieur ?? null}
+                      nomDomicile={nomEquipe(q.match!.home, q.match!.home_label)}
+                      nomExterieur={nomEquipe(q.match!.away, q.match!.away_label)}
+                    />
+                    {scoreOfficiel(q)?.source === "cse" ? (
+                      <BoutonAction libelle="Revenir au score de l'Éditeur" action={revenirScoreEditeur.bind(null, q.id)} />
+                    ) : null}
                   </div>
                 </details>
               ) : null}
