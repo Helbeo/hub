@@ -109,7 +109,7 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
           <h2 className={classeSection}>Règlement</h2>
           <FormulaireReglement
             concours={c.id}
-            texte={reglement?.body ?? modeleReglement(c.title, session.tenant.name)}
+            texte={reglement?.body ?? modeleReglement(c.title, session.tenant.name, c.kind)}
             version={reglement?.version ?? null}
             ouvert={c.status === "ouvert"}
           />

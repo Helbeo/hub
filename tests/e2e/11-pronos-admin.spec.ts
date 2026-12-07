@@ -205,6 +205,51 @@ test("admin de demo-a : questions (ajout, modification, suppression, annulation,
   await expect(questions.filter({ hasText: "Meilleure attaque" })).toHaveCount(0);
   await expect(questions).toHaveCount(avant);
 
+  // P7 : match du CSE (deux équipes, coup d'envoi), vu par les membres avec les noms
+  // des équipes, puis supprimé (aucun prono).
+  const match = page.getByTestId("formulaire-match");
+  await match.getByLabel("Équipe à domicile").fill("Compta");
+  await match.getByLabel("Équipe à l'extérieur").fill("compta");
+  await match.getByLabel("Coup d'envoi").fill("2030-06-15T18:30");
+  await match.getByRole("button", { name: "Ajouter le match" }).click();
+  await expect(match.getByRole("alert")).toHaveText("Choisissez deux équipes différentes.");
+  await match.getByLabel("Équipe à l'extérieur").fill("Informatique");
+  // Dans 10 jours (avant la clôture du concours, dans 40 jours).
+  await match.getByLabel("Coup d'envoi").fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 16));
+  await match.getByRole("button", { name: "Ajouter le match" }).click();
+  await expect(match.getByRole("status")).toHaveText("Match ajouté : Compta – Informatique.");
+  await expect(match.getByLabel("Équipe à domicile")).toHaveValue("");
+  const perso = questions.filter({ hasText: "Compta – Informatique" });
+  await expect(perso).toContainText("Match du CSE");
+  await expect(perso).toContainText("barème du concours · 0 prono");
+  const urlQuestions = page.url();
+  await page.goto(urlQuestions.replace("/admin", "").replace("/questions", ""));
+  await expect(page.getByRole("button", { name: "Compta : un but de plus" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Informatique : un but de plus" })).toBeVisible();
+  await page.goto(urlQuestions);
+  await perso.getByRole("button", { name: "Supprimer" }).click();
+  await page.getByTestId("confirmation").getByRole("button", { name: "Supprimer" }).click();
+  await expect(perso).toHaveCount(0);
+
+  // P7 : score d'un match du catalogue corrigé pour ce concours (prime sur l'Éditeur),
+  // vu par les membres, puis retour au score de l'Éditeur.
+  const italie = questions.filter({ hasText: "Italie – Japon" });
+  await italie.getByText("Score du match pour votre concours").click();
+  await expect(italie.getByTestId("source-score")).toHaveText("Score de l'Éditeur : 2 – 1 (vous pouvez le corriger pour votre concours).");
+  const score = italie.getByTestId("formulaire-score-match");
+  await expect(score.getByLabel("Italie")).toHaveValue("2");
+  await score.getByLabel("Italie").fill("0");
+  await score.getByLabel("Japon").fill("0");
+  await score.getByRole("button", { name: "Enregistrer le score" }).click();
+  await expect(italie.getByTestId("source-score")).toHaveText("Score saisi par votre CSE : 0 – 0.");
+  const urlQ = page.url();
+  await page.goto(urlQ.replace("/admin", "").replace("/questions", ""));
+  await expect(page.getByText("Score final : 0 – 0").first()).toBeVisible();
+  await page.goto(urlQ);
+  await italie.getByText("Score du match pour votre concours").click();
+  await italie.getByRole("button", { name: "Revenir au score de l'Éditeur" }).click();
+  await expect(italie.getByTestId("source-score")).toContainText("Score de l'Éditeur : 2 – 1");
+
   // Annulation (concours ouvert : définitive, pas de « Rétablir »).
   await formulaire.getByLabel("Type").selectOption("nombre");
   await formulaire.getByLabel("Question", { exact: true }).fill("Nombre de buts en finale ?");

@@ -57,9 +57,9 @@ select is(
     where n.nspname = 'pronos' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   array['add_qualifier_question', 'add_question', 'cancel_question', 'create_contest', 'delete_question',
         'publish_rules', 'question_prediction_counts', 'resolve_question', 'save_prediction', 'set_contest_status',
-        'set_match_kickoff', 'set_match_result', 'set_match_teams',
+        'set_match_kickoff', 'set_match_result', 'set_match_score', 'set_match_teams',
         'set_participant_excluded', 'sync_contest_matches', 'update_contest', 'update_question']::text[],
-  'advisor 0029 : exceptions de pronos listées nommément (plan-p3.md, plan-p6.md), et aucune autre');
+  'advisor 0029 : exceptions de pronos listées nommément (plan-p3.md, plan-p6.md, plan-p7.md), et aucune autre');
 select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace

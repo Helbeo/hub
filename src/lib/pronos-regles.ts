@@ -92,6 +92,34 @@ export function intitule(q: QuestionLue): string {
   return q.label ?? "Question";
 }
 
+/**
+ * Match personnalisé d'un CSE (P7) : question de score libre dont l'intitulé est
+ * « Équipe A – Équipe B » (posé par le formulaire « Ajouter un match »). Rend les deux
+ * équipes, ou null pour toute autre question.
+ */
+export function equipesMatchPerso(q: { kind: string; match?: unknown; label: string | null }): [string, string] | null {
+  if (q.kind !== "score" || q.match || !q.label) return null;
+  const parties = q.label.split(" – ");
+  if (parties.length !== 2) return null;
+  const [a, b] = parties.map((x) => x.trim());
+  return a && b ? [a, b] : null;
+}
+
+/**
+ * Score officiel d'un match pour ce concours (P7) : celui saisi par l'admin du CSE
+ * s'il existe (question résolue), sinon celui de l'Éditeur une fois le match terminé.
+ */
+export function scoreOfficiel(q: QuestionLue): { domicile: number; exterieur: number; source: "cse" | "editeur" } | null {
+  if (!q.match) return null;
+  if (q.status === "resolue" && q.answer_home != null && q.answer_away != null) {
+    return { domicile: q.answer_home, exterieur: q.answer_away, source: "cse" };
+  }
+  if (q.match.status === "termine" && q.match.home_score !== null && q.match.away_score !== null) {
+    return { domicile: q.match.home_score, exterieur: q.match.away_score, source: "editeur" };
+  }
+  return null;
+}
+
 export function nomEquipe(equipe: Equipe | null, repli: string | null): string {
   return equipe?.name ?? repli ?? "À déterminer";
 }

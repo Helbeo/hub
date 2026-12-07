@@ -45,7 +45,7 @@ export function FormulaireNouveau({ competitions }: { competitions: readonly Opt
           <input type="radio" name="genre" value="quotidien" checked={genre === "quotidien"} onChange={() => setGenre("quotidien")} className="mt-1" />
           <span>
             <span className="font-medium">Questions libres</span>
-            <span className="block text-kl-muted">Vos propres questions (gros match, événement interne…).</span>
+            <span className="block text-kl-muted">Concours interne, sur n&apos;importe quel sujet : vos propres questions et vos propres matchs.</span>
           </span>
         </label>
       </fieldset>

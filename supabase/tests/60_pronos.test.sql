@@ -158,11 +158,11 @@ select is(tests.pronos_functions('anon'), '{}'::text[], 'anon : aucune fonction 
 select is(tests.pronos_functions('authenticated'),
   array['pronos.add_qualifier_question', 'pronos.add_question', 'pronos.cancel_question', 'pronos.create_contest',
         'pronos.delete_question', 'pronos.publish_rules', 'pronos.question_prediction_counts', 'pronos.resolve_question',
-        'pronos.save_prediction', 'pronos.set_contest_status', 'pronos.set_match_kickoff', 'pronos.set_match_result',
+        'pronos.save_prediction', 'pronos.set_contest_status', 'pronos.set_match_kickoff', 'pronos.set_match_result', 'pronos.set_match_score',
         'pronos.set_match_teams', 'pronos.set_participant_excluded', 'pronos.sync_contest_matches', 'pronos.update_contest', 'pronos.update_question',
         'pronos_private.in_my_org', 'pronos_private.question_closed', 'pronos_private.question_lock_at',
         'pronos_private.question_revealed'],
-  'authenticated : save_prediction, question_prediction_counts, les 12 fonctions admin (P3, admin du CSE vérifié dedans), les 3 fonctions Éditeur (P6, super-admin vérifié dedans) et les 4 aides RLS, rien d''autre');
+  'authenticated : save_prediction, question_prediction_counts, les 13 fonctions admin (P3 et P7, admin du CSE vérifié dedans), les 3 fonctions Éditeur (P6, super-admin vérifié dedans) et les 4 aides RLS, rien d''autre');
 select is(tests.pronos_functions('service_role'), '{}'::text[], 'service_role : aucune fonction de pronos (P1)');
 
 select is(

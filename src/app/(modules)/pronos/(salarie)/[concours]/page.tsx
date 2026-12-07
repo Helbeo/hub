@@ -23,7 +23,7 @@ import {
   lireReglement,
   lireUnConcours,
 } from "@/lib/pronos";
-import { etatSaisie, nomParticipant, resumeProno, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
+import { equipesMatchPerso, etatSaisie, nomParticipant, resumeProno, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
 
 export default function PageConcours({ params }: PageProps<"/pronos/[concours]">) {
   return (
@@ -183,6 +183,8 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
 }
 
 function equipeCourte(q: QuestionLue, cote: "home" | "away"): string | null {
+  const perso = equipesMatchPerso(q);
+  if (perso) return perso[cote === "home" ? 0 : 1];
   if (!q.match) return null;
   const e = q.match[cote];
   return e?.name ?? q.match[cote === "home" ? "home_label" : "away_label"];
