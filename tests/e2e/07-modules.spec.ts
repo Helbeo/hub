@@ -35,7 +35,8 @@ test("membre de demo-a : tuiles Kollex (en premier, vers demo-a.kollex.fr) et PR
   await seConnecter(page, A, "membre@demo-a.test");
   await expect(connecte(page)).toHaveText("Connecté : Membre Démo A (membre)");
   const tuiles = page.getByTestId("tuile-module");
-  await expect(tuiles).toHaveText(["Kollex (nouvel onglet)", "PRONOS"]);
+  await expect(tuiles).toHaveCount(2);
+  await expect(page.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS"]);
   await capturer(page, "12-accueil-modules");
 
   // Kollex : site externe, nouvel onglet, sans opener ni referrer (pas d'ouverture : site hors CI).
