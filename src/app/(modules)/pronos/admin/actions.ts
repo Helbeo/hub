@@ -11,6 +11,7 @@ import { estAdminPronos, lireConcoursAdminUn, lireQuestionAdmin } from "@/lib/pr
 import {
   clotureModifiable,
   parametresCreation,
+  parametresMatchPerso,
   parametresModifQuestion,
   parametresQualif,
   parametresQuestion,
@@ -107,6 +108,19 @@ export async function ajouterQuestion(_precedent: ResultatAdmin, formData: FormD
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   refresh();
   return { ok: true, message: "Question ajoutée." };
+}
+
+/** Match du CSE (P7) : question de score « Équipe A – Équipe B », clôture au coup d'envoi. */
+export async function ajouterMatch(_precedent: ResultatAdmin, formData: FormData): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  const p = parametresMatchPerso(String(formData.get("concours") ?? ""), (nom) => formData.get(nom));
+  if (!p.ok) return { ok: false, erreur: p.erreur };
+  const { error } = await (await pronos()).rpc("add_question", p.valeur);
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: `Match ajouté : ${p.valeur.p_label}.` };
 }
 
 /** « Qui se qualifie ? » sur un match à élimination directe (useActionState). */

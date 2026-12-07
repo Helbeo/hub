@@ -5,6 +5,7 @@
 import { useState, useTransition } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import {
+  ajouterMatch,
   ajouterQualif,
   ajouterQuestion,
   modifierQuestion,
@@ -138,6 +139,29 @@ export function FormulaireQuestion({ concours }: { concours: string }) {
   );
 }
 
+/** Match du CSE (P7) : deux équipes et le coup d'envoi ; le formulaire se vide après l'ajout, pour enchaîner. */
+export function FormulaireMatch({ concours }: { concours: string }) {
+  const [resultat, onSubmit, enCours] = useFormulaire(ajouterMatch, true);
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4" data-testid="formulaire-match">
+      <input type="hidden" name="concours" value={concours} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Champ libelle="Équipe à domicile">
+          <input name="domicile" required maxLength={60} className={classeChamp} placeholder="Ex. : Service compta" />
+        </Champ>
+        <Champ libelle="Équipe à l'extérieur">
+          <input name="exterieur" required maxLength={60} className={classeChamp} placeholder="Ex. : Service informatique" />
+        </Champ>
+      </div>
+      <Champ libelle="Coup d'envoi" aide="Heure de Paris. Les pronostics se verrouillent à ce moment-là.">
+        <input type="datetime-local" name="coup_envoi" required className={classeChamp} />
+      </Champ>
+      <Retour resultat={resultat} />
+      <button type="submit" disabled={enCours} className={classeBoutonSecondaire}>{enCours ? "Ajout…" : "Ajouter le match"}</button>
+    </form>
+  );
+}
+
 export function FormulaireQualif({ concours, matchs }: { concours: string; matchs: readonly { id: string; libelle: string }[] }) {
   const [resultat, onSubmit, enCours] = useFormulaire(ajouterQualif, true);
   return (
@@ -193,11 +217,13 @@ export function FormulaireReponse({
   genre,
   choix,
   corriger,
+  equipes = null,
 }: {
   question: string;
   genre: TypeLibre;
   choix: readonly { id: string; label: string }[];
   corriger: boolean;
+  equipes?: readonly [string, string] | null;
 }) {
   const [resultat, onSubmit, enCours] = useFormulaire(resoudreQuestion);
   return (
@@ -205,10 +231,10 @@ export function FormulaireReponse({
       <input type="hidden" name="question" value={question} />
       {genre === "score" ? (
         <div className="grid grid-cols-2 gap-3">
-          <Champ libelle="Domicile">
+          <Champ libelle={equipes?.[0] ?? "Domicile"}>
             <input type="number" name="domicile" min={0} max={200} step={1} required className={classeChamp} />
           </Champ>
-          <Champ libelle="Extérieur">
+          <Champ libelle={equipes?.[1] ?? "Extérieur"}>
             <input type="number" name="exterieur" min={0} max={200} step={1} required className={classeChamp} />
           </Champ>
         </div>

@@ -14,6 +14,7 @@ import {
   BoutonConfirme,
   FormulaireModifQuestion,
   FormulaireQualif,
+  FormulaireMatch,
   FormulaireQuestion,
   FormulaireReponse,
 } from "@/components/pronos-admin/questions";
@@ -21,7 +22,7 @@ import { exigerModule } from "@/lib/modules";
 import { lireQuestions } from "@/lib/pronos";
 import { exigerAdminPronos, lireConcoursAdminUn, lireNombresPronos } from "@/lib/pronos-admin";
 import { LIBELLE_TYPE, actionsQuestion, clotureModifiable, isoVersParis } from "@/lib/pronos-admin-regles";
-import { bonneReponse, dateCoupEnvoi, instantVerrouillage, intitule, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
+import { bonneReponse, dateCoupEnvoi, equipesMatchPerso, instantVerrouillage, intitule, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
 import { cn } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -87,7 +88,8 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
           const t = instantVerrouillage(q);
           const n = nombres.get(q.id) ?? 0;
           const reponse = bonneReponse(q);
-          const nature = q.match_id ? "Match du catalogue" : q.about_match_id ? "Qui se qualifie ?" : LIBELLE_TYPE[q.kind];
+          const perso = equipesMatchPerso(q);
+          const nature = q.match_id ? "Match du catalogue" : q.about_match_id ? "Qui se qualifie ?" : perso ? "Match du CSE" : LIBELLE_TYPE[q.kind];
           return (
             <li
               key={q.id}
@@ -98,7 +100,7 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <p className="font-medium">{intitule(q)}</p>
                   <p className="text-xs text-kl-muted">
-                    {nature} · {t ? `clôture ${dateCoupEnvoi(t)}` : "date à venir"} · {q.match_id ? "barème du concours" : `${q.points} pts`} · {n} prono{n > 1 ? "s" : ""}
+                    {nature} · {t ? `clôture ${dateCoupEnvoi(t)}` : "date à venir"} · {q.match_id || perso ? "barème du concours" : `${q.points} pts`} · {n} prono{n > 1 ? "s" : ""}
                   </p>
                   {reponse && !q.match_id ? <p className="text-sm" data-testid="reponse-admin">Bonne réponse : <span className="font-semibold">{reponse}</span></p> : null}
                 </div>
@@ -110,7 +112,7 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
                 <details open={q.status !== "resolue"} className="flex flex-col gap-2">
                   <summary className="cursor-pointer text-sm font-medium">{q.status === "resolue" ? "Corriger la bonne réponse" : "Bonne réponse"}</summary>
                   <div className="mt-2">
-                    <FormulaireReponse question={q.id} genre={q.kind} choix={q.choix} corriger={q.status === "resolue"} />
+                    <FormulaireReponse question={q.id} genre={q.kind} choix={q.choix} corriger={q.status === "resolue"} equipes={perso} />
                   </div>
                 </details>
               ) : null}
@@ -156,6 +158,17 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
           );
         })}
       </ul>
+
+      {termine ? null : (
+        <div className="flex flex-col gap-3">
+          <h2 className={classeSection}>Ajouter un match</h2>
+          <p className="text-sm text-kl-text-2">
+            Vos propres rencontres (tournoi interne, match hors catalogue) : pronostic du score, points selon le barème du concours ;
+            vous saisissez le score final ici.
+          </p>
+          <FormulaireMatch concours={c.id} />
+        </div>
+      )}
 
       {termine ? null : (
         <div className="flex flex-col gap-3">

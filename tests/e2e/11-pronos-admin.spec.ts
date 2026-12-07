@@ -205,6 +205,32 @@ test("admin de demo-a : questions (ajout, modification, suppression, annulation,
   await expect(questions.filter({ hasText: "Meilleure attaque" })).toHaveCount(0);
   await expect(questions).toHaveCount(avant);
 
+  // P7 : match du CSE (deux équipes, coup d'envoi), vu par les membres avec les noms
+  // des équipes, puis supprimé (aucun prono).
+  const match = page.getByTestId("formulaire-match");
+  await match.getByLabel("Équipe à domicile").fill("Compta");
+  await match.getByLabel("Équipe à l'extérieur").fill("compta");
+  await match.getByLabel("Coup d'envoi").fill("2030-06-15T18:30");
+  await match.getByRole("button", { name: "Ajouter le match" }).click();
+  await expect(match.getByRole("alert")).toHaveText("Choisissez deux équipes différentes.");
+  await match.getByLabel("Équipe à l'extérieur").fill("Informatique");
+  // Dans 10 jours (avant la clôture du concours, dans 40 jours).
+  await match.getByLabel("Coup d'envoi").fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 16));
+  await match.getByRole("button", { name: "Ajouter le match" }).click();
+  await expect(match.getByRole("status")).toHaveText("Match ajouté : Compta – Informatique.");
+  await expect(match.getByLabel("Équipe à domicile")).toHaveValue("");
+  const perso = questions.filter({ hasText: "Compta – Informatique" });
+  await expect(perso).toContainText("Match du CSE");
+  await expect(perso).toContainText("barème du concours · 0 prono");
+  const urlQuestions = page.url();
+  await page.goto(urlQuestions.replace("/admin", "").replace("/questions", ""));
+  await expect(page.getByRole("button", { name: "Compta : un but de plus" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Informatique : un but de plus" })).toBeVisible();
+  await page.goto(urlQuestions);
+  await perso.getByRole("button", { name: "Supprimer" }).click();
+  await page.getByTestId("confirmation").getByRole("button", { name: "Supprimer" }).click();
+  await expect(perso).toHaveCount(0);
+
   // Annulation (concours ouvert : définitive, pas de « Rétablir »).
   await formulaire.getByLabel("Type").selectOption("nombre");
   await formulaire.getByLabel("Question", { exact: true }).fill("Nombre de buts en finale ?");
