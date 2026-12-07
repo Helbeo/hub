@@ -6,6 +6,7 @@ import { EcranCse, Message, classeBouton, classeBoutonSecondaire, classeTitre } 
 import { normalizeTokenHash } from "@/lib/auth-rules";
 import { getSession } from "@/lib/session";
 import { confirmerConnexion } from "./actions";
+import { EcranChargement } from "@/components/squelette";
 
 export const metadata: Metadata = { title: "Connexion", referrer: "no-referrer" };
 
@@ -41,7 +42,7 @@ async function Confirmer({ searchParams }: PageProps<"/auth/confirmer">) {
 
 export default function Page(props: PageProps<"/auth/confirmer">) {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="cse" forme="formulaire" />}>
       <Confirmer {...props} />
     </Suspense>
   );

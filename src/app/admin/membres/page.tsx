@@ -7,10 +7,11 @@ import { roleLabel } from "@/lib/auth-rules";
 import { exigerAdmin } from "@/lib/espace-admin";
 import { codeAffiche, dateCourte, statutInvitation, typeInvitation, type InvitationLue } from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
+import { Squelette } from "@/components/squelette";
 
 export default function PageMembres() {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu />
     </Suspense>
   );

@@ -8,10 +8,11 @@ import { FormulaireNouveau } from "@/components/pronos-admin/formulaires";
 import { dateLongue } from "@/lib/invitations";
 import { exigerModule } from "@/lib/modules";
 import { exigerAdminPronos, lireCompetitions } from "@/lib/pronos-admin";
+import { Squelette } from "@/components/squelette";
 
 export default function PageNouveauConcours() {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette forme="formulaire" />}>
       <Contenu />
     </Suspense>
   );

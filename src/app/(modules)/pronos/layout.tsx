@@ -7,10 +7,11 @@
 // Pas de métadonnées propres (titre d'onglet) : elles partiraient avant le contrôle.
 import { Suspense } from "react";
 import { exigerModule } from "@/lib/modules";
+import { EcranChargement } from "@/components/squelette";
 
 export default function PronosLayout({ children }: LayoutProps<"/pronos">) {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="cse" />}>
       <Garde>{children}</Garde>
     </Suspense>
   );

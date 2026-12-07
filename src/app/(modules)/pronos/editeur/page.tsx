@@ -7,10 +7,11 @@ import { classeTitre } from "@/components/ecran-cse";
 import { dateLongue } from "@/lib/invitations";
 import { exigerModule } from "@/lib/modules";
 import { exigerEditeur, lireCompetitionsEditeur, lireNombresASaisir } from "@/lib/pronos-editeur";
+import { Squelette } from "@/components/squelette";
 
 export default function PageEditeur() {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu />
     </Suspense>
   );

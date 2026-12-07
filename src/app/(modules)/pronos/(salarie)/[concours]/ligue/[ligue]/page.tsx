@@ -12,12 +12,13 @@ import { lireNoms, lireParticipants, lireParticipations, lireUnConcours } from "
 import { lireClassementLigue, lireUneLigue } from "@/lib/pronos-ligues";
 import { periodeLigue } from "@/lib/pronos-ligues-regles";
 import { dateCoupEnvoi, nomParticipant } from "@/lib/pronos-regles";
+import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PageLigue({ params }: PageProps<"/pronos/[concours]/ligue/[ligue]">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

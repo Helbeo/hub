@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { CadreAdmin } from "@/components/admin/cadre-admin";
 import { exigerModule } from "@/lib/modules";
 import { exigerEditeur } from "@/lib/pronos-editeur";
+import { EcranChargement } from "@/components/squelette";
 
 const LIENS = [
   { href: "/pronos/editeur", libelle: "Scores" },
@@ -13,7 +14,7 @@ const LIENS = [
 
 export default function EditeurLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="admin" />}>
       <Garde>{children}</Garde>
     </Suspense>
   );

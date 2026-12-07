@@ -12,12 +12,13 @@ import { exigerEditeur, lireCompetitionsEditeur, lireEquipes, lireMatchsEditeur 
 import { LIBELLE_STATUT_MATCH, etatMatchEditeur } from "@/lib/pronos-editeur-regles";
 import { dateCoupEnvoi, drapeau, nomEquipe } from "@/lib/pronos-regles";
 import { cn } from "@/lib/utils";
+import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PageEditeurCompetition({ params }: PageProps<"/pronos/editeur/[competition]">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

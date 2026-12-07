@@ -38,7 +38,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={`${display.variable} ${body.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      {/* Fond clair « menthe » (D1) partout, même avant le cadre d'un écran (chargement). */}
+      <body data-hub data-theme="light" className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }

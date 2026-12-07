@@ -13,12 +13,13 @@ import { exigerModule } from "@/lib/modules";
 import { lireNoms, lireParticipants, lireParticipations, lirePronosQuestion, lireQuestions, lireUnConcours } from "@/lib/pronos";
 import { bonneReponse, nomParticipant, repartition, resumeProno, revelee } from "@/lib/pronos-regles";
 import { cn } from "@/lib/utils";
+import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PageQuestion({ params }: PageProps<"/pronos/[concours]/question/[question]">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );

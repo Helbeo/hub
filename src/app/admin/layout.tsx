@@ -10,10 +10,11 @@ import { Suspense } from "react";
 import { CadreAdmin } from "@/components/admin/cadre-admin";
 import { exigerAdmin } from "@/lib/espace-admin";
 import { getModuleSession } from "@/lib/modules";
+import { EcranChargement } from "@/components/squelette";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <Suspense fallback={<p className="p-6 text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<EcranChargement ecran="admin" />}>
       <Garde>{children}</Garde>
     </Suspense>
   );

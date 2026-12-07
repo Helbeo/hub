@@ -15,12 +15,13 @@ import { exigerAdminPronos, lireConcoursAdminUn } from "@/lib/pronos-admin";
 import { lireLiguesConcours, lireMembresConcours } from "@/lib/pronos-ligues";
 import { MAX_MEMBRES_LIGUE, participantsAjoutables, periodeLigue } from "@/lib/pronos-ligues-regles";
 import { dateCoupEnvoi, nomParticipant } from "@/lib/pronos-regles";
+import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function PageLiguesAdmin({ params }: PageProps<"/pronos/admin/[concours]/ligues">) {
   return (
-    <Suspense fallback={<p className="text-center text-sm text-muted-foreground">Chargement…</p>}>
+    <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
     </Suspense>
   );
