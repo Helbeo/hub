@@ -1,6 +1,6 @@
 # Plan — P5b : questions, bonnes réponses et exclusion d'un participant
 
-Statut : **codé, PR à relire.** Aucune migration : les fonctions de P3 font tout.
+Statut : **fusionné (PR 13, 07/12/2026).** Aucune migration : les fonctions de P3 font tout.
 
 ## 1. Écrans
 
