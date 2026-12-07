@@ -20,6 +20,7 @@ import {
   parametresScoreMatch,
   texteReglement,
 } from "@/lib/pronos-admin-regles";
+import { nomLigue, participantsCoches } from "@/lib/pronos-ligues-regles";
 import { createClient } from "@/lib/supabase/server";
 
 export type ResultatAdmin = { ok: true; message: string } | { ok: false; erreur: string } | null;
@@ -246,4 +247,87 @@ export async function revenirScoreEditeur(question: string): Promise<ResultatAdm
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   refresh();
   return { ok: true, message: "Score de l'Éditeur rétabli." };
+}
+
+// -----------------------------------------------------------------------------
+// P8 : mini-ligues, gérées par l'admin du CSE seul (migration 17)
+// -----------------------------------------------------------------------------
+
+/** Nouvelle ligue dans un concours (vide : l'admin ajoute ensuite les membres). */
+export async function creerLigue(_precedent: ResultatAdmin, formData: FormData): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  const concours = String(formData.get("concours") ?? "");
+  if (!UUID.test(concours)) return { ok: false, erreur: "Concours introuvable." };
+  const nom = nomLigue(formData.get("nom"));
+  if (!nom.ok) return { ok: false, erreur: nom.erreur };
+  const { error } = await (await pronos()).rpc("create_league", { p_contest: concours, p_name: nom.valeur });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: `Ligue « ${nom.valeur} » créée. Ajoutez-y des participants.` };
+}
+
+export async function renommerLigue(_precedent: ResultatAdmin, formData: FormData): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  const ligue = String(formData.get("ligue") ?? "");
+  if (!UUID.test(ligue)) return { ok: false, erreur: "Ligue introuvable." };
+  const nom = nomLigue(formData.get("nom"));
+  if (!nom.ok) return { ok: false, erreur: nom.erreur };
+  const { error } = await (await pronos()).rpc("rename_league", { p_league: ligue, p_name: nom.valeur });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Nom enregistré." };
+}
+
+/** Participants cochés ajoutés à la ligue (déjà membres ignorés). */
+export async function ajouterMembresLigue(_precedent: ResultatAdmin, formData: FormData): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  const ligue = String(formData.get("ligue") ?? "");
+  if (!UUID.test(ligue)) return { ok: false, erreur: "Ligue introuvable." };
+  const ids = participantsCoches(formData.getAll("participant"));
+  if (!ids.ok) return { ok: false, erreur: ids.erreur };
+  const { data, error } = await (await pronos()).rpc("add_league_members", { p_league: ligue, p_participants: ids.valeur });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  const n = typeof data === "number" ? data : 0;
+  return { ok: true, message: n === 0 ? "Déjà membres : rien à ajouter." : `${n} membre${n > 1 ? "s" : ""} ajouté${n > 1 ? "s" : ""}.` };
+}
+
+export async function retirerMembreLigue(ligue: string, participant: string): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  if (!UUID.test(String(ligue)) || !UUID.test(String(participant))) return { ok: false, erreur: "Membre introuvable." };
+  const { error } = await (await pronos()).rpc("remove_league_member", { p_league: ligue, p_participant: participant });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Membre retiré." };
+}
+
+/** Remise à zéro des points de la ligue (le classement du concours ne change pas). */
+export async function remettreLigueAZero(ligue: string): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  if (!UUID.test(String(ligue))) return { ok: false, erreur: "Ligue introuvable." };
+  const { error } = await (await pronos()).rpc("reset_league", { p_league: ligue });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Points de la ligue remis à zéro." };
+}
+
+export async function supprimerLigue(ligue: string): Promise<ResultatAdmin> {
+  const session = await getModuleSession("pronos");
+  if (!session) return { ok: false, erreur: REFUS };
+  if (!estAdminPronos(session)) return { ok: false, erreur: REFUS };
+  if (!UUID.test(String(ligue))) return { ok: false, erreur: "Ligue introuvable." };
+  const { error } = await (await pronos()).rpc("delete_league", { p_league: ligue });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true, message: "Ligue supprimée." };
 }

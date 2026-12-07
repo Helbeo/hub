@@ -135,8 +135,8 @@ select has_schema('pronos', 'le schéma pronos existe');
 select has_schema('pronos_private', 'le schéma pronos_private existe');
 select tables_are('pronos', array['competitions', 'teams', 'stages', 'matches', 'contests', 'questions',
                                   'question_choices', 'contest_rules', 'participants', 'rule_acceptances',
-                                  'predictions', 'standings']::name[],
-  'pronos : catalogue (4), concours, questions, choix, règlements, participants, acceptations, pronostics, classement (P2), et aucune autre');
+                                  'predictions', 'standings', 'leagues', 'league_members']::name[],
+  'pronos : catalogue (4), concours, questions, choix, règlements, participants, acceptations, pronostics, classement (P2), ligues et leurs membres (P8), et aucune autre');
 select tables_are('pronos_private', array['recompute_queue']::name[], 'pronos_private : file de recalcul (P2), et aucune autre');
 
 select is(
@@ -156,13 +156,13 @@ select is(tests.pronos_writable('service_role'), '{}'::text[], 'service_role : a
 
 select is(tests.pronos_functions('anon'), '{}'::text[], 'anon : aucune fonction de pronos');
 select is(tests.pronos_functions('authenticated'),
-  array['pronos.add_qualifier_question', 'pronos.add_question', 'pronos.cancel_question', 'pronos.create_contest',
-        'pronos.delete_question', 'pronos.publish_rules', 'pronos.question_prediction_counts', 'pronos.resolve_question',
-        'pronos.save_prediction', 'pronos.set_contest_status', 'pronos.set_match_kickoff', 'pronos.set_match_result', 'pronos.set_match_score',
+  array['pronos.add_league_members', 'pronos.add_qualifier_question', 'pronos.add_question', 'pronos.cancel_question',
+        'pronos.create_contest', 'pronos.create_league', 'pronos.delete_league', 'pronos.delete_question', 'pronos.league_standings', 'pronos.publish_rules', 'pronos.question_prediction_counts', 'pronos.remove_league_member',
+        'pronos.rename_league', 'pronos.reset_league', 'pronos.resolve_question', 'pronos.save_prediction', 'pronos.set_contest_status', 'pronos.set_match_kickoff', 'pronos.set_match_result', 'pronos.set_match_score',
         'pronos.set_match_teams', 'pronos.set_participant_excluded', 'pronos.sync_contest_matches', 'pronos.update_contest', 'pronos.update_question',
-        'pronos_private.in_my_org', 'pronos_private.question_closed', 'pronos_private.question_lock_at',
-        'pronos_private.question_revealed'],
-  'authenticated : save_prediction, question_prediction_counts, les 13 fonctions admin (P3 et P7, admin du CSE vérifié dedans), les 3 fonctions Éditeur (P6, super-admin vérifié dedans) et les 4 aides RLS, rien d''autre');
+        'pronos_private.in_my_org', 'pronos_private.is_league_member', 'pronos_private.question_closed',
+        'pronos_private.question_lock_at', 'pronos_private.question_revealed'],
+  'authenticated : save_prediction, question_prediction_counts, les 19 fonctions admin (P3, P7 et ligues P8, admin du CSE vérifié dedans), le classement d''une ligue (P8), les 3 fonctions Éditeur (P6, super-admin vérifié dedans) et les 5 aides RLS, rien d''autre');
 select is(tests.pronos_functions('service_role'), '{}'::text[], 'service_role : aucune fonction de pronos (P1)');
 
 select is(

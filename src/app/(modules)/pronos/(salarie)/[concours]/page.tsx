@@ -1,6 +1,7 @@
 // /pronos/[concours] (P4a, P4b) : un concours du CSE. Questions à pronostiquer (saisie
 // ouverte), extrait du classement, puis questions closes avec le pronostic de
 // l'utilisateur, ses points et, une fois révélées, le lien vers les pronos des autres.
+// Puis « Mes ligues » (P8) : les mini-ligues dont l'utilisateur est membre.
 // Au premier pronostic (ou après une nouvelle version du règlement), la fenêtre
 // « Je participe » demande d'accepter le règlement (saisie-prono.tsx).
 // Concours inconnu, d'un autre CSE ou en brouillon → introuvable.
@@ -12,6 +13,7 @@ import { EnTeteQuestion, pts } from "@/components/pronos/en-tete-question";
 import { TableauClassement, heureMiseAJour, type LigneAffichee } from "@/components/pronos/tableau-classement";
 import { SaisieProno } from "@/components/pronos/saisie-prono";
 import { exigerModule } from "@/lib/modules";
+import { lireMesLigues } from "@/lib/pronos-ligues";
 import {
   lireAcceptation,
   lireClassement,
@@ -48,11 +50,12 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
     lireReglement(session, id),
   ]);
   const participation = participations[0] ?? null;
-  const [pronos, accepte, classement, participants] = await Promise.all([
+  const [pronos, accepte, classement, participants, ligues] = await Promise.all([
     lirePronos(session, participation ? [participation.id] : []),
     lireAcceptation(session, participation?.id ?? null),
     lireClassement(session, id),
     lireParticipants(session, id),
+    lireMesLigues(session, participation?.id ?? null),
   ]);
   // Classement : les 5 premiers, plus la ligne de l'utilisateur s'il est plus loin.
   const tete = classement.slice(0, 5);
@@ -144,6 +147,22 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
           ) : null}
         </div>
       </div>
+
+      {ligues.length > 0 ? (
+        <div className="flex flex-col gap-3" data-testid="mes-ligues">
+          <h2 className={classeSection}>Mes ligues</h2>
+          <ul className="flex flex-col divide-y divide-kl-line rounded-kl-control bg-kl-surface-2">
+            {ligues.map((l) => (
+              <li key={l.id}>
+                <Link href={`/pronos/${id}/ligue/${l.id}`} className="flex items-center justify-between gap-3 p-4 font-medium hover:underline">
+                  {l.name}
+                  <span aria-hidden className="text-kl-muted">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {closes.length > 0 ? (
         <div className="flex flex-col gap-3" data-testid="closes">
