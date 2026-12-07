@@ -49,6 +49,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders() }];
   },
+  // Image d'un événement (migration 20) : 3 Mo au plus après réduction dans le navigateur,
+  // envoyée par une Server Action (1 Mo par défaut) ; reste sous la limite de Vercel (4,5 Mo).
+  experimental: {
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
