@@ -6,7 +6,7 @@
 // avant l'enregistrement ; l'ancienne image est supprimée une fois l'événement enregistré.
 // Chaque action vérifie d'abord la session admin du CSE de l'adresse (une action est
 // appelable sans passer par le layout de /admin).
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/espace-admin";
 import {
@@ -103,7 +103,11 @@ export async function enregistrerEvenement(_precedent: ResultatEvenement, formDa
     await supabase.storage.from(BUCKET_IMAGES).remove([ancienne]);
   }
 
-  if (!id) redirect("/admin/evenements");
+  // Création : retour à la liste, sans page gardée en cache dans le navigateur (liste, accueil).
+  if (!id) {
+    revalidatePath("/", "layout");
+    redirect("/admin/evenements");
+  }
   refresh();
   return { ok: true };
 }
@@ -118,5 +122,7 @@ export async function supprimerEvenement(id: string): Promise<{ ok: false; erreu
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   const image = (data as { image_path?: string | null } | null)?.image_path ?? null;
   if (image && imageDuCse(image, session.membership.org_id)) await supabase.storage.from(BUCKET_IMAGES).remove([image]);
+  // Retour à la liste, sans page gardée en cache dans le navigateur (liste, accueil).
+  revalidatePath("/", "layout");
   redirect("/admin/evenements");
 }

@@ -109,7 +109,7 @@ test("l'admin crée un événement, un membre s'inscrit, l'admin voit les inscri
   await page.getByRole("button", { name: "Supprimer l'événement" }).click();
   await page.getByRole("button", { name: "Supprimer", exact: true }).click();
   await page.waitForURL(`${A}/admin/evenements`);
-  await expect(page.getByText(titre)).toHaveCount(0);
+  await expect(page.getByTestId("evenement-admin").filter({ hasText: titre })).toHaveCount(0);
   await pm.reload();
   await expect(pm.getByRole("heading", { name: "Vos applications" })).toBeVisible();
   await expect(pm.getByText(titre)).toHaveCount(0);
