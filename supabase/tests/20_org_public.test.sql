@@ -106,8 +106,8 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'platform' and p.prosecdef
       and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))),
-  array['create_invitation', 'get_org_public', 'join_org', 'remove_member', 'revoke_invitation']::text[],
-  'advisors 0028/0029 : seules les exceptions listées (get_org_public, join_org, create_invitation, revoke_invitation, remove_member)');
+  array['create_invitation', 'delete_event', 'get_org_public', 'join_org', 'remove_member', 'revoke_invitation', 'save_event', 'set_registration']::text[],
+  'advisors 0028/0029 : seules les exceptions listées (get_org_public, join_org, create_invitation, revoke_invitation, remove_member, save_event, delete_event, set_registration)');
 select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
