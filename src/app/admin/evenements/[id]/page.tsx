@@ -71,7 +71,6 @@ async function Contenu({ params }: { params: Promise<{ id: string }> }) {
       <section className="flex flex-col gap-3" aria-labelledby="titre-modifier">
         <h2 id="titre-modifier" className={classeSection}>Modifier</h2>
         <FormulaireEvenement
-          key={`${e.id}-${e.starts_at}-${e.image_path ?? ""}-${e.registrations_open}`}
           minDate={aujourdhuiParis(new Date())}
           valeurs={{
             id: e.id,
