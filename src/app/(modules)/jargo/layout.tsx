@@ -18,9 +18,10 @@ export default function JargoLayout({ children }: LayoutProps<"/jargo">) {
 
 async function Garde({ children }: { children: React.ReactNode }) {
   const session = await exigerModule("jargo");
-  // Sans panneau : la grille et le clavier prennent toute la largeur de l'écran.
+  // Sans panneau : la grille et le clavier prennent toute la largeur de l'écran ; sur ordinateur
+  // (large), le jeu est au centre et les panneaux du CSE sur les côtés.
   return (
-    <EcranCse nom={session.tenant.name} branding={session.tenant.branding} panneau={false}>
+    <EcranCse nom={session.tenant.name} branding={session.tenant.branding} panneau={false} large>
       {children}
     </EcranCse>
   );

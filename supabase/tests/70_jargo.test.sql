@@ -115,9 +115,9 @@ select is(tests.jargo_tables('service_role', true), '{}'::text[], 'service_role 
 
 select is(tests.jargo_functions('anon'), '{}'::text[], 'anon : aucune fonction de jargo');
 select is(tests.jargo_functions('authenticated'),
-  array['jargo.get_today', 'jargo.solution', 'jargo.submit_guess',
+  array['jargo.get_summary', 'jargo.get_today', 'jargo.solution', 'jargo.submit_guess',
         'jargo_private.current_day', 'jargo_private.guesses_visible', 'jargo_private.in_my_org'],
-  'authenticated : get_today, submit_guess, solution et les 3 aides RLS, rien d''autre (ni feedback, ni ensure_puzzle, ni state)');
+  'authenticated : get_summary, get_today, submit_guess, solution et les 3 aides RLS, rien d''autre (ni feedback, ni ensure_puzzle, ni state, ni score, day_summary, badges)');
 select is(tests.jargo_functions('service_role'), '{}'::text[], 'service_role : aucune fonction de jargo');
 
 select is(

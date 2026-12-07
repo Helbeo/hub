@@ -139,48 +139,81 @@ export function Statistiques({
   /** Résultat du jour à mettre en avant : nombre d'essais si gagné, 0 si perdu, null si en cours. */
   essaisDuJour: number | null;
 }) {
+  return (
+    <Modale ouverte={ouverte} onFermer={onFermer} titre="Statistiques" testId="jargo-stats">
+      <Chiffres stats={stats} />
+      <div className="flex flex-col gap-3">
+        <h3 className="font-display text-[20px] leading-[1.2] font-bold">Performances</h3>
+        <Barres
+          repartition={stats.repartition}
+          echecs={stats.echecs}
+          surligne={essaisDuJour}
+          libelle={`Répartition des victoires par nombre d'essais (sur ${ESSAIS_MAX})`}
+        />
+      </div>
+    </Modale>
+  );
+}
+
+/** Les 4 chiffres du joueur : parties, % de victoires, série actuelle, meilleure série. */
+export function Chiffres({ stats }: { stats: StatsJargo }) {
   const chiffres = [
     { valeur: stats.parties, libelle: "Parties" },
     { valeur: stats.pourcentage, libelle: "Victoires (%)" },
     { valeur: stats.serieActuelle, libelle: "Série actuelle" },
     { valeur: stats.meilleureSerie, libelle: "Meilleure série" },
   ];
+  return (
+    <dl className="grid grid-cols-4 gap-2">
+      {chiffres.map((c) => (
+        <div key={c.libelle} className="flex flex-col-reverse items-center justify-end gap-1 rounded-kl-control bg-kl-bg px-1 py-3 text-center">
+          <dt className="text-[12px] leading-tight text-kl-text-2">{c.libelle}</dt>
+          <dd className="font-display text-[28px] leading-none font-extrabold text-jg-bien">{c.valeur}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Répartition des résultats : une barre par nombre d'essais (1 à 6) et une pour les échecs.
+ * `surligne` : barre mise en avant (nombre d'essais, 0 = échec, null = aucune).
+ * Sert aux statistiques du joueur et à celles du CSE (J2).
+ */
+export function Barres({
+  repartition,
+  echecs,
+  surligne,
+  libelle,
+}: {
+  repartition: readonly number[];
+  echecs: number;
+  surligne: number | null;
+  libelle: string;
+}) {
   const lignes = [
-    ...stats.repartition.map((n, i) => ({ cle: String(i + 1), etiquette: <>{i + 1}</>, nom: `${i + 1} essai${i ? "s" : ""}`, n, jour: essaisDuJour === i + 1 })),
-    { cle: "echec", etiquette: <Skull aria-hidden className="size-4" />, nom: "Échecs", n: stats.echecs, jour: essaisDuJour === 0 },
+    ...repartition.map((n, i) => ({ cle: String(i + 1), etiquette: <>{i + 1}</>, nom: `${i + 1} essai${i ? "s" : ""}`, n, jour: surligne === i + 1 })),
+    { cle: "echec", etiquette: <Skull aria-hidden className="size-4" />, nom: "Échecs", n: echecs, jour: surligne === 0 },
   ];
   const max = Math.max(1, ...lignes.map((l) => l.n));
   return (
-    <Modale ouverte={ouverte} onFermer={onFermer} titre="Statistiques" testId="jargo-stats">
-      <dl className="grid grid-cols-4 gap-2">
-        {chiffres.map((c) => (
-          <div key={c.libelle} className="flex flex-col-reverse items-center justify-end gap-1 rounded-kl-control bg-kl-bg px-1 py-3 text-center">
-            <dt className="text-[12px] leading-tight text-kl-text-2">{c.libelle}</dt>
-            <dd className="font-display text-[28px] leading-none font-extrabold text-jg-bien">{c.valeur}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="flex flex-col gap-3">
-        <h3 className="font-display text-[20px] leading-[1.2] font-bold">Performances</h3>
-        <ul aria-label={`Répartition des victoires par nombre d'essais (sur ${ESSAIS_MAX})`} className="flex flex-col gap-1.5">
-          {lignes.map((l) => (
-            <li key={l.cle} aria-label={`${l.nom} : ${l.n}`} className="flex items-center gap-2 text-sm font-semibold">
-              <span aria-hidden className="flex w-4 justify-center">{l.etiquette}</span>
-              <span aria-hidden className="flex flex-1">
-                <span
-                  style={{ width: `${Math.max(8, (l.n / max) * 100)}%` }}
-                  className={cn(
-                    "flex min-w-7 justify-end rounded-[4px] px-2 py-0.5 text-[12px]",
-                    l.jour ? "bg-jg-bien text-jg-on-bien" : "bg-kl-line-strong text-kl-text",
-                  )}
-                >
-                  {l.n}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Modale>
+    <ul aria-label={libelle} className="flex flex-col gap-1.5">
+      {lignes.map((l) => (
+        <li key={l.cle} aria-label={`${l.nom} : ${l.n}`} className="flex items-center gap-2 text-sm font-semibold">
+          <span aria-hidden className="flex w-4 justify-center">{l.etiquette}</span>
+          <span aria-hidden className="flex flex-1">
+            <span
+              style={{ width: `${Math.max(8, (l.n / max) * 100)}%` }}
+              className={cn(
+                "flex min-w-7 justify-end rounded-[4px] px-2 py-0.5 text-[12px]",
+                l.jour ? "bg-jg-bien text-jg-on-bien" : "bg-kl-line-strong text-kl-text",
+              )}
+            >
+              {l.n}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

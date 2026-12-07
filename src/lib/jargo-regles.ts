@@ -217,3 +217,163 @@ export function calculerStats(parties: readonly PartieJouee[], jour: EtatJargo):
     echecs: finies.length - victoires,
   };
 }
+
+// -----------------------------------------------------------------------------
+// J2 : résumé du CSE (jargo.get_summary) et badges. Seulement des comptes et des rangs :
+// la base ne renvoie jamais la solution du jour ni un mot essayé (72_jargo_resume.test.sql).
+// -----------------------------------------------------------------------------
+
+/** Position du joueur un jour donné (présente seulement si sa partie est terminée). */
+export type PositionJour = {
+  /** Rang parmi ceux qui ont trouvé (1 = premier), null si perdu. */
+  rang: number | null;
+  /** Autres joueurs du CSE ayant fini ce jour-là. */
+  autres: number;
+  /** % de ces autres joueurs ayant fait moins bien (null s'il n'y en a aucun). */
+  mieuxQue: number | null;
+};
+
+export type ResumeJour = {
+  day: string;
+  joueurs: number;
+  finies: number;
+  trouve: number;
+  perdues: number;
+  /** Victoires en 1, 2… 6 essais (index 0 = 1 essai). */
+  repartition: number[];
+  moi: PositionJour | null;
+};
+
+export type BadgeObtenu = { code: CodeBadge; nombre: number; dernierJour: string };
+
+export type ResumeJargo = {
+  aujourdhui: ResumeJour;
+  /** Veille : null s'il n'y a pas eu de mot hier dans le CSE. */
+  hier: (ResumeJour & { solution: string }) | null;
+  badges: BadgeObtenu[];
+};
+
+export const CODES_BADGES = [
+  "premier",
+  "un_coup",
+  "deux_coups",
+  "dernier_coup",
+  "pas_trouve",
+  "mieux_50",
+  "mieux_90",
+  "seul",
+  "leve_tot",
+  "serie_3",
+  "serie_7",
+  "serie_30",
+  "fidele_10",
+  "fidele_50",
+  "fidele_100",
+] as const;
+export type CodeBadge = (typeof CODES_BADGES)[number];
+
+/** Catalogue des badges, dans l'ordre d'affichage (règles : migration 17). */
+export const BADGES: Record<CodeBadge, { nom: string; description: string }> = {
+  premier: { nom: "Premier !", description: "Premier du CSE à trouver le mot du jour." },
+  un_coup: { nom: "Du premier coup", description: "Mot trouvé au premier essai." },
+  deux_coups: { nom: "Coup double", description: "Mot trouvé en 2 essais." },
+  dernier_coup: { nom: "Sur le fil", description: "Mot trouvé au 6e et dernier essai." },
+  pas_trouve: { nom: "Ce sera pour demain", description: "Mot pas trouvé en 6 essais." },
+  mieux_50: {
+    nom: "Haut du panier",
+    description: "Mieux que la moitié des joueurs du CSE (4 joueurs au moins). Attribué le lendemain.",
+  },
+  mieux_90: {
+    nom: "Top 10 %",
+    description: "Mieux que 90 % des joueurs du CSE (4 joueurs au moins). Attribué le lendemain.",
+  },
+  seul: {
+    nom: "Seul au monde",
+    description: "Seul du CSE à trouver le mot (3 joueurs au moins). Attribué le lendemain.",
+  },
+  leve_tot: { nom: "Lève-tôt", description: "Mot trouvé avant 8 h." },
+  serie_3: { nom: "Série de 3", description: "Mot trouvé 3 jours d'affilée." },
+  serie_7: { nom: "Série de 7", description: "Mot trouvé 7 jours d'affilée." },
+  serie_30: { nom: "Série de 30", description: "Mot trouvé 30 jours d'affilée." },
+  fidele_10: { nom: "Habitué", description: "10 parties jouées." },
+  fidele_50: { nom: "Fidèle", description: "50 parties jouées." },
+  fidele_100: { nom: "Légende", description: "100 parties jouées." },
+};
+
+const entier = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+
+function lireJour(v: unknown): ResumeJour | null {
+  if (!v || typeof v !== "object") return null;
+  const j = v as Record<string, unknown>;
+  const [joueurs, finies, trouve, perdues] = [j.players, j.finished, j.found, j.lost].map(entier);
+  const repartition = Array.isArray(j.distribution) ? j.distribution.map(entier) : [];
+  if (
+    typeof j.day !== "string" ||
+    joueurs === null ||
+    finies === null ||
+    trouve === null ||
+    perdues === null ||
+    repartition.length !== ESSAIS_MAX ||
+    repartition.some((n) => n === null)
+  ) {
+    return null;
+  }
+  let moi: PositionJour | null = null;
+  if (j.me && typeof j.me === "object") {
+    const m = j.me as Record<string, unknown>;
+    const autres = entier(m.others);
+    if (autres === null) return null;
+    moi = { rang: entier(m.rank), autres, mieuxQue: entier(m.better_than) };
+  }
+  return { day: j.day, joueurs, finies, trouve, perdues, repartition: repartition as number[], moi };
+}
+
+/** Résumé reçu de la base → résumé de l'écran ; null si la forme est inattendue. */
+export function lireResume(v: unknown): ResumeJargo | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const aujourdhui = lireJour(r.today);
+  if (!aujourdhui) return null;
+  let hier: ResumeJargo["hier"] = null;
+  if (r.yesterday) {
+    const h = lireJour(r.yesterday);
+    const solution = (r.yesterday as Record<string, unknown>).solution;
+    if (!h || typeof solution !== "string") return null;
+    hier = { ...h, solution };
+  }
+  if (!Array.isArray(r.badges)) return null;
+  const badges = r.badges.flatMap((b): BadgeObtenu[] => {
+    const x = b as Record<string, unknown> | null;
+    const nombre = entier(x?.count);
+    if (!x || !CODES_BADGES.includes(x.code as CodeBadge) || !nombre || typeof x.last_day !== "string") return [];
+    return [{ code: x.code as CodeBadge, nombre, dernierJour: x.last_day }];
+  });
+  return { aujourdhui, hier, badges };
+}
+
+/** 1 → « 1er », 2 → « 2e ». */
+export function ordinal(n: number): string {
+  return n === 1 ? "1er" : `${n}e`;
+}
+
+/** « 1 joueur », « 3 joueurs ». */
+export function pluriel(n: number, mot: string): string {
+  return `${n} ${mot}${n > 1 ? "s" : ""}`;
+}
+
+/** Phrases de comparaison d'une partie terminée, pour l'écran de fin. */
+export function phrasesComparaison(p: PositionJour): string[] {
+  const res: string[] = [];
+  if (p.rang !== null) res.push(p.rang === 1 ? "Vous êtes le premier du CSE à trouver le mot !" : `Vous êtes le ${ordinal(p.rang)} du CSE à trouver le mot.`);
+  if (p.autres === 0) res.push("Personne d'autre n'a encore fini : revenez plus tard pour vous comparer.");
+  else if (p.mieuxQue !== null) {
+    const s = p.autres > 1 ? "s" : "";
+    res.push(`Mieux que ${p.mieuxQue} % des joueurs du CSE (${p.autres} autre${s} joueur${s} ${s ? "ont" : "a"} fini).`);
+  }
+  return res;
+}
+
+/** Badges obtenus le jour donné (pour « Nouveau badge » en fin de partie). */
+export function badgesDuJour(badges: readonly BadgeObtenu[], jour: string): CodeBadge[] {
+  return badges.filter((b) => b.dernierJour === jour).map((b) => b.code);
+}

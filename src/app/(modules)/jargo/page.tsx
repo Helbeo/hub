@@ -3,9 +3,11 @@
 // le mot n'arrive dans la page qu'une fois la partie terminée.
 // Statistiques : parties du joueur lues dans jargo.games (RLS : CSE de l'appelant et module
 // actif ; filtres explicites sur le CSE de la session et sur le joueur, règle de CLAUDE.md).
+// Résumé du CSE (J2) : jargo.get_summary() (mot de la veille, joueurs du jour, comparaison,
+// badges) ; s'il échoue, le jeu reste jouable sans les panneaux.
 import { Suspense } from "react";
 import { JeuJargo } from "@/components/jargo/jeu-jargo";
-import { lireEtat, lireParties } from "@/lib/jargo-regles";
+import { lireEtat, lireParties, lireResume } from "@/lib/jargo-regles";
 import { exigerModule } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,7 +22,7 @@ export default function PageJargo() {
 async function Contenu() {
   const session = await exigerModule("jargo");
   const supabase = await createClient();
-  const [jour, historique] = await Promise.all([
+  const [jour, historique, resume] = await Promise.all([
     supabase.schema("jargo").rpc("get_today"),
     supabase
       .schema("jargo")
@@ -30,9 +32,16 @@ async function Contenu() {
       .eq("user_id", session.membership.user_id)
       .order("day")
       .returns<unknown[]>(),
+    supabase.schema("jargo").rpc("get_summary"),
   ]);
   const etat = lireEtat(jour.data);
   if (jour.error || !etat) throw new Error(jour.error?.message ?? "État de partie invalide.");
   if (historique.error) throw new Error(historique.error.message);
-  return <JeuJargo etatInitial={etat} parties={lireParties(historique.data)} />;
+  return (
+    <JeuJargo
+      etatInitial={etat}
+      parties={lireParties(historique.data)}
+      resumeInitial={resume.error ? null : lireResume(resume.data)}
+    />
+  );
 }
