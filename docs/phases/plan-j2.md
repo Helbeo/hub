@@ -10,12 +10,9 @@
 - **Écran** : sur ordinateur (`lg`, ≥ 1024 px), trois colonnes : à gauche le CSE (aujourd'hui, « Votre partie face au CSE » une fois finie, mot d'hier), au centre le jeu, à droite mes statistiques et mes badges (`EcranCse large`). Sur téléphone : le jeu d'abord, la comparaison dans la carte de fin, les panneaux dessous.
 - Tests : `supabase/tests/72_jargo_resume.test.sql` (droits, agrégats, rangs, badges, isolation, départ d'un membre, module suspendu), `70_jargo` (liste fermée des fonctions : + `get_summary`), `tests/unit/jargo.test.ts` (lecture du résumé, phrases, badges).
 
-## Badges proposés à Lucas (non faits, à valider)
-- Séries : 3, 7 et 30 jours d'affilée avec le mot trouvé.
-- Fidèle : 10, 50, 100 parties jouées.
-- Lève-tôt : mot trouvé avant 8 h.
-- Seul au monde : seul du CSE à trouver le mot ce jour-là.
-- Coup double : trouvé en 2 essais.
+## Badges supplémentaires (proposés, validés par Lucas le 07/12/2026)
+- Coup double (2 essais), Seul au monde (seul du CSE à trouver, 3 joueurs au moins, jour passé), Lève-tôt (trouvé avant 8 h, heure de Paris), Séries de 3, 7 et 30 jours d'affilée avec le mot trouvé, Habitué / Fidèle / Légende (10, 50, 100 parties terminées).
+- Affichage : badges obtenus d'abord, puis les autres grisés avec leur règle ; titre « Mes badges (n/15) ».
 
 ## Vérification manuelle (hub-dev, après fusion et migration 17)
 1. Sur un ordinateur, ouvrir `demo-a.<domaine>/jargo` : trois colonnes (CSE à gauche, jeu au centre, statistiques et badges à droite).
