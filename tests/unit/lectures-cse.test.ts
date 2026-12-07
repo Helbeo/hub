@@ -9,8 +9,11 @@ import { join } from "node:path";
 const fichiers = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? fichiers(join(dir, f)) : [join(dir, f)]));
 
-/** Seules exceptions, nommées : lecture d'identité qui CHERCHE le CSE du compte (par user_id). */
-const EXCEPTIONS = [`${join("src", "lib", "session.ts")} : memberships`];
+/**
+ * Seules exceptions, nommées : lecture d'identité qui CHERCHE le CSE du compte (par user_id) ;
+ * catalogue des compétitions PRONOS (P5a), commun à tous les CSE (pas d'org_id).
+ */
+const EXCEPTIONS = [`${join("src", "lib", "pronos-admin.ts")} : competitions`, `${join("src", "lib", "session.ts")} : memberships`];
 
 /** Chaque requête : fichier, table, texte de la chaîne jusqu'à sa fin (returns, single, ou fin d'instruction). */
 export function requetes(source: string, fichier: string) {

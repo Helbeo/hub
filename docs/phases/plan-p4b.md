@@ -1,6 +1,6 @@
 # Plan — P4b : classement, pronos des autres une fois révélés, historique
 
-Statut : **codé, PR à relire.**
+Statut : **fusionné (PR 11, 07/12/2026).**
 
 Aucune migration : le classement en cache (`pronos.standings`, P2) et la révélation (`pronos_private.question_revealed`, P1, appliquée par la RLS de `pronos.predictions`) existent déjà. P4b n'ajoute que des écrans et des lectures.
 
