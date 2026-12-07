@@ -8,6 +8,7 @@ import { ChevronRight } from "lucide-react";
 import { classeBoutonSecondaire, classeSection, classeTitre } from "@/components/ecran-cse";
 import { exigerModule } from "@/lib/modules";
 import { estAdminDuCse } from "@/lib/session-state";
+import { estEditeur } from "@/lib/pronos-editeur";
 import { lireConcours, lireMesRangs, lireParticipations, lirePronos, lireQuestions } from "@/lib/pronos";
 import { aFaire, dateCoupEnvoi, instantVerrouillage, intitule, rangCourt, trierQuestions } from "@/lib/pronos-regles";
 
@@ -21,7 +22,7 @@ export default function PagePronos() {
 
 async function Contenu() {
   const session = await exigerModule("pronos");
-  const concours = await lireConcours(session);
+  const [concours, editeur] = await Promise.all([lireConcours(session), estEditeur(session)]);
   const ids = concours.map((c) => c.id);
   const [questions, participations] = await Promise.all([lireQuestions(session, ids), lireParticipations(session, ids)]);
   const [pronos, rangs] = await Promise.all([
@@ -108,6 +109,9 @@ async function Contenu() {
 
       {estAdminDuCse(session) ? (
         <Link href="/pronos/admin" className={classeBoutonSecondaire} data-testid="lien-admin-pronos">Gérer les concours</Link>
+      ) : null}
+      {editeur ? (
+        <Link href="/pronos/editeur" className={classeBoutonSecondaire} data-testid="lien-editeur">Saisir les scores (Éditeur)</Link>
       ) : null}
       <Link href="/" className={classeBoutonSecondaire}>Retour à l&apos;accueil</Link>
     </section>

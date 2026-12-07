@@ -3,11 +3,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { classeBouton, classeTitre } from "@/components/ecran-cse";
+import { classeBouton, classeBoutonSecondaire, classeTitre } from "@/components/ecran-cse";
 import { PastilleStatut } from "@/components/pronos-admin/pastille";
 import { dateLongue } from "@/lib/invitations";
 import { exigerModule } from "@/lib/modules";
 import { exigerAdminPronos, lireConcoursAdmin } from "@/lib/pronos-admin";
+import { estEditeur } from "@/lib/pronos-editeur";
 
 export default function PageAdminConcours() {
   return (
@@ -19,7 +20,7 @@ export default function PageAdminConcours() {
 
 async function Contenu() {
   const session = exigerAdminPronos(await exigerModule("pronos"));
-  const concours = await lireConcoursAdmin(session);
+  const [concours, editeur] = await Promise.all([lireConcoursAdmin(session), estEditeur(session)]);
   return (
     <section className="flex flex-col gap-6" data-testid="admin-pronos">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -48,6 +49,9 @@ async function Contenu() {
           ))}
         </ul>
       )}
+      {editeur ? (
+        <Link href="/pronos/editeur" className={classeBoutonSecondaire} data-testid="lien-editeur">Saisir les scores (Éditeur)</Link>
+      ) : null}
     </section>
   );
 }
