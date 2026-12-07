@@ -43,9 +43,11 @@ son bandeau menthe**.
   le thème clair reste AA sur ces fonds (testé sur dix couleurs, dont blanc et jaune).
 - Jargo : la case « absente » prend sa propre couleur (`--jg-absente`, gris, lettre blanche,
   4,9:1), l'ancien gris clair du thème sombre ne se distinguant plus d'une case vide.
-- Restent sombres : les deux pages HTML minimales du proxy (« CSE introuvable » sur une adresse
-  sans CSE, 503), sans feuille de style ; et la couleur de la barre du navigateur
-  (`theme-colors.ts`). À passer en clair dans une prochaine tâche si Lucas le souhaite.
+- Troisième étape (accord de Lucas, 07/12/2026, après fusion de la PR 15) : pages minimales du
+  proxy (« CSE introuvable », 503) en clair, avec la marque en SVG dans la page et le message
+  dans une carte ; barre du navigateur et manifeste en `--hub-bg`. `THEME_COLORS` suit
+  désormais les tokens `--hub-*` (testé). Reste à faire : icône de l'application
+  (`public/icons/icon.svg`, encore sur fond encre) avec le logo définitif.
 Aucun changement de base ni de règle d'accès ; tuiles toujours calculées par
 `tuilesModules` (inchangé).
 
