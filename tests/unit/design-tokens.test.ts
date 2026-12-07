@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FONDS, accentCse } from "../../src/lib/accent.ts";
+import { AA, FONDS, accentCse, contraste } from "../../src/lib/accent.ts";
 import { THEME_COLORS } from "../../src/lib/theme-colors.ts";
 
 const css = readFileSync("src/styles/design-tokens.css", "utf8");
@@ -41,5 +41,36 @@ test("couleurs écrites en clair (barre du navigateur, pages du proxy) = tokens 
 test("accent par défaut des tokens = accent neutre calculé, pour chaque thème", () => {
   for (const [theme, valeurs] of [["sombre", sombre], ["clair", clair]] as const) {
     for (const [cle, v] of Object.entries(accentCse(null, theme))) assert.equal(valeurs[cle], v, `${theme} ${cle}`);
+  }
+});
+
+// Accueil du HUB (D1) : tokens --hub-* (thème clair « menthe ») et charte des applications --mod-*.
+function variables(selecteur: string, prefixe: string): Record<string, string> {
+  const valeurs: Record<string, string> = {};
+  for (let debut = css.indexOf(`${selecteur} {`); debut >= 0; debut = css.indexOf(`${selecteur} {`, debut + 1)) {
+    const corps = css.slice(debut, css.indexOf("}", debut));
+    for (const m of corps.matchAll(new RegExp(`(--${prefixe}-[a-z0-9-]+):\\s*(#[0-9a-fA-F]{6})`, "g"))) valeurs[m[1]] = m[2].toLowerCase();
+  }
+  return valeurs;
+}
+
+test("accueil du HUB : texte menthe et texte discret lisibles (AA) sur les fonds de l'accueil", () => {
+  const hub = variables("[data-hub]", "hub");
+  for (const fond of ["--hub-bg", "--hub-surface", "--hub-mint-soft", "--hub-surface-2"]) {
+    assert.ok(contraste(hub["--hub-mint-text"], hub[fond]) >= AA, `--hub-mint-text sur ${fond}`);
+  }
+  for (const texte of ["--hub-text", "--hub-text-2", "--hub-muted"]) {
+    for (const fond of ["--hub-bg", "--hub-surface", "--hub-surface-2"]) {
+      assert.ok(contraste(hub[texte], hub[fond]) >= AA, `${texte} sur ${fond}`);
+    }
+  }
+});
+
+test("charte des applications : pictogramme lisible (≥ 3:1) sur les deux tons de son icône", () => {
+  const mod = variables(":root", "mod");
+  for (const code of ["kollex", "pronos", "jargo"]) {
+    for (const fond of [`--mod-${code}`, `--mod-${code}-2`]) {
+      assert.ok(contraste(mod[`--mod-${code}-on`], mod[fond]) >= 3, `${code} : pictogramme sur ${fond}`);
+    }
   }
 });
