@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { LogOut, Settings } from "lucide-react";
 import { seDeconnecter } from "@/app/actions";
-import { NomProduit, styleAccent } from "@/components/ecran-cse";
+import { CadreHub, EnTeteHub } from "@/components/ecran-cse";
 import { roleLabel } from "@/lib/auth-rules";
 import { PRODUIT } from "@/lib/produit";
 
@@ -24,42 +24,13 @@ export function EcranHub({
   children: ReactNode;
 }) {
   return (
-    <div
-      data-hub
-      data-theme="light"
-      data-accent
-      style={styleAccent(branding, "clair")}
-      className="flex min-h-full flex-1 flex-col bg-hub-bg text-hub-text"
-    >
-      <header className="sticky top-0 z-10 border-b border-hub-line bg-hub-surface/85 backdrop-blur-md">
-        <div className="mx-auto flex min-h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-8">
-          <Link
-            href="/"
-            aria-label={`${PRODUIT}, accueil du CSE`}
-            data-testid="lien-accueil"
-            className="flex items-center gap-2.5 rounded-kl-control outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kl-focus"
-          >
-            <MarqueHub />
-            <NomProduit />
-          </Link>
-          {compte ? <BarreCompte {...compte} /> : null}
-        </div>
-      </header>
+    <CadreHub branding={branding}>
+      <EnTeteHub>{compte ? <BarreCompte {...compte} /> : null}</EnTeteHub>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-6 sm:gap-10 sm:px-8 sm:py-10">{children}</main>
       <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-hub-muted sm:px-8">
         {PRODUIT} · la porte d&apos;entrée des applications de votre CSE.
       </footer>
-    </div>
-  );
-}
-
-/** Marque provisoire du HUB (nom et logo définitifs non choisis) : deux formes menthe. */
-function MarqueHub() {
-  return (
-    <svg aria-hidden viewBox="0 0 32 32" className="size-8 shrink-0">
-      <rect x="2" y="9" width="17" height="17" rx="5" className="fill-hub-mint" />
-      <rect x="13" y="4" width="17" height="17" rx="5" className="fill-hub-mint-strong opacity-80" />
-    </svg>
+    </CadreHub>
   );
 }
 

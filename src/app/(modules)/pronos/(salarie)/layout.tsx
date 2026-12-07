@@ -1,4 +1,4 @@
-// Écrans salarié de PRONOS (P4) : cadre du CSE (thème sombre). Garde du module refaite ici.
+// Écrans salarié de PRONOS (P4) : cadre du CSE (thème clair, D1). Garde du module refaite ici.
 import { Suspense } from "react";
 import { EcranCse } from "@/components/ecran-cse";
 import { exigerModule } from "@/lib/modules";

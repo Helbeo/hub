@@ -8,11 +8,12 @@ import { PRODUIT } from "@/lib/produit";
 import { cn } from "@/lib/utils";
 
 /**
- * Mise en page des écrans de la plateforme (direction artistique « L'écrin », reprise de
- * Kollex, T6e), aux couleurs du CSE : sa couleur (branding.couleur) devient l'accent,
- * calculé côté serveur (src/lib/accent.ts) et injecté en style. Thème sombre.
- * En-tête : emplacement du nom du produit (texte neutre, futur logo). Puis le nom du CSE
- * et le contenu, dans un panneau (sauf `panneau={false}` : accueil et ses tuiles).
+ * Mise en page des écrans de la plateforme aux couleurs du CSE, thème clair « menthe » (D1,
+ * après « L'écrin » de Kollex, T6e) : la couleur du CSE (branding.couleur) reste l'accent,
+ * calculé pour le thème clair (src/lib/accent.ts) et injecté en style. Le HUB reste neutre :
+ * sa menthe ne sert qu'à son cadre (marque, décor).
+ * En-tête : marque provisoire et nom du produit. Puis le nom du CSE et le contenu, dans une
+ * carte blanche (sauf `panneau={false}` : écrans pleine largeur comme le jeu Jargo).
  */
 export function EcranCse({
   nom,
@@ -26,18 +27,60 @@ export function EcranCse({
   children: ReactNode;
 }) {
   return (
-    <div data-accent style={styleAccent(branding, "sombre")} className="flex min-h-full flex-1 flex-col bg-kl-bg text-kl-text">
-      <header className="flex min-h-14 items-center border-b border-kl-line px-5 py-2 sm:px-8">
-        <LienAccueil />
-      </header>
+    <CadreHub branding={branding}>
+      <EnTeteHub />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-8 sm:justify-center sm:px-8 sm:py-12">
         <div className="flex flex-col gap-2">
           <p className="font-display text-[22px] leading-[1.2] font-bold sm:text-[26px]" data-testid="nom-cse">{nom}</p>
           <span aria-hidden className="h-1 w-10 rounded-kl-pill bg-kl-accent" />
         </div>
-        {panneau ? <div className="flex flex-col gap-4 rounded-kl-panel bg-kl-surface p-5 sm:p-6">{children}</div> : children}
+        {panneau ? (
+          <div className="flex flex-col gap-4 rounded-hub-card border border-hub-line bg-hub-surface p-5 shadow-hub sm:p-6">{children}</div>
+        ) : (
+          children
+        )}
       </main>
+    </CadreHub>
+  );
+}
+
+/**
+ * Conteneur de tout écran clair du HUB : tokens --hub-* et tons menthe des --kl-* ([data-hub]),
+ * valeurs du thème clair pour les composants communs (data-theme), accent du CSE s'il est connu.
+ */
+export function CadreHub({ branding, className, children }: { branding?: unknown; className?: string; children: ReactNode }) {
+  return (
+    <div
+      data-hub
+      data-theme="light"
+      data-accent
+      style={styleAccent(branding, "clair")}
+      className={cn("flex min-h-full flex-1 flex-col bg-hub-bg text-hub-text", className)}
+    >
+      {children}
     </div>
+  );
+}
+
+/** Barre du haut commune : marque et nom du produit (lien vers l'accueil), puis `children` à droite. */
+export function EnTeteHub({ lien = true, children }: { lien?: boolean; children?: ReactNode }) {
+  return (
+    <header className="sticky top-0 z-10 border-b border-hub-line bg-hub-surface/85 backdrop-blur-md print:hidden">
+      <div className="mx-auto flex min-h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-8">
+        {lien ? <LienAccueil /> : <span className="flex items-center gap-2.5"><MarqueHub /><NomProduit /></span>}
+        {children}
+      </div>
+    </header>
+  );
+}
+
+/** Marque provisoire du HUB (nom et logo définitifs non choisis) : deux formes menthe. */
+export function MarqueHub() {
+  return (
+    <svg aria-hidden viewBox="0 0 32 32" className="size-8 shrink-0">
+      <rect x="2" y="9" width="17" height="17" rx="5" className="fill-hub-mint" />
+      <rect x="13" y="4" width="17" height="17" rx="5" className="fill-hub-mint-strong opacity-80" />
+    </svg>
   );
 }
 
@@ -62,8 +105,9 @@ export function LienAccueil() {
       href="/"
       aria-label={`${PRODUIT}, accueil du CSE`}
       data-testid="lien-accueil"
-      className="rounded-kl-control outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kl-focus"
+      className="flex items-center gap-2.5 rounded-kl-control outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kl-focus"
     >
+      <MarqueHub />
       <NomProduit />
     </Link>
   );
