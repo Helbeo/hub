@@ -253,13 +253,30 @@ export type ResumeJargo = {
   badges: BadgeObtenu[];
 };
 
-export const CODES_BADGES = ["premier", "un_coup", "dernier_coup", "pas_trouve", "mieux_50", "mieux_90"] as const;
+export const CODES_BADGES = [
+  "premier",
+  "un_coup",
+  "deux_coups",
+  "dernier_coup",
+  "pas_trouve",
+  "mieux_50",
+  "mieux_90",
+  "seul",
+  "leve_tot",
+  "serie_3",
+  "serie_7",
+  "serie_30",
+  "fidele_10",
+  "fidele_50",
+  "fidele_100",
+] as const;
 export type CodeBadge = (typeof CODES_BADGES)[number];
 
 /** Catalogue des badges, dans l'ordre d'affichage (règles : migration 17). */
 export const BADGES: Record<CodeBadge, { nom: string; description: string }> = {
   premier: { nom: "Premier !", description: "Premier du CSE à trouver le mot du jour." },
   un_coup: { nom: "Du premier coup", description: "Mot trouvé au premier essai." },
+  deux_coups: { nom: "Coup double", description: "Mot trouvé en 2 essais." },
   dernier_coup: { nom: "Sur le fil", description: "Mot trouvé au 6e et dernier essai." },
   pas_trouve: { nom: "Ce sera pour demain", description: "Mot pas trouvé en 6 essais." },
   mieux_50: {
@@ -270,6 +287,17 @@ export const BADGES: Record<CodeBadge, { nom: string; description: string }> = {
     nom: "Top 10 %",
     description: "Mieux que 90 % des joueurs du CSE (4 joueurs au moins). Attribué le lendemain.",
   },
+  seul: {
+    nom: "Seul au monde",
+    description: "Seul du CSE à trouver le mot (3 joueurs au moins). Attribué le lendemain.",
+  },
+  leve_tot: { nom: "Lève-tôt", description: "Mot trouvé avant 8 h." },
+  serie_3: { nom: "Série de 3", description: "Mot trouvé 3 jours d'affilée." },
+  serie_7: { nom: "Série de 7", description: "Mot trouvé 7 jours d'affilée." },
+  serie_30: { nom: "Série de 30", description: "Mot trouvé 30 jours d'affilée." },
+  fidele_10: { nom: "Habitué", description: "10 parties jouées." },
+  fidele_50: { nom: "Fidèle", description: "50 parties jouées." },
+  fidele_100: { nom: "Légende", description: "100 parties jouées." },
 };
 
 const entier = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);

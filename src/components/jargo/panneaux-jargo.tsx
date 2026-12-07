@@ -5,7 +5,7 @@
 // rangs du CSE seulement ; jamais la solution du jour ni un mot essayé).
 // Sur ordinateur, ces panneaux encadrent le jeu ; sur téléphone, ils passent dessous.
 import type { ReactNode } from "react";
-import { CloudRain, Crown, Hourglass, Target, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CloudRain, Crown, Flame, Gem, Hourglass, Sunrise, Target, TrendingUp, Trophy, Zap, type LucideIcon } from "lucide-react";
 import { Barres, Chiffres } from "@/components/jargo/modales-jargo";
 import {
   BADGES,
@@ -30,6 +30,15 @@ const ICONES: Record<CodeBadge, LucideIcon> = {
   pas_trouve: CloudRain,
   mieux_50: TrendingUp,
   mieux_90: Crown,
+  deux_coups: Zap,
+  seul: Gem,
+  leve_tot: Sunrise,
+  serie_3: Flame,
+  serie_7: Flame,
+  serie_30: Flame,
+  fidele_10: CalendarCheck,
+  fidele_50: CalendarCheck,
+  fidele_100: CalendarCheck,
 };
 
 export function Carte({ titre, testId, className, children }: { titre: string; testId?: string; className?: string; children: ReactNode }) {
@@ -112,9 +121,10 @@ export function PanneauStats({ stats, className }: { stats: StatsJargo; classNam
 export function PanneauBadges({ badges }: { badges: readonly BadgeObtenu[] }) {
   const obtenus = new Map(badges.map((b) => [b.code, b]));
   return (
-    <Carte titre="Mes badges" testId="jargo-badges">
+    <Carte titre={`Mes badges (${obtenus.size}/${CODES_BADGES.length})`} testId="jargo-badges">
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-        {CODES_BADGES.map((code) => {
+        {/* Obtenus d'abord, puis les autres, chacun dans l'ordre du catalogue. */}
+        {[...CODES_BADGES].sort((x, y) => Number(obtenus.has(y)) - Number(obtenus.has(x))).map((code) => {
           const b = obtenus.get(code);
           const Icone = ICONES[code];
           return (
@@ -124,18 +134,18 @@ export function PanneauBadges({ badges }: { badges: readonly BadgeObtenu[] }) {
               title={BADGES[code].description}
               aria-label={`${BADGES[code].nom} : ${b ? `obtenu ${b.nombre} fois, dernière fois le ${formaterJour(b.dernierJour)}` : "pas encore obtenu"}. ${BADGES[code].description}`}
               className={cn(
-                "flex items-center gap-2.5 rounded-kl-control border px-2.5 py-2",
+                "flex items-center gap-2.5 rounded-kl-control border px-2.5 py-1.5",
                 b ? "border-jg-bien bg-kl-bg" : "border-kl-line opacity-55",
               )}
             >
               <span
                 aria-hidden
                 className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-kl-pill",
+                  "flex size-8 shrink-0 items-center justify-center rounded-kl-pill",
                   b ? "bg-jg-bien text-jg-on-bien" : "bg-kl-surface-2 text-kl-muted",
                 )}
               >
-                <Icone className="size-5" />
+                <Icone className="size-4" />
               </span>
               <span aria-hidden className="flex min-w-0 flex-col">
                 <span className="text-[13px] leading-tight font-semibold text-kl-text">
