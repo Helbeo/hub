@@ -117,7 +117,7 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
       )}
 
       <div className="flex flex-col gap-3" data-testid="bloc-questions">
-        <h2 className={classeSection}>Questions et participants</h2>
+        <h2 className={classeSection}>Questions, participants et ligues</h2>
         <p className="text-sm text-kl-text-2">
           {actives.length} question{actives.length > 1 ? "s" : ""}
           {annulees > 0 ? ` (et ${annulees} annulée${annulees > 1 ? "s" : ""})` : ""}
@@ -126,6 +126,7 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Link href={`/pronos/admin/${c.id}/questions`} className={classeBoutonSecondaire}>Gérer les questions</Link>
           <Link href={`/pronos/admin/${c.id}/participants`} className={classeBoutonSecondaire}>Participants</Link>
+          <Link href={`/pronos/admin/${c.id}/ligues`} className={classeBoutonSecondaire}>Ligues</Link>
         </div>
       </div>
 
