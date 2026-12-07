@@ -18,7 +18,7 @@ export type MatchLu = {
   away_score: number | null;
   home_label: string | null;
   away_label: string | null;
-  stage: { name: string } | null;
+  stage: { name: string; knockout?: boolean } | null;
   home: Equipe | null;
   away: Equipe | null;
 };
@@ -33,6 +33,8 @@ export type QuestionLue = {
   position: number;
   points: number;
   revealed_at: string | null;
+  match_id?: string | null;
+  about_match_id?: string | null;
   match: MatchLu | null;
   /** Match d'une question « Qui se qualifie ? ». */
   about: { kickoff_at: string; status: MatchLu["status"] } | null;

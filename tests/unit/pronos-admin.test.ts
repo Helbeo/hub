@@ -1,13 +1,19 @@
-// PRONOS (P5a) : règles des écrans admin du concours (heures de Paris, création,
+// PRONOS (P5a, P5b) : règles des écrans admin du concours (heures de Paris, création,
 // réglages et barème figé hors brouillon, règlement). La base revérifie tout (P3).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  actionsQuestion,
   isoVersParis,
   modeleReglement,
   parametresCreation,
+  parametresModifQuestion,
+  parametresQualif,
+  parametresQuestion,
   parametresReglages,
+  parametresReponse,
   parisVersIso,
+  reponsesProposees,
   texteReglement,
 } from "../../src/lib/pronos-admin-regles.ts";
 
@@ -99,4 +105,73 @@ test("règlement : texte requis, 50 000 caractères au plus ; modèle sans vocab
   assert.match(modele, /gratuite, sans mise ni contrepartie financière/);
   assert.match(modele, /« Coupe » organisé par CSE Démo/);
   assert.doesNotMatch(modele, /\b(pari|cote|parier|gain)/i);
+});
+
+// -----------------------------------------------------------------------------
+// P5b
+// -----------------------------------------------------------------------------
+const Q = "22222222-2222-4222-8222-222222222222";
+const f2 = (v: Record<string, string>) => (nom: string) => v[nom] ?? null;
+
+test("question libre : type, libellé, clôture facultative, points, réponses d'une question à choix", () => {
+  assert.deepEqual(parametresQuestion(ID, f2({ genre: "oui_non", libelle: " Prolongation ? ", cloture: "", points: "3" })), {
+    ok: true,
+    valeur: { p_contest: ID, p_kind: "oui_non", p_label: "Prolongation ?", p_locks_at: null, p_points: 3, p_choices: null },
+  });
+  const choix = parametresQuestion(ID, f2({ genre: "choix", libelle: "Meilleur buteur ?", cloture: "2027-06-11T21:00", points: "5", reponses: "Alice\n\n Bob \r\nChloé" }));
+  assert.ok(choix.ok);
+  assert.deepEqual(choix.valeur.p_choices, ["Alice", "Bob", "Chloé"]);
+  assert.equal(choix.valeur.p_locks_at, "2027-06-11T19:00:00.000Z");
+  assert.equal(parametresQuestion(ID, f2({ genre: "x", libelle: "a", points: "3" })).ok, false);
+  assert.equal(parametresQuestion(ID, f2({ genre: "nombre", libelle: "", points: "3" })).ok, false);
+  assert.equal(parametresQuestion(ID, f2({ genre: "nombre", libelle: "a", points: "101" })).ok, false);
+  assert.equal(parametresQuestion(ID, f2({ genre: "choix", libelle: "a", points: "3", reponses: "Seule" })).ok, false);
+});
+
+test("réponses proposées : distinctes (sans tenir compte de la casse), 2 à 50, 120 caractères", () => {
+  assert.equal(reponsesProposees("Oui\noui").ok, false);
+  assert.equal(reponsesProposees(Array.from({ length: 51 }, (_, i) => `R${i}`).join("\n")).ok, false);
+  assert.equal(reponsesProposees(`a\n${"b".repeat(121)}`).ok, false);
+  assert.equal(reponsesProposees("a\nb").ok, true);
+});
+
+test("modification : clôture envoyée seulement si elle est modifiable", () => {
+  const r = parametresModifQuestion(Q, false, f2({ libelle: "Nouveau", cloture: "2027-06-11T21:00", points: "4" }));
+  assert.deepEqual(r, { ok: true, valeur: { p_question: Q, p_label: "Nouveau", p_locks_at: null, p_points: 4 } });
+  const r2 = parametresModifQuestion(Q, true, f2({ libelle: "Nouveau", cloture: "2027-06-11T21:00", points: "4" }));
+  assert.ok(r2.ok);
+  assert.equal(r2.valeur.p_locks_at, "2027-06-11T19:00:00.000Z");
+  assert.equal(parametresModifQuestion(Q, true, f2({ libelle: "Nouveau", cloture: "", points: "4" })).ok, false);
+});
+
+test("bonne réponse : une seule valeur, selon le type", () => {
+  const base = { p_question: Q, p_home: null, p_away: null, p_choice_id: null, p_number: null, p_bool: null };
+  assert.deepEqual(parametresReponse(Q, "score", f2({ domicile: "2", exterieur: "0" })), { ok: true, valeur: { ...base, p_home: 2, p_away: 0 } });
+  assert.deepEqual(parametresReponse(Q, "oui_non", f2({ valeur: "non" })), { ok: true, valeur: { ...base, p_bool: false } });
+  assert.deepEqual(parametresReponse(Q, "choix", f2({ choix: ID })), { ok: true, valeur: { ...base, p_choice_id: ID } });
+  assert.deepEqual(parametresReponse(Q, "nombre", f2({ nombre: "12,5" })), { ok: true, valeur: { ...base, p_number: 12.5 } });
+  assert.equal(parametresReponse(Q, "score", f2({ domicile: "201", exterieur: "0" })).ok, false);
+  assert.equal(parametresReponse(Q, "oui_non", f2({})).ok, false);
+  assert.equal(parametresReponse(Q, "choix", f2({ choix: "x" })).ok, false);
+  assert.equal(parametresReponse(Q, "nombre", f2({ nombre: "abc" })).ok, false);
+});
+
+test("« Qui se qualifie ? » : match et points", () => {
+  assert.deepEqual(parametresQualif(ID, f2({ match: Q, points: "3" })), { ok: true, valeur: { p_contest: ID, p_match_id: Q, p_points: 3 } });
+  assert.equal(parametresQualif(ID, f2({ match: "", points: "3" })).ok, false);
+});
+
+test("actions possibles sur une question (mêmes règles que P3)", () => {
+  const maintenant = new Date("2027-06-10T12:00:00Z");
+  const libre = { match_id: null, about_match_id: null, status: "ouverte" as const, locks_at: "2027-06-11T19:00:00Z" };
+  const o = { revelee: false, pronos: 0, statutConcours: "ouvert" as const, maintenant };
+  assert.deepEqual(actionsQuestion(libre, o), { modifier: true, resoudre: false, annuler: true, retablir: false, supprimer: true });
+  assert.equal(actionsQuestion(libre, { ...o, pronos: 2 }).supprimer, false, "des pronos : annuler plutôt");
+  const verrouillee = { ...libre, locks_at: "2027-06-09T19:00:00Z" };
+  assert.deepEqual(actionsQuestion(verrouillee, { ...o, revelee: true, pronos: 2 }), { modifier: false, resoudre: true, annuler: true, retablir: false, supprimer: false });
+  const match = { ...libre, match_id: Q };
+  assert.deepEqual(actionsQuestion(match, o), { modifier: false, resoudre: false, annuler: true, retablir: false, supprimer: false });
+  assert.deepEqual(actionsQuestion({ ...match, status: "annulee" }, { ...o, statutConcours: "brouillon" }).retablir, true);
+  assert.deepEqual(actionsQuestion({ ...match, status: "annulee" }, o).retablir, false, "rétablir : brouillon seulement");
+  assert.deepEqual(actionsQuestion(libre, { ...o, statutConcours: "termine" }), { modifier: false, resoudre: false, annuler: false, retablir: false, supprimer: false });
 });
