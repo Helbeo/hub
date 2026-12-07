@@ -108,9 +108,12 @@ export function Squelette({ forme = "liste" }: { forme?: FormeSquelette }) {
 export function EcranChargement({
   ecran,
   forme = "liste",
+  large = false,
 }: {
   ecran: "accueil" | "cse" | "admin";
   forme?: FormeSquelette;
+  /** Écran `large` d'EcranCse (ordinateur) : même largeur que la page attendue. */
+  large?: boolean;
 }) {
   if (ecran === "admin") {
     return (
@@ -171,7 +174,7 @@ export function EcranChargement({
           </Statut>
         </main>
       ) : (
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-8 sm:justify-center sm:px-8 sm:py-12">
+        <main className={cn("mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-8 sm:justify-center sm:px-8 sm:py-12", large && "lg:max-w-6xl")}>
           <Statut className="flex flex-col gap-6">
             <div className="flex flex-col gap-2">
               <Os className="h-7 w-48 rounded-kl-control sm:h-8" />
