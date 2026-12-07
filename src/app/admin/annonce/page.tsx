@@ -1,4 +1,4 @@
-// /admin/annonce (migration 19) : message du CSE affiché sur l'accueil, au-dessus de
+// /admin/annonce (migration 21) : message du CSE affiché sur l'accueil, au-dessus de
 // « Vos applications ». Lecture sous RLS, filtrée sur le CSE ; écriture par la base
 // (actions.ts). Tout le contenu est produit après exigerAdmin().
 import { Suspense } from "react";

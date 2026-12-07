@@ -4,7 +4,8 @@
 --
 -- Jeu d'essai : 2 CSE (a, b) ; dans chacun 1 entité, 2 membres (m1, m2),
 -- 1 admin, 1 invitation (a.inv, b.inv), 1 ligne de journal (T5a) et 1 module
--- (T6a : pronos actif sur a, kollex suspendu sur b), 1 annonce (migration 19) ;
+-- (T6a : pronos actif sur a, kollex suspendu sur b), 1 événement à venir avec
+-- l'inscription de m1 (migration 20), 1 annonce (migration 21) ;
 -- 1 super-admin (sans CSE) ; 1 compte sans CSE (nobody).
 -- Identifiants : tests.id('a.m1'), tests.id('b.org'), tests.id('super')…
 -- =============================================================================
@@ -142,8 +143,12 @@ begin
   insert into platform.invitation_uses (invitation_id, org_id, user_id) values (tests.id(p || '.inv'), o, m1);
   insert into platform.audit_log (org_id, actor_id, action, details)
     values (o, adm, 'essai', jsonb_build_object('invitation_id', tests.id(p || '.inv')));
-  -- Annonce du CSE (migration 19), publiée par l'admin.
+  -- Annonce du CSE (migration 21), publiée par l'admin.
   insert into platform.announcements (org_id, message, updated_by) values (o, 'Annonce du CSE ' || p, adm);
+  -- Événement à venir (migration 20), inscriptions ouvertes, m1 inscrit.
+  insert into platform.events (id, org_id, title, starts_at, location, registrations_open, created_by)
+    values (tests.new_id(p || '.event'), o, 'Repas du CSE ' || p, now() + interval '10 days', 'Salle ' || p, true, adm);
+  insert into platform.event_registrations (event_id, org_id, user_id) values (tests.id(p || '.event'), o, m1);
   -- Modules (T6a) : pronos actif sur a ; kollex suspendu sur b (ligne gardée).
   if p = 'a' then
     insert into platform.org_modules (org_id, module, settings) values (o, 'pronos', '{"essai": true}');

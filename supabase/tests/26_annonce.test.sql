@@ -1,5 +1,5 @@
 -- =============================================================================
--- Annonce du CSE (migration 19) : lecture par les membres de leur CSE seulement,
+-- Annonce du CSE (migration 21) : lecture par les membres de leur CSE seulement,
 -- écriture par set_announcement (admin de son CSE), effacement, journal.
 -- Tout se passe dans une transaction annulée à la fin : la base reste propre.
 -- =============================================================================

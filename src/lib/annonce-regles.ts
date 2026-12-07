@@ -1,4 +1,4 @@
-// Annonce du CSE (migration 19) : règles communes au formulaire, à l'action et aux tests.
+// Annonce du CSE (migration 21) : règles communes au formulaire, à l'action et aux tests.
 // La base applique les mêmes (platform.set_announcement) : 500 caractères au plus,
 // espaces autour retirés, texte vide = effacer.
 

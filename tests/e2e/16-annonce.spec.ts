@@ -1,4 +1,4 @@
-// Message du CSE (migration 19) : l'admin publie, modifie et retire le bandeau de
+// Message du CSE (migration 21) : l'admin publie, modifie et retire le bandeau de
 // l'accueil ; les membres du CSE le voient au-dessus de « Vos applications », jamais
 // ceux d'un autre CSE (super-admin compris : lecture filtrée sur le CSE de l'adresse).
 // Chaque test simule sa propre IP (limite de 20 essais par heure : voir 04-adhesion).

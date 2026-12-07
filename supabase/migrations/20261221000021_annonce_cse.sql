@@ -1,5 +1,5 @@
 -- =============================================================================
--- HUB — Annonce du CSE — Migration 19 : message d'un admin, affiché sur l'accueil
+-- HUB — Annonce du CSE — Migration 21 : message d'un admin, affiché sur l'accueil
 -- -----------------------------------------------------------------------------
 -- Demande de Lucas (07/12/2026) : au-dessus de « Vos applications », un admin du
 -- CSE diffuse un message aux salariés, dans un bandeau qui ne s'affiche que si un

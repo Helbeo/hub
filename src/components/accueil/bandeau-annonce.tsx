@@ -2,7 +2,7 @@ import { Megaphone } from "lucide-react";
 import { dateLongue } from "@/lib/invitations";
 
 /**
- * Bandeau « Message du CSE » de l'accueil (migration 19), au-dessus de « Vos applications ».
+ * Bandeau « Message du CSE » de l'accueil (migration 21), au-dessus de « Vos applications ».
  * Le message vient du CSE : sa couleur (accent) marque le bandeau ; le HUB garde son cadre
  * neutre (carte blanche, tokens --hub-*). Texte brut : sauts de ligne gardés, aucun HTML.
  */

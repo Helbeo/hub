@@ -5,17 +5,19 @@ import { notFound, redirect } from "next/navigation";
 import { BandeauHub, EcranHub } from "@/components/accueil/ecran-hub";
 import { BandeauAnnonce } from "@/components/accueil/bandeau-annonce";
 import { CarteApplication } from "@/components/accueil/carte-application";
+import { EvenementsCse } from "@/components/accueil/evenements-cse";
 import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { classeBouton } from "@/components/ecran-cse";
 import { annonceDuCse } from "@/lib/annonce";
+import { evenementsAccueil } from "@/lib/evenements";
 import { tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { EcranChargement } from "@/components/squelette";
 
 // Page d'accueil d'un CSE (T6a, refonte D1) : la porte d'entrée de l'écosystème. Nom du CSE,
-// qui est connecté, le message du CSE s'il y en a un, et une carte par application active,
-// ouverte en un clic.
+// qui est connecté, le message du CSE s'il y en a un, une carte par application active,
+// ouverte en un clic, puis les événements à venir du CSE (migration 20).
 // Le proxy a déjà vérifié que le CSE existe (sinon : 404 « CSE introuvable »).
 export default function Accueil() {
   return (
@@ -57,9 +59,9 @@ async function Contenu() {
     );
   }
 
-  // Membre : modules actifs du CSE (T6a) et message du CSE (migration 19), lus seulement
-  // pour un membre de ce CSE.
-  const [tuiles, annonce] = await Promise.all([tuilesDuCse(), annonceDuCse()]);
+  // Membre : message du CSE (migration 21), modules actifs du CSE (T6a) et événements à
+  // venir (migration 20), lus seulement pour un membre de ce CSE.
+  const [tuiles, annonce, evenements] = await Promise.all([tuilesDuCse(), annonceDuCse(), evenementsAccueil(session)]);
   const { display_name, role } = session.membership;
 
   return (
@@ -89,6 +91,7 @@ async function Contenu() {
           </div>
         )}
       </section>
+      <EvenementsCse evenements={evenements} />
     </EcranHub>
   );
 }

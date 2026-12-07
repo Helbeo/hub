@@ -1,4 +1,4 @@
-// Annonce du CSE (migration 19) : lue sous RLS (membres de leur CSE), filtrée en plus
+// Annonce du CSE (migration 21) : lue sous RLS (membres de leur CSE), filtrée en plus
 // sur le CSE de la session (règle de CLAUDE.md : un super-admin voit tous les CSE).
 import "server-only";
 import { getSession } from "@/lib/session";

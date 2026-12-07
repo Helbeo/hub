@@ -1,6 +1,6 @@
 "use client";
 
-// Message du CSE (migration 19) : écrire, publier, remplacer ou retirer le bandeau de
+// Message du CSE (migration 21) : écrire, publier, remplacer ou retirer le bandeau de
 // l'accueil. Un seul formulaire : « Publier » envoie le texte, « Retirer » l'efface.
 import { useActionState, useState } from "react";
 import { enregistrerAnnonce, type ResultatAnnonce } from "@/app/admin/annonce/actions";

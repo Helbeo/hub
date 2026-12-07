@@ -1,6 +1,6 @@
 "use server";
 
-// Annonce du CSE (migration 19) : publiée, remplacée ou effacée par la base
+// Annonce du CSE (migration 21) : publiée, remplacée ou effacée par la base
 // (set_announcement : admin de son CSE, 500 caractères au plus, journalisé).
 // L'action vérifie d'abord la session admin du CSE de l'adresse (une action est
 // appelable sans passer par le layout de /admin).

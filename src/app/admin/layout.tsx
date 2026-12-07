@@ -28,6 +28,7 @@ async function Garde({ children }: { children: React.ReactNode }) {
     { href: "/admin/invitations", libelle: "Invitations" },
     { href: "/admin/membres", libelle: "Membres" },
     { href: "/admin/annonce", libelle: "Message" },
+    { href: "/admin/evenements", libelle: "Événements" },
     ...(pronos ? [{ href: "/pronos/admin", libelle: "Concours PRONOS" }] : []),
     { href: "/", libelle: "Accueil" },
   ];
