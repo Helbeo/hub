@@ -3,10 +3,12 @@ import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { BandeauHub, EcranHub } from "@/components/accueil/ecran-hub";
+import { BandeauAnnonce } from "@/components/accueil/bandeau-annonce";
 import { CarteApplication } from "@/components/accueil/carte-application";
 import { EvenementsCse } from "@/components/accueil/evenements-cse";
 import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { classeBouton } from "@/components/ecran-cse";
+import { annonceDuCse } from "@/lib/annonce";
 import { evenementsAccueil } from "@/lib/evenements";
 import { tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
@@ -14,8 +16,8 @@ import { cn } from "@/lib/utils";
 import { EcranChargement } from "@/components/squelette";
 
 // Page d'accueil d'un CSE (T6a, refonte D1) : la porte d'entrée de l'écosystème. Nom du CSE,
-// qui est connecté, une carte par application active, ouverte en un clic, puis les
-// événements à venir du CSE (migration 20).
+// qui est connecté, le message du CSE s'il y en a un, une carte par application active,
+// ouverte en un clic, puis les événements à venir du CSE (migration 20).
 // Le proxy a déjà vérifié que le CSE existe (sinon : 404 « CSE introuvable »).
 export default function Accueil() {
   return (
@@ -57,14 +59,16 @@ async function Contenu() {
     );
   }
 
-  // Membre : modules actifs du CSE (T6a) et événements à venir (migration 20), lus
-  // seulement pour un membre de ce CSE.
-  const [tuiles, evenements] = await Promise.all([tuilesDuCse(), evenementsAccueil(session)]);
+  // Membre : message du CSE (migration 21), modules actifs du CSE (T6a) et événements à
+  // venir (migration 20), lus seulement pour un membre de ce CSE.
+  const [tuiles, annonce, evenements] = await Promise.all([tuilesDuCse(), annonceDuCse(), evenementsAccueil(session)]);
   const { display_name, role } = session.membership;
 
   return (
     <EcranHub branding={session.tenant.branding} compte={{ nom: display_name, role, admin: role === "admin" }}>
       <BandeauHub titre={nom} cse={session.subdomain} texte={`Bonjour ${display_name.trim().split(/\s+/)[0]}, retrouvez ici toutes vos applications, en un clic.`} />
+      {/* Message de l'admin du CSE : seulement s'il y en a un. */}
+      {annonce ? <BandeauAnnonce message={annonce.message} publieLe={annonce.updated_at} /> : null}
       <section aria-labelledby="titre-applications" className="flex flex-col gap-4">
         <div className="flex items-baseline gap-3">
           <h2 id="titre-applications" className="font-display text-[22px] leading-[1.2] font-bold text-hub-text">Vos applications</h2>

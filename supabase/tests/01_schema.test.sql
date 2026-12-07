@@ -11,8 +11,8 @@ select plan(25);
 select has_schema('platform', 'le schéma platform existe');
 select tables_are('platform', array['organizations', 'entities', 'memberships', 'platform_admins',
                                     'invitations', 'audit_log', 'invitation_uses', 'modules', 'org_modules',
-                                    'events', 'event_registrations']::name[],
-  'platform : les tables du socle (T2), invitations et journal (T5a), utilisations (T5d), modules (T6a), événements, et aucune autre');
+                                    'events', 'event_registrations', 'announcements']::name[],
+  'platform : les tables du socle (T2), invitations et journal (T5a), utilisations (T5d), modules (T6a), événements, annonce, et aucune autre');
 
 select schema_privs_are('platform', 'authenticated', array['USAGE'],
   'authenticated : accès au schéma platform (USAGE seulement)');
