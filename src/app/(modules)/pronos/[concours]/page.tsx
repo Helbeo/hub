@@ -1,5 +1,6 @@
-// /pronos/[concours] (P4a) : un concours du CSE. Questions à pronostiquer (saisie
-// ouverte), puis questions closes avec le pronostic de l'utilisateur et ses points.
+// /pronos/[concours] (P4a, P4b) : un concours du CSE. Questions à pronostiquer (saisie
+// ouverte), extrait du classement, puis questions closes avec le pronostic de
+// l'utilisateur, ses points et, une fois révélées, le lien vers les pronos des autres.
 // Au premier pronostic (ou après une nouvelle version du règlement), la fenêtre
 // « Je participe » demande d'accepter le règlement (saisie-prono.tsx).
 // Concours inconnu, d'un autre CSE ou en brouillon → introuvable.
@@ -7,19 +8,22 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Message, classeBoutonSecondaire, classeSection, classeTitre } from "@/components/ecran-cse";
+import { EnTeteQuestion, pts } from "@/components/pronos/en-tete-question";
+import { TableauClassement, heureMiseAJour, type LigneAffichee } from "@/components/pronos/tableau-classement";
 import { SaisieProno } from "@/components/pronos/saisie-prono";
 import { exigerModule } from "@/lib/modules";
-import { lireAcceptation, lireParticipations, lirePronos, lireQuestions, lireReglement, lireUnConcours } from "@/lib/pronos";
 import {
-  dateCoupEnvoi,
-  drapeau,
-  etatSaisie,
-  instantVerrouillage,
-  intitule,
-  resumeProno,
-  trierQuestions,
-  type QuestionLue,
-} from "@/lib/pronos-regles";
+  lireAcceptation,
+  lireClassement,
+  lireNoms,
+  lireParticipants,
+  lireParticipations,
+  lirePronos,
+  lireQuestions,
+  lireReglement,
+  lireUnConcours,
+} from "@/lib/pronos";
+import { etatSaisie, nomParticipant, resumeProno, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
 
 export default function PageConcours({ params }: PageProps<"/pronos/[concours]">) {
   return (
@@ -30,8 +34,6 @@ export default function PageConcours({ params }: PageProps<"/pronos/[concours]">
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const pts = (n: number) => `${n} pt${n > 1 ? "s" : ""}`;
 
 async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
   const session = await exigerModule("pronos");
@@ -46,10 +48,28 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
     lireReglement(session, id),
   ]);
   const participation = participations[0] ?? null;
-  const [pronos, accepte] = await Promise.all([
+  const [pronos, accepte, classement, participants] = await Promise.all([
     lirePronos(session, participation ? [participation.id] : []),
     lireAcceptation(session, participation?.id ?? null),
+    lireClassement(session, id),
+    lireParticipants(session, id),
   ]);
+  // Classement : les 5 premiers, plus la ligne de l'utilisateur s'il est plus loin.
+  const tete = classement.slice(0, 5);
+  const maLigne = participation ? classement.find((l) => l.participant_id === participation.id) : undefined;
+  const extrait = maLigne && !tete.includes(maLigne) ? [...tete, maLigne] : tete;
+  const compteDe = new Map(participants.map((p) => [p.id, p.user_id]));
+  const noms = await lireNoms(session, extrait.map((l) => compteDe.get(l.participant_id) ?? null));
+  const lignes: LigneAffichee[] = extrait.map((l) => ({
+    participantId: l.participant_id,
+    rang: l.rank,
+    nom: nomParticipant(noms, compteDe.get(l.participant_id) ?? null),
+    points: l.points,
+    exacts: l.exact_count,
+    bons: l.outcome_count,
+    moi: l.participant_id === participation?.id,
+  }));
+  const miseAJour = heureMiseAJour(classement.map((l) => l.computed_at));
   const maintenant = new Date();
   const pronoDe = (q: QuestionLue) => pronos.find((p) => p.question_id === q.id) ?? null;
 
@@ -85,7 +105,7 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
           <ul className="flex flex-col gap-3">
             {ouvertes.map((q) => (
               <li key={q.id} id={`q-${q.id}`} className="flex flex-col gap-3 rounded-kl-control bg-kl-surface-2 p-4" data-testid="question">
-                <EnTete q={q} />
+                <EnTeteQuestion q={q} />
                 {exclu ? null : (
                   <SaisieProno
                     question={{ id: q.id, kind: q.kind, choix: q.choix, domicile: equipeCourte(q, "home"), exterieur: equipeCourte(q, "away") }}
@@ -100,6 +120,31 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
         </div>
       ) : null}
 
+      <div className="flex flex-col gap-3" data-testid="bloc-classement">
+        <h2 className={classeSection}>Classement</h2>
+        {lignes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Le classement apparaîtra après les premiers matchs comptés.</p>
+        ) : (
+          <>
+            <div className="rounded-kl-control bg-kl-surface-2/60">
+              <TableauClassement concours={id} lignes={lignes} />
+            </div>
+            <p className="text-xs text-kl-muted">
+              {classement.length} participant{classement.length > 1 ? "s" : ""}
+              {miseAJour ? ` · mis à jour le ${miseAJour}` : ""}
+            </p>
+          </>
+        )}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {classement.length > 0 ? (
+            <Link href={`/pronos/${id}/classement`} className={classeBoutonSecondaire}>Classement complet</Link>
+          ) : null}
+          {participation ? (
+            <Link href={`/pronos/${id}/participant/${participation.id}`} className={classeBoutonSecondaire}>Mes points</Link>
+          ) : null}
+        </div>
+      </div>
+
       {closes.length > 0 ? (
         <div className="flex flex-col gap-3" data-testid="closes">
           <h2 className={classeSection}>Pronostics clos</h2>
@@ -109,12 +154,20 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
               const etat = etatSaisie(q, maintenant);
               return (
                 <li key={q.id} className="flex flex-col gap-1 p-4" data-testid="question-close">
-                  <EnTete q={q} />
+                  <EnTeteQuestion q={q} />
                   <p className="text-sm text-kl-text-2">
                     Mon prono : <span className="font-semibold text-kl-text">{p ? resumeProno(q, p) : "aucun"}</span>
                     {p?.is_default ? " (1-1 par défaut)" : ""}
                     {p?.points != null ? <span className="font-semibold text-kl-accent-text"> · {pts(p.points)}</span> : null}
                   </p>
+                  {revelee(q, maintenant) ? (
+                    <Link
+                      href={`/pronos/${id}/question/${q.id}`}
+                      className="self-start text-sm font-medium text-kl-accent-text underline-offset-4 hover:underline"
+                    >
+                      Voir les pronos des autres
+                    </Link>
+                  ) : null}
                   {!etat.ouverte && etat.raison === "reportee" ? <p className="text-xs text-kl-muted">Match reporté : en attente d&apos;une nouvelle date.</p> : null}
                   {!etat.ouverte && etat.raison === "affiche" ? <p className="text-xs text-kl-muted">Affiche pas encore connue.</p> : null}
                 </li>
@@ -133,28 +186,4 @@ function equipeCourte(q: QuestionLue, cote: "home" | "away"): string | null {
   if (!q.match) return null;
   const e = q.match[cote];
   return e?.name ?? q.match[cote === "home" ? "home_label" : "away_label"];
-}
-
-function EnTete({ q }: { q: QuestionLue }) {
-  const verrouillage = instantVerrouillage(q);
-  const m = q.match;
-  return (
-    <div className="flex flex-col gap-0.5">
-      <p className="font-medium">
-        {m ? (
-          <>
-            {drapeau(m.home?.flag)} {intitule(q)} {drapeau(m.away?.flag)}
-          </>
-        ) : (
-          intitule(q)
-        )}
-      </p>
-      <p className="text-xs text-kl-muted">
-        {m?.stage ? `${m.stage.name} · ` : ""}
-        {m?.status === "termine" && m.home_score !== null ? `Score final : ${m.home_score} – ${m.away_score} · ` : ""}
-        {verrouillage ? `${m ? "Coup d'envoi" : "Clôture"} : ${dateCoupEnvoi(verrouillage)}` : ""}
-        {!m ? ` · ${pts(q.points)}` : ""}
-      </p>
-    </div>
-  );
 }

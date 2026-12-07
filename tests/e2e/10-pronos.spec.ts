@@ -1,7 +1,9 @@
-// PRONOS (P4a) : écrans salarié. Seed local : concours « Coupe de démonstration » sur
+// PRONOS (P4a, P4b) : écrans salarié. Seed local : concours « Coupe de démonstration » sur
 // demo-a (2 matchs à venir, 1 terminé, 1 finale à l'affiche inconnue, 1 question oui/non),
-// règlement version 1, aucun pronostic. Parcours : à faire, saisie − / +, fenêtre
-// « Je participe » (règlement à accepter), modification, question close, contraste.
+// règlement version 1. membre@demo-a.test n'a aucun pronostic ; admin (2-1 sur le match
+// terminé, 0-0 sur Portugal – Italie) et super-admin (1-0) participent, classement calculé.
+// P4a : à faire, saisie − / +, fenêtre « Je participe », modification, question close.
+// P4b : classement, pronos des autres une fois révélés (jamais avant), fiche participant.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { ROOT_DOMAIN } from "../../playwright.config";
@@ -110,4 +112,82 @@ test("concours inconnu ou mal formé → introuvable", async ({ page }) => {
     await page.goto(`${A}${chemin}`);
     await expect(page.getByRole("heading", { name: "Page introuvable" }), chemin).toBeVisible();
   }
+});
+
+test("admin de demo-a (participant) : rang, classement, pronos révélés des autres, fiche participant", async ({ page }) => {
+  test.setTimeout(120_000);
+  const problemes: string[] = [];
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.10.2.1" });
+  await seConnecter(page, A, "admin@demo-a.test");
+
+  // Liste : mon rang dans le concours.
+  await page.goto(`${A}/pronos`);
+  await expect(page.getByTestId("mon-rang")).toHaveText("· 1er, 3 pts");
+
+  // Concours : extrait du classement, ma ligne mise en avant.
+  await page.getByTestId("concours").click();
+  const bloc = page.getByTestId("bloc-classement");
+  await expect(bloc.getByTestId("ma-ligne")).toContainText("Admin Démo A (moi)");
+  await expect(bloc.getByTestId("ligne-classement")).toContainText("Super Admin Démo A");
+  await expect(bloc).toContainText("2 participants");
+  problemes.push(...(await contraste(page)));
+  await capturer(page, "23-pronos-concours-classement");
+
+  // Match à venir : pas de lien, et la page des pronos ne montre rien avant le coup d'envoi.
+  const aVenir = page.getByTestId("question").filter({ hasText: "Portugal – Italie" });
+  const idAVenir = (await aVenir.getAttribute("id"))!.replace(/^q-/, "");
+  const concoursUrl = page.url();
+
+  // Match terminé : pronos des autres, nominatifs, avec la répartition.
+  const termine = page.getByTestId("question-close").filter({ hasText: "Italie – Japon" });
+  await termine.getByRole("link", { name: "Voir les pronos des autres" }).click();
+  await expect(page.getByRole("heading", { name: "Les pronos" })).toBeVisible();
+  await expect(page.getByTestId("repartition").getByRole("listitem")).toHaveCount(2);
+  const autres = page.getByTestId("pronos-autres").getByRole("listitem");
+  await expect(autres).toHaveCount(2);
+  await expect(autres.nth(0)).toContainText("Admin Démo A (moi)");
+  await expect(autres.nth(0)).toContainText("2 – 1");
+  await expect(autres.nth(0)).toContainText("3 pts");
+  await expect(autres.nth(1)).toContainText("Super Admin Démo A");
+  await expect(autres.nth(1)).toContainText("1 – 0");
+  await expect(autres.nth(1)).toContainText("1 pt");
+  problemes.push(...(await contraste(page)));
+  await capturer(page, "24-pronos-reveles");
+
+  await page.goto(`${concoursUrl}/question/${idAVenir}`);
+  await expect(page.getByText("Les pronos des autres seront visibles au coup d'envoi.")).toBeVisible();
+  await expect(page.getByTestId("pronos-autres")).toHaveCount(0);
+  await expect(page.getByTestId("repartition")).toHaveCount(0);
+
+  // Classement complet, puis fiche d'un autre participant : son historique révélé.
+  await page.goto(concoursUrl);
+  await page.getByRole("link", { name: "Classement complet" }).click();
+  await expect(page.getByRole("heading", { name: "Classement" })).toBeVisible();
+  await expect(page.getByTestId("classement").getByRole("row")).toHaveCount(3);
+  problemes.push(...(await contraste(page)));
+  await page.getByRole("link", { name: "Super Admin Démo A" }).click();
+  await expect(page.getByRole("heading", { name: "Super Admin Démo A" })).toBeVisible();
+  await expect(page.getByTestId("resume-participant")).toContainText("2e");
+  const lignes = page.getByTestId("ligne-historique");
+  await expect(lignes).toHaveCount(1);
+  await expect(lignes.first()).toContainText("Italie – Japon");
+  await expect(lignes.first()).toContainText("+1 pt");
+  await expect(lignes.first()).toContainText("Total 1");
+  problemes.push(...(await contraste(page)));
+  await capturer(page, "25-pronos-fiche");
+
+  // Ma fiche : « Mes points » ; mon prono à venir (0-0) n'y figure pas encore.
+  await page.goto(concoursUrl);
+  await page.getByRole("link", { name: "Mes points" }).click();
+  await expect(page.getByRole("heading", { name: "Mes points" })).toBeVisible();
+  await expect(page.getByTestId("ligne-historique")).toHaveCount(1);
+  await expect(page.getByTestId("ligne-historique").first()).toContainText("+3 pts");
+
+  // Participant ou question inconnus → introuvable.
+  for (const suite of ["participant/00000000-0000-4000-8000-000000000000", "question/00000000-0000-4000-8000-000000000000", "participant/x"]) {
+    await page.goto(`${concoursUrl}/${suite}`);
+    await expect(page.getByRole("heading", { name: "Page introuvable" }), suite).toBeVisible();
+  }
+
+  expect(problemes).toEqual([]);
 });

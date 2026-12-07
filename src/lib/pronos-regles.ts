@@ -37,6 +37,12 @@ export type QuestionLue = {
   /** Match d'une question « Qui se qualifie ? ». */
   about: { kickoff_at: string; status: MatchLu["status"] } | null;
   choix: { id: string; label: string; position: number }[];
+  /** Réponse officielle, posée à la résolution (P4b : affichée avec les pronos des autres). */
+  answer_home?: number | null;
+  answer_away?: number | null;
+  answer_choice_id?: string | null;
+  answer_number?: number | null;
+  answer_bool?: boolean | null;
 };
 
 /** Pronostic de l'utilisateur (son propre contenu est toujours lisible). */
@@ -178,3 +184,80 @@ export function parametresSaisie(e: EntreeProno): { ok: true; params: Parametres
 
 /** Message de la base qui demande l'acceptation du règlement (fenêtre « Je participe »). */
 export const ACCEPTATION_REQUISE = "Acceptation du règlement requise.";
+
+// -----------------------------------------------------------------------------
+// P4b : classement, pronos des autres une fois révélés, historique des points
+// -----------------------------------------------------------------------------
+
+/**
+ * Pronostics des autres visibles, comme pronos_private.question_revealed (P1) :
+ * révélation figée, question résolue, clôture passée (question sans match), ou
+ * coup d'envoi passé d'un match en cours ou terminé. Jamais pour un match reporté.
+ * La RLS de pronos.predictions applique la même règle : ceci ne sert qu'à l'écran.
+ */
+export function revelee(q: QuestionLue, maintenant: Date): boolean {
+  if (q.revealed_at !== null || q.status === "resolue") return true;
+  const t = maintenant.getTime();
+  if (!q.match) return q.locks_at !== null && t >= new Date(q.locks_at).getTime();
+  return (q.match.status === "en_cours" || q.match.status === "termine") && t >= new Date(q.match.kickoff_at).getTime();
+}
+
+/** Pronostic d'un participant (contenu lisible une fois la question révélée). */
+export type PronoParticipant = PronoLu & { participant_id: string };
+
+/** Répartition des réponses d'une question : la plus fréquente d'abord, puis par ordre alphabétique. */
+export function repartition(q: QuestionLue, pronos: readonly PronoLu[]): { reponse: string; nombre: number }[] {
+  const compte = new Map<string, number>();
+  for (const p of pronos) {
+    const r = resumeProno(q, p);
+    compte.set(r, (compte.get(r) ?? 0) + 1);
+  }
+  return [...compte]
+    .map(([reponse, nombre]) => ({ reponse, nombre }))
+    .sort((a, b) => b.nombre - a.nombre || a.reponse.localeCompare(b.reponse, "fr"));
+}
+
+export type LigneHistorique = { question: QuestionLue; prono: PronoLu; cumul: number };
+
+/**
+ * Historique d'un participant : ses pronostics sur les questions révélées, dans l'ordre
+ * des coups d'envoi, avec le total cumulé (un prono pas encore compté n'ajoute rien).
+ */
+export function historique(questions: readonly QuestionLue[], pronos: readonly PronoLu[], maintenant: Date): LigneHistorique[] {
+  const parQuestion = new Map(pronos.map((p) => [p.question_id, p]));
+  let cumul = 0;
+  const lignes: LigneHistorique[] = [];
+  for (const q of trierQuestions(questions)) {
+    const prono = parQuestion.get(q.id);
+    if (!prono || q.status === "annulee" || !revelee(q, maintenant)) continue;
+    cumul += prono.points ?? 0;
+    lignes.push({ question: q, prono, cumul });
+  }
+  return lignes;
+}
+
+/** Nom affiché d'un participant (nom du membre dans le CSE), avec repli neutre. */
+export function nomParticipant(noms: ReadonlyMap<string, string>, userId: string | null): string {
+  return (userId && noms.get(userId)) || "Participant";
+}
+
+/** « 1er », « 2e », « 3e »… */
+export function rangCourt(rang: number): string {
+  return rang === 1 ? "1er" : `${rang}e`;
+}
+
+/** Réponse officielle d'une question résolue, résumée comme un prono (« 2 – 1 », « Oui »…), ou null. */
+export function bonneReponse(q: QuestionLue): string | null {
+  if (q.status !== "resolue") return null;
+  const r = resumeProno(q, {
+    question_id: q.id,
+    home_score: q.answer_home ?? null,
+    away_score: q.answer_away ?? null,
+    choice_id: q.answer_choice_id ?? null,
+    number_value: q.answer_number ?? null,
+    bool_value: q.answer_bool ?? null,
+    points: null,
+    is_default: false,
+  });
+  return r === "—" ? null : r;
+}

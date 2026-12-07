@@ -140,3 +140,30 @@ select ct.id, ct.org_id, 1,
        'Concours gratuit, sans mise ni contrepartie financière, réservé aux membres du CSE.' || chr(10) ||
        'Score exact : 3 points. Bon résultat : 1 point. Pronostics modifiables jusqu''au coup d''envoi.'
   from pronos.contests ct;
+
+-- PRONOS (P4b) : deux participants de demo-a (admin et super-admin) avec des pronostics,
+-- pour le classement et les pronos révélés. membre@demo-a.test ne participe pas : le
+-- parcours P4a commence sans pronostic. Points et classement calculés par le moteur (P2).
+with ct as (
+  select c.id, c.org_id from pronos.contests c join platform.organizations o on o.id = c.org_id where o.subdomain = 'demo-a'
+), p as (
+  insert into pronos.participants (contest_id, org_id, user_id, joined_at)
+  select ct.id, ct.org_id, m.user_id, now() - interval '3 days' + (row_number() over (order by m.display_name)) * interval '1 minute'
+    from ct join platform.memberships m on m.org_id = ct.org_id
+   where m.display_name in ('Admin Démo A', 'Super Admin Démo A')
+  returning id, contest_id, org_id, user_id
+), acc as (
+  insert into pronos.rule_acceptances (participant_id, contest_id, org_id, version)
+  select p.id, p.contest_id, p.org_id, 1 from p
+)
+insert into pronos.predictions (org_id, contest_id, question_id, participant_id, home_score, away_score)
+select p.org_id, p.contest_id, q.id, p.id, v.h, v.a
+  from p
+  join platform.memberships m on m.user_id = p.user_id and m.org_id = p.org_id
+  join (values ('Admin Démo A', 'demo-m3', 2, 1), ('Super Admin Démo A', 'demo-m3', 1, 0),
+               ('Admin Démo A', 'demo-m1', 0, 0)) as v (nom, ref, h, a) on v.nom = m.display_name
+  join pronos.matches mt on mt.external_ref = v.ref
+  join pronos.questions q on q.match_id = mt.id and q.contest_id = p.contest_id;
+
+select pronos_private.recompute_contest(c.id)
+  from pronos.contests c join platform.organizations o on o.id = c.org_id where o.subdomain = 'demo-a';
