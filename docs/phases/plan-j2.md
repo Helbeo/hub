@@ -1,7 +1,7 @@
 # JARGO J2 — Ordinateur, résumé du CSE, comparaison, badges
 
 ## Ce qui est fait
-- **Migration 17** (`20261217000017_jargo_resume.sql`) : aucune table ni politique nouvelle. Une fonction appelée par l'écran, `jargo.get_summary()` (authenticated), et trois fonctions internes non appelables (`jargo_private.score`, `day_summary`, `badges`).
+- **Migration 18** (`20261218000018_jargo_resume.sql`) : aucune table ni politique nouvelle. Une fonction appelée par l'écran, `jargo.get_summary()` (authenticated), et trois fonctions internes non appelables (`jargo_private.score`, `day_summary`, `badges`).
   - `today` / `yesterday` : joueurs, parties finies, trouvé, perdu, répartition 1 à 6 essais, et pour l'appelant dont la partie est finie : rang parmi ceux qui ont trouvé, nombre d'autres joueurs ayant fini, % de ceux-ci battus (défaite = 7 essais, « mieux » = strictement moins d'essais).
   - `yesterday.solution` : mot de la veille (jour passé, déjà lisible par `jargo.solution`). `yesterday` = null s'il n'y a pas eu de mot hier.
   - `badges` : `[{code, count, last_day}]`, calculés à partir des parties (rien n'est stocké).
@@ -14,7 +14,7 @@
 - Coup double (2 essais), Seul au monde (seul du CSE à trouver, 3 joueurs au moins, jour passé), Lève-tôt (trouvé avant 8 h, heure de Paris), Séries de 3, 7 et 30 jours d'affilée avec le mot trouvé, Habitué / Fidèle / Légende (10, 50, 100 parties terminées).
 - Affichage : badges obtenus d'abord, puis les autres grisés avec leur règle ; titre « Mes badges (n/15) ».
 
-## Vérification manuelle (hub-dev, après fusion et migration 17)
+## Vérification manuelle (hub-dev, après fusion et migration 18)
 1. Sur un ordinateur, ouvrir `demo-a.<domaine>/jargo` : trois colonnes (CSE à gauche, jeu au centre, statistiques et badges à droite).
 2. Panneau « Aujourd'hui dans le CSE » : nombre de joueurs et nombre ayant trouvé.
 3. Panneau « Le mot d'hier » : le mot de la veille (ou « Pas de mot hier »).

@@ -1,5 +1,5 @@
 -- =============================================================================
--- HUB — JARGO J2 — Migration 17 : résumé du CSE (mot de la veille, joueurs du jour,
+-- HUB — JARGO J2 — Migration 18 : résumé du CSE (mot de la veille, joueurs du jour,
 -- comparaison aux autres) et badges (demande de Lucas du 07/12/2026, plan-j2.md)
 -- -----------------------------------------------------------------------------
 -- Aucune table, aucune colonne, aucune politique ne change : tout est calculé à partir

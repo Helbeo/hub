@@ -272,7 +272,7 @@ export const CODES_BADGES = [
 ] as const;
 export type CodeBadge = (typeof CODES_BADGES)[number];
 
-/** Catalogue des badges, dans l'ordre d'affichage (règles : migration 17). */
+/** Catalogue des badges, dans l'ordre d'affichage (règles : migration 18). */
 export const BADGES: Record<CodeBadge, { nom: string; description: string }> = {
   premier: { nom: "Premier !", description: "Premier du CSE à trouver le mot du jour." },
   un_coup: { nom: "Du premier coup", description: "Mot trouvé au premier essai." },
