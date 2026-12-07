@@ -32,8 +32,20 @@ son bandeau menthe**.
   l'accueil, pictogrammes ≥ 3:1 sur les deux tons de leur icône.
 
 ## Périmètre
-Accueil seulement (`/`) : membre, visiteur, compte d'un autre CSE. Les autres écrans
-(connexion, bienvenue, modules) gardent le thème sombre ; à décider : les passer aussi en clair.
+- Première étape : accueil (`/`) : membre, visiteur, compte d'un autre CSE.
+- Deuxième étape (accord de Lucas, 07/12/2026) : tous les écrans aux couleurs du CSE passent en
+  clair dans la même DA : connexion, lien de l'e-mail (/auth/confirmer), bienvenue, PRONOS
+  (écrans salarié), Jargo, administration (déjà claire, tons menthe) et page introuvable.
+  Un seul cadre : `CadreHub` + `EnTeteHub` (`src/components/ecran-cse.tsx`).
+- Sous `[data-hub]`, les fonds et traits des tokens communs (`--kl-bg`, `--kl-surface`,
+  `--kl-surface-2`, `--kl-line`…) prennent les tons menthe. Les valeurs `--kl-*` de `:root` et
+  `[data-theme="light"]` (partie SOCLE de Kollex) ne changent pas. L'accent du CSE calculé pour
+  le thème clair reste AA sur ces fonds (testé sur dix couleurs, dont blanc et jaune).
+- Jargo : la case « absente » prend sa propre couleur (`--jg-absente`, gris, lettre blanche,
+  4,9:1), l'ancien gris clair du thème sombre ne se distinguant plus d'une case vide.
+- Restent sombres : les deux pages HTML minimales du proxy (« CSE introuvable » sur une adresse
+  sans CSE, 503), sans feuille de style ; et la couleur de la barre du navigateur
+  (`theme-colors.ts`). À passer en clair dans une prochaine tâche si Lucas le souhaite.
 Aucun changement de base ni de règle d'accès ; tuiles toujours calculées par
 `tuilesModules` (inchangé).
 
@@ -53,3 +65,8 @@ Aucun changement de base ni de règle d'accès ; tuiles toujours calculées par
 4. Avec admin@demo-a.test : lien « Administration » en haut à droite.
 5. Sur téléphone (ou fenêtre étroite) : cartes l'une sous l'autre, icônes seules dans la
    barre du haut.
+6. Se déconnecter, ouvrir /connexion : même fond clair, carte blanche, bouton à la couleur du
+   CSE ; recevoir le code (Mailpit) et se connecter.
+7. Ouvrir /pronos et /jargo (si activé) : fond clair ; dans Jargo, une lettre absente est grise
+   avec la lettre en blanc.
+8. Ouvrir une adresse inexistante (/abc) : « Page introuvable » sur fond clair.
