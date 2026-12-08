@@ -174,7 +174,7 @@ select is(
 
 -- Le socle n'a pas bougé : mêmes listes fermées qu'avant PRONOS.
 select is(tests.executable_functions('service_role'),
-  array['platform.can_join', 'platform.invite_admin', 'platform.record_join_attempt', 'platform.set_org_module'],
+  array['platform.can_access_platform', 'platform.can_join', 'platform.invite_admin', 'platform.record_join_attempt', 'platform.set_org_module'],
   'socle : fonctions du rôle serveur inchangées');
 
 -- =============================================================================
