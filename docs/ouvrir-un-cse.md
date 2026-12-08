@@ -62,6 +62,6 @@ Il est relançable sans doublon, et le même SQL est testé par pgTAP (`supabase
 
 L'adresse n'est passée qu'en argument : elle n'est écrite dans aucun fichier ni aucun commit (contrôlé par `tests/unit/demo-dev.test.ts`).
 
-## À venir
+## Depuis l'espace super-admin (migration 22)
 
-Une commande générique (ou l'espace super-admin) pour ouvrir un CSE client quelconque, avec ces mêmes quatre étapes. Elle n'existe pas encore : décision à prendre avec la première vraie ouverture.
+Un super-admin connecté fait les quatre étapes en une fois sur `/superadmin/nouveau` (lien « Clients » de l'accueil), pour un client de type **CSE** ou **société** (les écrans des salariés d'une société disent « entreprise »). La base (`platform.create_client`) vérifie qu'il est super-admin, contrôle tout (sous-domaine réservé ou pris, domaine grand public, adresse déjà membre d'un autre client), journalise, et crée l'invitation du premier admin. L'écran donne le lien de connexion et un message à lui envoyer ; aucun e-mail ne part avant qu'il saisisse son adresse. Détails : [`docs/phases/plan-clients.md`](phases/plan-clients.md).
