@@ -6,7 +6,7 @@ import { dateLongue } from "@/lib/invitations";
  * Le message vient du CSE : sa couleur (accent) marque le bandeau ; le HUB garde son cadre
  * neutre (carte blanche, tokens --hub-*). Texte brut : sauts de ligne gardés, aucun HTML.
  */
-export function BandeauAnnonce({ message, publieLe }: { message: string; publieLe: string }) {
+export function BandeauAnnonce({ message, publieLe, titre = "Message du CSE" }: { message: string; publieLe: string; titre?: string }) {
   return (
     <section
       aria-labelledby="titre-annonce"
@@ -18,7 +18,7 @@ export function BandeauAnnonce({ message, publieLe }: { message: string; publieL
         <Megaphone className="size-5" />
       </span>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <h2 id="titre-annonce" className="text-xs font-semibold tracking-[0.12em] text-hub-muted uppercase">Message du CSE</h2>
+        <h2 id="titre-annonce" className="text-xs font-semibold tracking-[0.12em] text-hub-muted uppercase">{titre}</h2>
         <p className="text-[15px] leading-relaxed break-words whitespace-pre-line text-hub-text" data-testid="annonce-message">{message}</p>
         <p className="text-xs text-hub-muted">Publié le {dateLongue(publieLe)}</p>
       </div>

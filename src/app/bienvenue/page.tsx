@@ -5,6 +5,7 @@ import { seDeconnecter } from "@/app/actions";
 import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { EcranCse, Message, classeBouton, classeBoutonDiscret, classeChamp, classeLibelle, classeTitre } from "@/components/ecran-cse";
 import { defaultDisplayName } from "@/lib/adhesion";
+import { motsClient } from "@/lib/clients-regles";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { rejoindreCse } from "./actions";
@@ -23,17 +24,18 @@ async function Bienvenue({ searchParams }: PageProps<"/bienvenue">) {
   const { data } = await (await createClient()).auth.getClaims();
   const email = typeof data?.claims?.email === "string" ? data.claims.email : "";
   const erreurNom = (await searchParams).erreur === "nom";
+  const mots = motsClient(session.tenant.kind);
 
   return (
     <EcranCse nom={session.tenant.name} branding={session.tenant.branding}>
       {session.kind === "wrong-org" ? (
-        <CompteSansAcces />
+        <CompteSansAcces mots={mots} />
       ) : (
         <section className="flex flex-col gap-4">
           <h1 className={classeTitre}>Bienvenue</h1>
           <p className="text-sm text-muted-foreground">
             Vous êtes sur l&apos;espace de <strong>{session.tenant.name}</strong>. Choisissez le nom que verront les autres
-            membres, puis rejoignez votre CSE.
+            membres, puis rejoignez {mots.votre}.
           </p>
           {erreurNom ? (
             <Message type="erreur">Nom affiché invalide : 1 à 60 caractères, sans retour à la ligne.</Message>

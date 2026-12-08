@@ -1,0 +1,109 @@
+"use client";
+
+// Liste des clients de l'espace super-admin (migration 22) : une carte par client
+// (type, nom, adresse, modules, membres), accès du premier admin (lien de connexion,
+// invitation en cours) et formulaire « Nouvelle invitation admin ».
+import { useActionState } from "react";
+import { reinviterAdmin, type ResultatInvitation } from "@/app/superadmin/actions";
+import { Lien, classePetitBouton } from "@/components/admin/commun";
+import { classeChamp, classeLibelle } from "@/components/ecran-cse";
+import { libelleType, type TypeClient } from "@/lib/clients-regles";
+import { cn } from "@/lib/utils";
+
+export type ClientAffiche = {
+  id: string;
+  type: TypeClient;
+  nom: string;
+  sousDomaine: string;
+  couleur: string | null;
+  domaines: string[];
+  modules: string[];
+  membres: number;
+  admins: number;
+  creeLe: string;
+  invitation: { email: string; expireLe: string } | null;
+  lienAccueil: string | null;
+  lienConnexion: string | null;
+};
+
+export function ListeClients({ clients }: { clients: ClientAffiche[] }) {
+  if (clients.length === 0) {
+    return <p className="rounded-kl-panel bg-kl-surface p-5 text-sm text-kl-text-2">Aucun client pour le moment.</p>;
+  }
+  return (
+    <ul className="flex flex-col gap-4">
+      {clients.map((c) => (
+        <CarteClient key={c.id} client={c} />
+      ))}
+    </ul>
+  );
+}
+
+function CarteClient({ client: c }: { client: ClientAffiche }) {
+  return (
+    <li className="flex flex-col gap-4 rounded-kl-panel bg-kl-surface p-4 sm:p-5" data-testid="client" data-sous-domaine={c.sousDomaine}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span aria-hidden className="size-4 shrink-0 rounded-full border border-kl-line" style={{ background: c.couleur ?? "transparent" }} />
+          <div className="flex min-w-0 flex-col">
+            <h2 className="truncate font-display text-[20px] leading-[1.2] font-bold text-kl-text">{c.nom}</h2>
+            <p className="text-sm text-kl-muted">{c.lienAccueil ?? c.sousDomaine}</p>
+          </div>
+        </div>
+        <span className="rounded-kl-pill bg-kl-surface-2 px-2.5 py-0.5 text-xs font-semibold text-kl-text-2" data-testid="type-client">
+          {libelleType(c.type)}
+        </span>
+      </div>
+
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <Info terme="Modules" valeur={c.modules.length > 0 ? c.modules.join(", ") : "Aucun"} testId="modules-client" />
+        <Info terme="Membres" valeur={`${c.membres} dont ${c.admins} admin${c.admins > 1 ? "s" : ""}`} testId="membres-client" />
+        <Info terme="Domaines autorisés" valeur={c.domaines.length > 0 ? c.domaines.map((d) => `@${d}`).join(", ") : "Aucun (invitation seulement)"} />
+        <Info terme="Créé le" valeur={c.creeLe} />
+      </dl>
+
+      <div className="flex flex-col gap-2 border-t border-kl-line pt-4">
+        <p className="text-sm font-medium text-kl-text-2">Page de connexion à transmettre</p>
+        {c.lienConnexion ? <Lien lien={c.lienConnexion} /> : <p className="text-sm text-kl-muted">Adresse indisponible.</p>}
+        <p className="text-sm text-kl-text-2" data-testid="invitation-admin">
+          {c.invitation
+            ? `Invitation admin en cours : ${c.invitation.email}, jusqu'au ${c.invitation.expireLe}.`
+            : c.admins > 0
+              ? "Le client a son admin."
+              : "Aucun admin et aucune invitation en cours : invitez le premier admin."}
+        </p>
+        <Reinviter sousDomaine={c.sousDomaine} libelle={c.invitation || c.admins > 0 ? "Inviter un autre admin" : "Inviter le premier admin"} />
+      </div>
+    </li>
+  );
+}
+
+function Info({ terme, valeur, testId }: { terme: string; valeur: string; testId?: string }) {
+  return (
+    <div className="flex flex-col">
+      <dt className="text-xs font-medium tracking-[0.08em] text-kl-muted uppercase">{terme}</dt>
+      <dd className="text-kl-text" data-testid={testId}>{valeur}</dd>
+    </div>
+  );
+}
+
+function Reinviter({ sousDomaine, libelle }: { sousDomaine: string; libelle: string }) {
+  const [resultat, action, enCours] = useActionState<ResultatInvitation, FormData>(reinviterAdmin, null);
+  const id = `email-admin-${sousDomaine}`;
+  return (
+    <details className="group">
+      <summary className={cn(classePetitBouton, "w-fit cursor-pointer list-none")}>{libelle}</summary>
+      <form action={action} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+        <input type="hidden" name="sous_domaine" value={sousDomaine} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <label htmlFor={id} className={classeLibelle}>Adresse e-mail de l&apos;admin</label>
+          <input id={id} name="email_admin" type="email" required autoComplete="off" className={classeChamp} />
+        </div>
+        <button type="submit" disabled={enCours} className={classePetitBouton}>Créer l&apos;invitation</button>
+      </form>
+      <p className="mt-2 text-xs text-kl-muted">L&apos;invitation en cours est remplacée. Valable 30 jours.</p>
+      {resultat && !resultat.ok ? <p role="alert" className="mt-2 text-sm text-kl-danger">{resultat.erreur}</p> : null}
+      {resultat?.ok ? <p role="status" className="mt-2 text-sm">{resultat.message}</p> : null}
+    </details>
+  );
+}

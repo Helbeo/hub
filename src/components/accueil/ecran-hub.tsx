@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { LogOut, Settings } from "lucide-react";
+import { Building2, LogOut, Settings } from "lucide-react";
 import { seDeconnecter } from "@/app/actions";
 import { CadreHub, EnTeteHub } from "@/components/ecran-cse";
 import { roleLabel } from "@/lib/auth-rules";
+import { motsClient } from "@/lib/clients-regles";
 import { PRODUIT } from "@/lib/produit";
 
 /**
@@ -16,11 +17,14 @@ import { PRODUIT } from "@/lib/produit";
  */
 export function EcranHub({
   branding,
+  type,
   compte,
   children,
 }: {
   branding?: unknown;
-  compte?: { nom: string; role: string; admin: boolean };
+  /** Type du client (migration 22) : « CSE » ou « entreprise » dans les textes. */
+  type?: unknown;
+  compte?: { nom: string; role: string; admin: boolean; superAdmin?: boolean };
   children: ReactNode;
 }) {
   return (
@@ -28,18 +32,24 @@ export function EcranHub({
       <EnTeteHub>{compte ? <BarreCompte {...compte} /> : null}</EnTeteHub>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-6 sm:gap-10 sm:px-8 sm:py-10">{children}</main>
       <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-hub-muted sm:px-8">
-        {PRODUIT} · la porte d&apos;entrée des applications de votre CSE.
+        {PRODUIT} · la porte d&apos;entrée des applications de {motsClient(type).votre}.
       </footer>
     </CadreHub>
   );
 }
 
-/** Personne connectée (nom, rôle), administration (admins) et déconnexion. */
-function BarreCompte({ nom, role, admin }: { nom: string; role: string; admin: boolean }) {
+/** Personne connectée (nom, rôle), administration (admins), espace super-admin et déconnexion. */
+function BarreCompte({ nom, role, admin, superAdmin = false }: { nom: string; role: string; admin: boolean; superAdmin?: boolean }) {
   const classeIcone =
     "inline-flex h-10 items-center justify-center gap-2 rounded-kl-pill px-3 text-sm font-medium text-hub-text-2 transition-colors hover:bg-hub-surface-2 hover:text-hub-text";
   return (
     <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+      {superAdmin ? (
+        <Link href="/superadmin" className={classeIcone}>
+          <Building2 aria-hidden className="size-[18px]" />
+          <span className="sr-only sm:not-sr-only">Clients</span>
+        </Link>
+      ) : null}
       {admin ? (
         <Link href="/admin/invitations" className={classeIcone}>
           <Settings aria-hidden className="size-[18px]" />

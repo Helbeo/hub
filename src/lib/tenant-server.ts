@@ -4,9 +4,10 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { TENANT_HEADER } from "@/lib/tenant";
+import { typeClient, type TypeClient } from "@/lib/clients-regles";
 
-/** Informations publiques d'un CSE (platform.get_org_public), visibles avant connexion. */
-export type PublicOrg = { name: string; subdomain: string; branding: Record<string, unknown> };
+/** Informations publiques d'un client (platform.get_org_public), visibles avant connexion. Type : migration 22. */
+export type PublicOrg = { name: string; subdomain: string; branding: Record<string, unknown>; kind: TypeClient };
 
 /** Sous-domaine du CSE choisi par src/proxy.ts, ou null. */
 export async function getTenantSubdomain(): Promise<string | null> {
@@ -18,7 +19,8 @@ export const getTenantOrg = cache(async (subdomain: string): Promise<PublicOrg |
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_org_public", { p_subdomain: subdomain });
   if (error) throw new Error(error.message);
-  return (data as PublicOrg[] | null)?.[0] ?? null;
+  const org = (data as PublicOrg[] | null)?.[0];
+  return org ? { ...org, kind: typeClient(org.kind) } : null;
 });
 
 /**
