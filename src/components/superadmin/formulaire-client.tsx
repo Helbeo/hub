@@ -24,7 +24,7 @@ export function FormulaireClient({ modules, domaine }: { modules: ModuleCatalogu
     return (
       <section className="flex flex-col gap-4 rounded-kl-panel bg-kl-surface p-4 sm:p-5" data-testid="client-cree">
         <div className="flex flex-col gap-1">
-          <h2 className={classeSection}>{libelleType(c.type)} « {c.nom} » créé</h2>
+          <h2 className={classeSection}>{libelleType(c.type)} « {c.nom} » {c.type === "societe" ? "créée" : "créé"}</h2>
           <p className="text-sm text-kl-text-2">
             Adresse : {c.lienAccueil ?? c.sousDomaine}. Invitation admin pour <strong>{c.email}</strong>, valable jusqu&apos;au {c.expireLe}.
           </p>
