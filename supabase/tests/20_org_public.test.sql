@@ -21,8 +21,8 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace,
           unnest(p.proargnames, p.proargmodes) with ordinality as a(name, mode, ord)
     where n.nspname = 'platform' and p.proname = 'get_org_public' and a.mode = 't'),
-  array['name', 'subdomain', 'branding']::text[],
-  'get_org_public : renvoie name, subdomain, branding et rien d''autre');
+  array['name', 'subdomain', 'branding', 'kind']::text[],
+  'get_org_public : renvoie name, subdomain, branding, kind (migration 22) et rien d''autre');
 
 -- -----------------------------------------------------------------------------
 -- 2. Visiteur non connecté (anon)
@@ -37,7 +37,7 @@ select results_eq(
 select is(
   (select array_agg(k order by k)
      from platform.get_org_public('cse-b') r, jsonb_object_keys(to_jsonb(r)) k),
-  array['branding', 'name', 'subdomain']::text[],
+  array['branding', 'kind', 'name', 'subdomain']::text[],
   'anon : ni settings, ni email_domains, ni identifiant dans la réponse');
 
 select is((select count(*)::int from platform.get_org_public('inconnu')), 0, 'anon : sous-domaine inconnu → aucune ligne');
@@ -106,8 +106,8 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'platform' and p.prosecdef
       and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))),
-  array['create_invitation', 'delete_event', 'get_org_public', 'join_org', 'remove_member', 'revoke_invitation', 'save_event', 'set_announcement', 'set_registration']::text[],
-  'advisors 0028/0029 : seules les exceptions listées (get_org_public, join_org, create_invitation, revoke_invitation, remove_member, save_event, delete_event, set_registration, set_announcement)');
+  array['create_client', 'create_invitation', 'delete_event', 'get_org_public', 'invite_client_admin', 'join_org', 'list_clients', 'remove_member', 'revoke_invitation', 'save_event', 'set_announcement', 'set_registration']::text[],
+  'advisors 0028/0029 : seules les exceptions listées (get_org_public, join_org, create_invitation, revoke_invitation, remove_member, save_event, delete_event, set_registration, set_announcement, list_clients, create_client, invite_client_admin)');
 select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
