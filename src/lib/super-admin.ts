@@ -1,5 +1,7 @@
-// Super-admins du HUB (éditeur de la plateforme) : statut du compte, garde de l'espace
-// /superadmin (création des clients, migration 22) et lectures de cet espace.
+// Super-admins du HUB (éditeur de la plateforme) : statut du compte, garde de l'espace de
+// la plateforme (admin.<domaine>, src/app/plateforme : création des clients, migration 22)
+// et lectures de cet espace. Cet espace n'est rattaché à aucun CSE : la session est celle
+// de admin.<domaine> (cookie limité à ce sous-domaine), sans adhésion exigée.
 // Le statut se lit sur platform.platform_admins (sous RLS : chacun ne voit que sa ligne) ;
 // la base revérifie tout (list_clients, create_client, invite_client_admin refusent
 // tout compte qui n'est pas super-admin).
@@ -8,35 +10,63 @@
 // La liste des clients passe par list_clients : par nature, elle couvre tous les clients.
 import "server-only";
 import { cache } from "react";
-import { notFound } from "next/navigation";
-import { getSession } from "@/lib/session";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { typeClient, type TypeClient } from "@/lib/clients-regles";
+import { PLATEFORME_HEADER } from "@/lib/tenant";
 
 type SessionOk = { membership: { user_id: string } };
 
+type ClientSupabase = Awaited<ReturnType<typeof createClient>>;
+
 /** Vrai si le compte est super-admin (une lecture par requête). */
-export const estSuperAdmin = cache(async (userId: string): Promise<boolean> => {
-  const { data, error } = await (await createClient())
+export const estSuperAdmin = cache(async (userId: string): Promise<boolean> =>
+  lireSuperAdmin(await createClient(), userId),
+);
+
+/** Lecture du statut avec un client donné (juste après verifyOtp : celui qui porte la session). */
+export async function lireSuperAdmin(supabase: ClientSupabase, userId: string): Promise<boolean> {
+  const { data, error } = await supabase
     .from("platform_admins")
     .select("user_id")
     .eq("user_id", userId)
     .maybeSingle<{ user_id: string }>();
   if (error) throw new Error(error.message);
   return data !== null;
-});
-
-/** Session d'un super-admin connecté sur son client, ou null. */
-export async function getSuperAdminSession() {
-  const session = await getSession();
-  if (session?.kind !== "ok") return null;
-  return (await estSuperAdmin(session.membership.user_id)) ? session : null;
 }
 
-/** Session d'un super-admin ; sinon page « introuvable » (aucune redirection, rien ne part). */
-export async function exigerSuperAdmin() {
+/** Vrai si la requête vient de l'hôte de la plateforme (en-tête posé par src/proxy.ts). */
+export async function surPlateforme(): Promise<boolean> {
+  return (await headers()).get(PLATEFORME_HEADER) === "1";
+}
+
+/** Compte connecté sur l'hôte de la plateforme (identifiant), ou null. */
+export const compteConnectePlateforme = cache(async (): Promise<string | null> => {
+  if (!(await surPlateforme())) return null;
+  const { data } = await (await createClient()).auth.getClaims();
+  return typeof data?.claims?.sub === "string" ? data.claims.sub : null;
+});
+
+/** Super-admin connecté sur l'hôte de la plateforme (identifiant), ou null. */
+export async function getSuperAdminSession(): Promise<{ userId: string } | null> {
+  const userId = await compteConnectePlateforme();
+  return userId && (await estSuperAdmin(userId)) ? { userId } : null;
+}
+
+/** Page de la plateforme : hors de admin.<domaine> → « introuvable » (rien ne part). */
+export async function exigerPlateforme(): Promise<void> {
+  if (!(await surPlateforme())) notFound();
+}
+
+/**
+ * Page réservée aux super-admins : hors de admin.<domaine> → « introuvable » ; visiteur
+ * ou compte qui n'est pas super-admin → page de connexion de la plateforme.
+ */
+export async function exigerSuperAdmin(): Promise<{ userId: string }> {
+  await exigerPlateforme();
   const session = await getSuperAdminSession();
-  if (!session) notFound();
+  if (!session) redirect("/connexion");
   return session;
 }
 

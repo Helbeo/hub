@@ -3,7 +3,7 @@
 // déploiement est refusé si l'un d'eux échoue.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDevEnvironment, readAppEnv, resolveTenant, subdomainFromHost, type AppEnv } from "../../src/lib/tenant.ts";
+import { cheminPlateforme, estCheminPlateforme, isDevEnvironment, isPlateformeHost, readAppEnv, resolveTenant, subdomainFromHost, type AppEnv } from "../../src/lib/tenant.ts";
 
 const PROD: AppEnv = { supabaseEnv: "prod", vercelEnv: "production", rootDomain: "hub.example" };
 const PREVIEW_DEV: AppEnv = { supabaseEnv: "dev", vercelEnv: "preview" };
@@ -161,4 +161,22 @@ test("hub.bressia.fr : ports (le port fait partie du domaine racine, règle stri
   assert.equal(resolve(avecPort, "x.demo-a.hub.bressia.fr:3000").subdomain, null);
   assert.equal(resolve(avecPort, "demo-a.bressia.fr:3000").subdomain, null);
   assert.equal(resolve(avecPort, "hub.bressia.fr:3000").subdomain, null);
+});
+
+test("plateforme : admin.<domaine> seulement, chemins internes /plateforme", () => {
+  assert.equal(isPlateformeHost("admin.hub.example", "hub.example"), true);
+  assert.equal(isPlateformeHost("ADMIN.hub.example", "hub.example"), true);
+  assert.equal(isPlateformeHost("admin.localhost:3100", "localhost:3100"), true);
+  assert.equal(isPlateformeHost("demo-a.hub.example", "hub.example"), false);
+  assert.equal(isPlateformeHost("hub.example", "hub.example"), false);
+  assert.equal(isPlateformeHost("admin.autre.example", "hub.example"), false);
+  assert.equal(isPlateformeHost("admin.hub.example", undefined), false);
+  assert.equal(cheminPlateforme("/"), "/plateforme");
+  assert.equal(cheminPlateforme("/nouveau"), "/plateforme/nouveau");
+  assert.equal(estCheminPlateforme("/plateforme"), true);
+  assert.equal(estCheminPlateforme("/plateforme/nouveau"), true);
+  assert.equal(estCheminPlateforme("/plateformes"), false);
+  assert.equal(estCheminPlateforme("/"), false);
+  // « admin » ne peut jamais être un CSE.
+  assert.equal(resolve(PROD, "admin.hub.example").subdomain, null);
 });

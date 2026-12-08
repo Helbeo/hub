@@ -1,4 +1,4 @@
-// /superadmin/nouveau (migration 22) : créer un client (CSE ou société) et ouvrir son
+// admin.<domaine>/nouveau (migration 22, espace de la plateforme) : créer un client (CSE ou société) et ouvrir son
 // accès : adresse, couleur, domaines e-mail, modules et invitation du premier admin, en
 // une seule opération de la base (create_client, tout ou rien). Contenu produit après
 // exigerSuperAdmin().

@@ -1,6 +1,6 @@
 "use server";
 
-// Espace super-admin (migration 22) : création d'un client et nouvelle invitation de son
+// Espace de la plateforme (admin.<domaine>, migration 22) : création d'un client et nouvelle invitation de son
 // premier admin. Chaque action vérifie d'abord que la session est celle d'un super-admin
 // (une action est appelable sans passer par le layout), puis appelle une fonction de la
 // base qui revérifie tout (super-admin, règles, tout ou rien) et journalise.

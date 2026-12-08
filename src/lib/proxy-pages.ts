@@ -50,6 +50,11 @@ export function cseNotFoundResponse() {
   });
 }
 
+/** Adresse interne (chemins /plateforme…) demandée directement : simple page introuvable. */
+export function pageNotFoundResponse() {
+  return new NextResponse(page("Page introuvable", "Page introuvable", "Vérifiez l’adresse."), { status: 404, headers: HTML });
+}
+
 /** Base injoignable : on n'affirme jamais à tort qu'un CSE n'existe pas. */
 export function unavailableResponse() {
   return new NextResponse(page("Service indisponible", "Service momentanément indisponible", "Réessayez dans quelques instants."), {

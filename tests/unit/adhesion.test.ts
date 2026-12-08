@@ -105,7 +105,7 @@ test("erreurs de join_org : clés fixes, jamais le texte dans l'URL", () => {
   for (const texte of Object.values(TEXTES_ADHESION)) assert.ok(!/\btu\b|\bton\b|\bta\b/i.test(texte), `vouvoiement : ${texte}`);
 });
 
-test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"server-only\", pour trois usages", () => {
+test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"server-only\", pour quatre usages", () => {
   const fichiers = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? fichiers(join(dir, f)) : [join(dir, f)]));
   const admin = join("src", "lib", "supabase", "admin.ts");
@@ -113,18 +113,18 @@ test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"serve
   assert.deepEqual(lecteurs, [admin]);
   const texte = readFileSync(admin, "utf8");
   assert.match(texte, /^import "server-only";$/m);
-  assert.deepEqual([...texte.matchAll(/^export (?:async )?function (\w+)/gm)].map((m) => m[1]), ["canJoin", "recordJoinAttempt", "createPendingAccount"]);
-  assert.deepEqual([...texte.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]), ["can_join", "record_join_attempt"]);
+  assert.deepEqual([...texte.matchAll(/^export (?:async )?function (\w+)/gm)].map((m) => m[1]), ["canJoin", "recordJoinAttempt", "createPendingAccount", "canAccessPlatform"]);
+  assert.deepEqual([...texte.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]), ["can_join", "record_join_attempt", "can_access_platform"]);
   // Compte créé confirmé (sinon Supabase refuse l'e-mail : inscriptions fermées) ;
   // la session n'existe qu'après le lien ou le code reçu à cette adresse.
   // Marque dans app_metadata (jamais user_metadata) : seuls ces comptes sont purgés (T6a).
   assert.match(texte, /createUser\(\{ email, email_confirm: true, app_metadata: \{ created_by: "hub_join" \} \}\)/);
   assert.ok(!/user_metadata/.test(texte.replace(/^\s*(\/\/|\*).*$/gm, "")), "aucune marque dans user_metadata");
   assert.match(texte, /error\.code !== "email_exists"/);
-  // Importé seulement par l'action de connexion (serveur).
+  // Importé seulement par les actions de connexion (serveur) : d'un CSE et de la plateforme.
   const importeurs = fichiers("src").filter((f) => f !== admin && readFileSync(f, "utf8").includes("@/lib/supabase/admin"));
-  assert.deepEqual(importeurs, [join("src", "app", "connexion", "actions.ts")]);
-  assert.match(readFileSync(importeurs[0], "utf8"), /^"use server";/);
+  assert.deepEqual(importeurs.sort(), [join("src", "app", "connexion", "actions.ts"), join("src", "app", "plateforme", "connexion", "actions.ts")].sort());
+  for (const f of importeurs) assert.match(readFileSync(f, "utf8"), /^"use server";/, f);
 });
 
 // Contrôle au build (scripts/check-server-secrets.mjs), lancé avec un environnement choisi.
