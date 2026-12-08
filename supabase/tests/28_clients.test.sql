@@ -91,14 +91,14 @@ select is(tests.nb_clients('super') ->> 'n', '2', 'super-admin : voit les 2 clie
 
 create temp table cree as
   select tests.creer('super', 'societe', '  Acme SA ', ' Acme-Group ', '#2563EB',
-    array['@Acme.fr', ' acme.fr', 'acme.com'], array['pronos', 'jargo', 'pronos'], ' Boss@Acme.fr ') as r;
+    array['@Acme.test', ' acme.test', 'acme-group.test'], array['pronos', 'jargo', 'pronos'], ' Boss@Acme.test ') as r;
 grant select on cree to authenticated;
 
 select ok((select r ? 'org_id' from cree), 'super-admin : client créé');
 select is((select r ->> 'subdomain' from cree), 'acme-group', 'sous-domaine normalisé (minuscules, blancs)');
 select is(
   (select row(kind, name, email_domains, branding)::text from platform.organizations where subdomain = 'acme-group'),
-  row('societe', 'Acme SA', array['acme.com', 'acme.fr'], '{"couleur": "#2563eb"}'::jsonb)::text,
+  row('societe', 'Acme SA', array['acme-group.test', 'acme.test'], '{"couleur": "#2563eb"}'::jsonb)::text,
   'client : type, nom, domaines (sans @, sans doublon) et couleur');
 select is(
   (select array_agg(module order by module) from platform.org_modules om
@@ -107,7 +107,7 @@ select is(
 select is(
   (select row(i.email, i.role, i.max_uses, i.code is not null, i.expires_at between now() + interval '29 days' and now() + interval '31 days')::text
      from platform.invitations i join platform.organizations o on o.id = i.org_id where o.subdomain = 'acme-group'),
-  row('boss@acme.fr', 'admin', 1, true, true)::text,
+  row('boss@acme.test', 'admin', 1, true, true)::text,
   'premier admin : invitation nominative admin, usage unique, 30 jours');
 select is(
   (select array_agg(a.action order by a.action) from platform.audit_log a
@@ -123,15 +123,15 @@ select is(
   0, 'journal : jamais d''adresse e-mail');
 
 -- L'invitation ouvre bien l'accès : can_join accepte l'adresse sur ce client seulement.
-select is(platform.can_join('acme-group', 'boss@acme.fr', null), true, 'can_join : le premier admin peut rejoindre le client');
-select is(platform.can_join('cse-a', 'boss@acme.fr', null), false, 'can_join : pas un autre client');
-select is(platform.can_join('acme-group', 'qui@acme.fr', null), true, 'can_join : domaine autorisé');
+select is(platform.can_join('acme-group', 'boss@acme.test', null), true, 'can_join : le premier admin peut rejoindre le client');
+select is(platform.can_join('cse-a', 'boss@acme.test', null), false, 'can_join : pas un autre client');
+select is(platform.can_join('acme-group', 'qui@acme.test', null), true, 'can_join : domaine autorisé');
 
 -- Liste : le nouveau client, résumé.
 select tests.login_as('super');
 select is(
   (select row(kind, name, modules, members, admins, pending_admin_email)::text from platform.list_clients() where subdomain = 'acme-group'),
-  row('societe', 'Acme SA', array['jargo', 'pronos'], 0, 0, 'boss@acme.fr')::text,
+  row('societe', 'Acme SA', array['jargo', 'pronos'], 0, 0, 'boss@acme.test')::text,
   'list_clients : type, nom, modules, membres, admins, invitation en cours');
 select is(
   (select row(modules, members, admins, pending_admin_email)::text from platform.list_clients() where subdomain = 'cse-a'),
@@ -161,11 +161,11 @@ select is((select count(*)::int from platform.organizations where subdomain = 'n
 -- -----------------------------------------------------------------------------
 -- 5. Nouvelle invitation du premier admin
 -- -----------------------------------------------------------------------------
-select ok(tests.reinviter('super', 'acme-group', 'Autre@Acme.fr') ? 'id', 'super-admin : nouvelle invitation admin');
+select ok(tests.reinviter('super', 'acme-group', 'Autre@Acme.test') ? 'id', 'super-admin : nouvelle invitation admin');
 select is(
   (select array_agg(row(i.email, i.revoked_at is not null)::text order by i.created_at) from platform.invitations i
      join platform.organizations o on o.id = i.org_id where o.subdomain = 'acme-group'),
-  array[row('boss@acme.fr', true)::text, row('autre@acme.fr', false)::text],
+  array[row('boss@acme.test', true)::text, row('autre@acme.test', false)::text],
   'la précédente invitation admin est révoquée : une seule en cours');
 select is(
   (select count(*)::int from platform.audit_log a join platform.organizations o on o.id = a.org_id
