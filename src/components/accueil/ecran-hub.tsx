@@ -24,7 +24,7 @@ export function EcranHub({
   branding?: unknown;
   /** Type du client (migration 22) : « CSE » ou « entreprise » dans les textes. */
   type?: unknown;
-  compte?: { nom: string; role: string; admin: boolean; superAdmin?: boolean };
+  compte?: { nom: string; role: string; admin: boolean; lienPlateforme?: string | null };
   children: ReactNode;
 }) {
   return (
@@ -39,16 +39,17 @@ export function EcranHub({
 }
 
 /** Personne connectée (nom, rôle), administration (admins), espace super-admin et déconnexion. */
-function BarreCompte({ nom, role, admin, superAdmin = false }: { nom: string; role: string; admin: boolean; superAdmin?: boolean }) {
+function BarreCompte({ nom, role, admin, lienPlateforme = null }: { nom: string; role: string; admin: boolean; lienPlateforme?: string | null }) {
   const classeIcone =
     "inline-flex h-10 items-center justify-center gap-2 rounded-kl-pill px-3 text-sm font-medium text-hub-text-2 transition-colors hover:bg-hub-surface-2 hover:text-hub-text";
   return (
     <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-      {superAdmin ? (
-        <Link href="/superadmin" className={classeIcone}>
+      {/* Super-admin : l'espace de la plateforme est sur son propre hôte (admin.<domaine>). */}
+      {lienPlateforme ? (
+        <a href={lienPlateforme} className={classeIcone}>
           <Building2 aria-hidden className="size-[18px]" />
           <span className="sr-only sm:not-sr-only">Clients</span>
-        </Link>
+        </a>
       ) : null}
       {admin ? (
         <Link href="/admin/invitations" className={classeIcone}>

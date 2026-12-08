@@ -13,6 +13,16 @@
 
 /** En-tête interne posé par le proxy (toujours supprimé puis recalculé). */
 export const TENANT_HEADER = "x-hub-cse";
+
+/**
+ * Espace de la plateforme (super-admins, création des clients) : admin.<ROOT_DOMAIN>.
+ * Au-dessus de tous les clients : il n'est rattaché à aucun CSE. Le proxy y sert les
+ * pages de src/app/plateforme, et seulement elles (PLATEFORME_PREFIX, jamais visible).
+ */
+export const PLATEFORME_SUBDOMAIN = "admin";
+export const PLATEFORME_PREFIX = "/plateforme";
+/** En-tête interne posé par le proxy sur l'hôte de la plateforme (toujours supprimé puis recalculé). */
+export const PLATEFORME_HEADER = "x-hub-plateforme";
 export const CSE_PARAM = "cse";
 export const CSE_COOKIE = "hub_cse";
 
@@ -61,6 +71,24 @@ export function subdomainFromHost(host: string, rootDomain?: string): string | n
   const label = h.slice(0, -(root.length + 1));
   if (label.includes(".")) return null;
   return normalizeCse(label);
+}
+
+/** Vrai si l'hôte est celui de la plateforme : admin.<ROOT_DOMAIN> (sous-domaine seulement, jamais ?cse=). */
+export function isPlateformeHost(host: string, rootDomain?: string): boolean {
+  if (!rootDomain) return false;
+  const h = host.trim().toLowerCase();
+  const root = rootDomain.trim().toLowerCase();
+  return root !== "" && h === `${PLATEFORME_SUBDOMAIN}.${root}`;
+}
+
+/** Chemin interne d'une page de la plateforme : « / » → « /plateforme », « /nouveau » → « /plateforme/nouveau ». */
+export function cheminPlateforme(pathname: string): string {
+  return pathname === "/" ? PLATEFORME_PREFIX : `${PLATEFORME_PREFIX}${pathname}`;
+}
+
+/** Vrai pour un chemin interne de la plateforme (/plateforme…), jamais servi tel quel. */
+export function estCheminPlateforme(pathname: string): boolean {
+  return pathname === PLATEFORME_PREFIX || pathname.startsWith(`${PLATEFORME_PREFIX}/`);
 }
 
 export type TenantResolution = {

@@ -1,4 +1,4 @@
-// /superadmin (migration 22) : tous les clients du HUB, CSE et sociétés, avec leurs
+// admin.<domaine>/ (migration 22, espace de la plateforme) : tous les clients du HUB, CSE et sociétés, avec leurs
 // modules, leurs membres, et l'accès de leur premier admin (lien de connexion à
 // transmettre, invitation en cours, nouvelle invitation). Contenu produit après
 // exigerSuperAdmin() ; la liste vient de platform.list_clients (super-admins seulement).
@@ -54,7 +54,7 @@ async function Contenu() {
             {affiches.length} client{affiches.length > 1 ? "s" : ""} : CSE et sociétés. Chaque client a son adresse, ses modules et ses membres.
           </p>
         </div>
-        <Link href="/superadmin/nouveau" className={cn(classeBouton, "sm:w-auto sm:px-6")}>Nouveau client</Link>
+        <Link href="/nouveau" className={cn(classeBouton, "sm:w-auto sm:px-6")}>Nouveau client</Link>
       </div>
       <ListeClients clients={affiches} />
     </>

@@ -1,15 +1,18 @@
-// Espace super-admin (migration 22) : le super-admin crée une société, avec un module et
-// son premier admin ; la société a aussitôt son adresse, sa page de connexion aux bons
-// mots (« entreprise »), et le premier admin y entre comme admin. Réservé aux
-// super-admins : membre et admin de CSE → « introuvable ».
+// Espace de la plateforme (admin.<domaine>, migrations 22 et 23) : rattaché à aucun CSE.
+// Le super-admin s'y connecte (lien + code, e-mail envoyé aux seuls super-admins), crée une
+// société avec un module et son premier admin ; la société a aussitôt son adresse, sa page
+// de connexion aux bons mots (« entreprise »), et le premier admin y entre comme admin.
+// Ailleurs : /superadmin et /plateforme introuvables ; un compte qui n'est pas super-admin
+// ne reçoit aucun e-mail sur admin.<domaine>, et n'y entre pas.
 // Seed local : super@demo-a.test (admin de demo-a et super-admin), admin@demo-a.test,
 // membre@demo-a.test. Le sous-domaine est unique à chaque exécution.
 import { expect, test, type Page } from "@playwright/test";
 import { ROOT_DOMAIN } from "../../playwright.config";
 import { capturer } from "./captures";
-import { demanderConnexion, dernierEmail } from "./mailpit";
+import { demanderConnexion, dernierEmail, nombreEmails } from "./mailpit";
 
 const A = `http://demo-a.${ROOT_DOMAIN}`;
+const PLATEFORME = `http://admin.${ROOT_DOMAIN}`;
 const n = Date.now().toString(36);
 const SOUS_DOMAINE = `e2e-${n}`;
 const NOUVEAU = `http://${SOUS_DOMAINE}.${ROOT_DOMAIN}`;
@@ -23,29 +26,40 @@ async function seConnecter(page: Page, origine: string, email: string) {
   await page.waitForURL((u) => !u.pathname.startsWith("/connexion"));
 }
 
-test("membre et admin de CSE : /superadmin introuvable, pas de lien « Clients »", async ({ page }) => {
+test("sur un CSE : ni /superadmin ni /plateforme, pas de lien « Clients » pour un admin", async ({ page }) => {
   test.setTimeout(60_000);
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.17.0.1" });
-  for (const email of ["membre@demo-a.test", "admin@demo-a.test"]) {
-    await seConnecter(page, A, email);
-    await expect(page.getByRole("link", { name: "Clients" })).toHaveCount(0);
-    for (const chemin of ["/superadmin", "/superadmin/nouveau"]) {
-      await page.goto(`${A}${chemin}`);
-      await expect(page.getByRole("heading", { name: "Nouveau client" }), `${email} ${chemin}`).toHaveCount(0);
-      await expect(page.getByTestId("client")).toHaveCount(0);
+  for (const chemin of ["/superadmin", "/plateforme", "/plateforme/nouveau"]) {
+    for (const origine of [A, PLATEFORME]) {
+      if (origine === PLATEFORME && chemin === "/superadmin") continue;
+      expect((await page.goto(`${origine}${chemin}`))!.status(), `${origine}${chemin}`).toBe(404);
     }
-    await page.context().clearCookies();
+  }
+  await seConnecter(page, A, "admin@demo-a.test");
+  await expect(page.getByRole("link", { name: "Clients" })).toHaveCount(0);
+  // La session du CSE ne vaut pas sur admin.<domaine> (cookie limité au sous-domaine).
+  await page.goto(`${PLATEFORME}/nouveau`);
+  await expect(page).toHaveURL(`${PLATEFORME}/connexion`);
+});
+
+test("admin.<domaine> : un compte qui n'est pas super-admin ne reçoit rien", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.17.0.4" });
+  for (const email of ["membre@demo-a.test", "admin@demo-a.test", `inconnu-${n}@exemple.test`]) {
+    await demanderConnexion(page, PLATEFORME, email);
+    await page.waitForTimeout(1_500);
+    expect(await nombreEmails(email), email).toBe(0);
   }
 });
 
 test("super-admin : crée une société, qui s'ouvre à son premier admin", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.17.0.2" });
+  // Depuis l'accueil de son CSE, le lien « Clients » mène à admin.<domaine>, où il se connecte.
   await seConnecter(page, A, "super@demo-a.test");
-
-  // Accueil → « Clients » : les CSE de démo sont listés.
-  await page.getByRole("link", { name: "Clients" }).click();
-  await expect(page).toHaveURL(`${A}/superadmin`);
+  await expect(page.getByRole("link", { name: "Clients" })).toHaveAttribute("href", `${PLATEFORME}/`);
+  await seConnecter(page, PLATEFORME, "super@demo-a.test");
+  await expect(page).toHaveURL(`${PLATEFORME}/`);
   await expect(page.locator('[data-testid="client"][data-sous-domaine="demo-a"]')).toContainText("CSE Démo A");
   await expect(page.locator('[data-testid="client"][data-sous-domaine="demo-b"]')).toContainText("CSE Démo B");
 
@@ -77,7 +91,7 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   // Liste : la société, son module, son invitation admin en cours.
   await expect(cree.getByRole("link", { name: "Voir les clients" })).toBeVisible();
   // Chargement complet : la liste déjà visitée reste en mémoire côté navigateur (Activity).
-  await page.goto(`${A}/superadmin`);
+  await page.goto(`${PLATEFORME}/`);
   const carte = page.locator(`[data-testid="client"][data-sous-domaine="${SOUS_DOMAINE}"]`);
   await expect(carte.getByTestId("type-client")).toHaveText("Société");
   await expect(carte.getByTestId("modules-client")).toHaveText("PRONOS");
@@ -107,4 +121,8 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await page.reload();
   await expect(carte.getByTestId("membres-client")).toHaveText("1 dont 1 admin");
   await expect(carte.getByTestId("invitation-admin")).toHaveText("Le client a son admin.");
+
+  // Déconnexion de la plateforme : retour à sa page de connexion.
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page).toHaveURL(`${PLATEFORME}/connexion`);
 });

@@ -129,7 +129,7 @@ select is(
 
 -- Le socle n'a pas bougé.
 select is(tests.executable_functions('service_role'),
-  array['platform.can_join', 'platform.invite_admin', 'platform.record_join_attempt', 'platform.set_org_module'],
+  array['platform.can_access_platform', 'platform.can_join', 'platform.invite_admin', 'platform.record_join_attempt', 'platform.set_org_module'],
   'socle : fonctions du rôle serveur inchangées');
 
 select cmp_ok((select count(*)::int from jargo_private.words where is_solution), '>=', 300, 'dictionnaire de départ : au moins 300 mots solutions');

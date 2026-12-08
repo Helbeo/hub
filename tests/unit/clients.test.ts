@@ -1,5 +1,5 @@
 // Clients (migration 22) : mots des écrans selon le type, formulaire « Nouveau client »,
-// message au premier admin, et garde de l'espace /superadmin sur chaque page et action.
+// message au premier admin, et garde de l'espace de la plateforme (admin.<domaine>) sur chaque page et action.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -108,30 +108,43 @@ test("message au premier admin : lien, adresse, échéance", () => {
   assert.ok(!/\btu\b|\bton\b|\bta\b/i.test(m), "vouvoiement");
 });
 
-test("/superadmin : chaque page et chaque action vérifie le super-admin", () => {
+test("espace de la plateforme : chaque page et chaque action est gardée", () => {
   const fichiers = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? fichiers(join(dir, f)) : [join(dir, f)]));
-  const tous = fichiers(join("src", "app", "superadmin"));
-  const layout = readFileSync(join("src", "app", "superadmin", "layout.tsx"), "utf8");
+  const racine = join("src", "app", "plateforme");
+  const tous = fichiers(racine);
+  const lire = (f: string) => readFileSync(f, "utf8");
+  const sansMeta = (t: string) => !/export (const|async function) (metadata|generateMetadata)/.test(t);
+
+  // Espace réservé (Clients, Nouveau client) : super-admin exigé, sur admin.<domaine>.
+  const espace = join(racine, "(espace)");
+  const layout = lire(join(espace, "layout.tsx"));
   assert.match(layout, /await exigerSuperAdmin\(\)/);
-  assert.ok(!/export (const|async function) (metadata|generateMetadata)/.test(layout), "pas de métadonnées avant la garde");
-  const pages = tous.filter((f) => /page\.tsx$/.test(f));
-  assert.ok(pages.length >= 2);
-  for (const p of pages) {
-    const t = readFileSync(p, "utf8");
-    assert.match(t, /await exigerSuperAdmin\(\)/, p);
-    assert.ok(!/export (const|async function) (metadata|generateMetadata)/.test(t), `${p} : pas de métadonnées`);
+  assert.ok(sansMeta(layout), "pas de métadonnées avant la garde");
+  const pagesEspace = tous.filter((f) => f.startsWith(espace) && /page\.tsx$/.test(f));
+  assert.ok(pagesEspace.length >= 2);
+  for (const p of pagesEspace) {
+    assert.match(lire(p), /await exigerSuperAdmin\(\)/, p);
+    assert.ok(sansMeta(lire(p)), `${p} : pas de métadonnées`);
   }
+  // Connexion et lien de l'e-mail : seulement sur admin.<domaine>.
+  const pagesConnexion = tous.filter((f) => !f.startsWith(espace) && /page\.tsx$/.test(f));
+  assert.deepEqual(pagesConnexion.map((f) => f.slice(racine.length + 1)).sort(), [join("auth", "confirmer", "page.tsx"), join("connexion", "page.tsx")].sort());
+  for (const p of pagesConnexion) assert.match(lire(p), /await exigerPlateforme\(\)/, p);
+
+  // Actions (appelables depuis n'importe quel hôte) : garde en première ligne.
+  const gardes: Record<string, RegExp> = {
+    [join(racine, "actions.ts")]: /if \(!\(await getSuperAdminSession\(\)\)\) return/,
+    [join(racine, "connexion", "actions.ts")]: /if \(!\(await surPlateforme\(\)\)\) redirect\("\/"\);/,
+  };
   const actions = tous.filter((f) => /actions\.ts$/.test(f));
-  assert.equal(actions.length, 1);
+  assert.deepEqual(actions.sort(), Object.keys(gardes).sort());
   for (const a of actions) {
-    const t = readFileSync(a, "utf8");
+    const t = lire(a);
     assert.match(t, /^"use server";/, a);
     const exportees = [...t.matchAll(/^export async function (\w+)\([^)]*\)[^{]*\{\n([^\n]*)/gm)];
     assert.ok(exportees.length >= 2, a);
-    for (const [, nom, l1] of exportees) {
-      assert.match(l1, /if \(!\(await getSuperAdminSession\(\)\)\) return/, `${a} : ${nom}`);
-    }
+    for (const [, nom, l1] of exportees) assert.match(l1, gardes[a], `${a} : ${nom}`);
   }
   assert.deepEqual(tous.filter((f) => !/(layout|page)\.tsx$|actions\.ts$/.test(f)), []);
 });

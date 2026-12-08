@@ -14,6 +14,7 @@ import { tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
 import { motsClient } from "@/lib/clients-regles";
 import { sessionSuperAdmin } from "@/lib/super-admin";
+import { lienPlateforme } from "@/lib/liens-cse";
 import { cn } from "@/lib/utils";
 import { EcranChargement } from "@/components/squelette";
 
@@ -65,16 +66,16 @@ async function Contenu() {
 
   // Membre : message du CSE (migration 21), modules actifs du CSE (T6a) et événements à
   // venir (migration 20), lus seulement pour un membre de ce CSE.
-  const [tuiles, annonce, evenements, superAdmin] = await Promise.all([
+  const [tuiles, annonce, evenements, plateforme] = await Promise.all([
     tuilesDuCse(),
     annonceDuCse(),
     evenementsAccueil(session),
-    sessionSuperAdmin(session),
+    sessionSuperAdmin(session).then((oui) => (oui ? lienPlateforme() : null)),
   ]);
   const { display_name, role } = session.membership;
 
   return (
-    <EcranHub branding={session.tenant.branding} type={session.tenant.kind} compte={{ nom: display_name, role, admin: role === "admin", superAdmin }}>
+    <EcranHub branding={session.tenant.branding} type={session.tenant.kind} compte={{ nom: display_name, role, admin: role === "admin", lienPlateforme: plateforme }}>
       <BandeauHub titre={nom} cse={session.subdomain} texte={`Bonjour ${display_name.trim().split(/\s+/)[0]}, retrouvez ici toutes vos applications, en un clic.`} />
       {/* Message de l'admin du CSE : seulement s'il y en a un. */}
       {annonce ? <BandeauAnnonce message={annonce.message} publieLe={annonce.updated_at} titre={`Message ${mots.du}`} /> : null}

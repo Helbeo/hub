@@ -2,11 +2,13 @@
 // Marqueur MODULE (chaîne utilisée par le code, donc conservée à la minification) :
 // check-client-bundle vérifie qu'il n'apparaît dans aucun fichier envoyé au navigateur.
 //
-// Trois usages, et seulement ceux-là (T5b) :
+// Quatre usages, et seulement ceux-là (T5b, migration 23) :
 //   • canJoin            → platform.can_join (cette adresse peut-elle rejoindre ce CSE ?)
 //   • recordJoinAttempt  → platform.record_join_attempt (essais avant connexion)
 //   • createPendingAccount → auth.admin.createUser, seulement après un « oui » de canJoin
-//     (les inscriptions publiques restent fermées).
+//     (les inscriptions publiques restent fermées) ;
+//   • canAccessPlatform  → platform.can_access_platform (connexion à admin.<domaine> :
+//     cette adresse est-elle celle d'un super-admin ?).
 // Le client n'est pas exporté : aucun autre usage n'est possible sans modifier ce fichier.
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
@@ -52,4 +54,11 @@ export async function recordJoinAttempt(ipHash: string, subdomain: string): Prom
 export async function createPendingAccount(email: string): Promise<void> {
   const { error } = await adminClient().auth.admin.createUser({ email, email_confirm: true, app_metadata: { created_by: "hub_join" } });
   if (error && error.code !== "email_exists") console.warn(`Création de compte refusée (${error.code ?? error.status})`);
+}
+
+/** Vrai si cette adresse est celle d'un super-admin (connexion à l'espace de la plateforme ; ne consomme rien). */
+export async function canAccessPlatform(email: string): Promise<boolean> {
+  const { data, error } = await adminClient().rpc("can_access_platform", { p_email: email });
+  if (error) throw new Error(`can_access_platform : ${error.message}`);
+  return data === true;
 }

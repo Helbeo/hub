@@ -11,11 +11,14 @@ export function CadreAdmin({
   nom,
   branding,
   liens,
+  fin,
   children,
 }: {
   nom: string;
   branding: unknown;
   liens: readonly LienNav[];
+  /** Élément ajouté après les liens (ex. bouton de déconnexion de la plateforme). */
+  fin?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -33,6 +36,7 @@ export function CadreAdmin({
             {liens.map((l) => (
               <Link key={l.href} href={l.href} className={LIEN_NAV}>{l.libelle}</Link>
             ))}
+            {fin}
           </nav>
         </div>
         <span aria-hidden className="block h-1 w-full bg-kl-accent" />

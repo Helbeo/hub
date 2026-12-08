@@ -4,7 +4,7 @@
 // (type, nom, adresse, modules, membres), accès du premier admin (lien de connexion,
 // invitation en cours) et formulaire « Nouvelle invitation admin ».
 import { useActionState } from "react";
-import { reinviterAdmin, type ResultatInvitation } from "@/app/superadmin/actions";
+import { reinviterAdmin, type ResultatInvitation } from "@/app/plateforme/actions";
 import { Lien, classePetitBouton } from "@/components/admin/commun";
 import { classeChamp, classeLibelle } from "@/components/ecran-cse";
 import { libelleType, type TypeClient } from "@/lib/clients-regles";

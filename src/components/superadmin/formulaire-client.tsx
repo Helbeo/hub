@@ -6,7 +6,7 @@
 // message prêt à envoyer au premier admin.
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { creerClient, type ResultatCreation } from "@/app/superadmin/actions";
+import { creerClient, type ResultatCreation } from "@/app/plateforme/actions";
 import { Copier, Lien } from "@/components/admin/commun";
 import { classeBouton, classeBoutonSecondaire, classeChamp, classeLibelle, classeSection } from "@/components/ecran-cse";
 import { COULEUR_PAR_DEFAUT, TYPES_CLIENT, libelleType, suggestionSousDomaine, type TypeClient } from "@/lib/clients-regles";
@@ -44,8 +44,8 @@ export function FormulaireClient({ modules, domaine }: { modules: ModuleCatalogu
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Link href="/superadmin" className={cn(classeBouton, "sm:w-auto sm:px-6")}>Voir les clients</Link>
-          <a href="/superadmin/nouveau" className={cn(classeBoutonSecondaire, "sm:w-auto sm:px-6")}>Créer un autre client</a>
+          <Link href="/" className={cn(classeBouton, "sm:w-auto sm:px-6")}>Voir les clients</Link>
+          <a href="/nouveau" className={cn(classeBoutonSecondaire, "sm:w-auto sm:px-6")}>Créer un autre client</a>
         </div>
       </section>
     );
