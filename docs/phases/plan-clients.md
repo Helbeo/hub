@@ -5,7 +5,7 @@
 
 ## Décisions
 - **Type de client** (Lucas, 08/12/2026) : le type est enregistré, et les écrans des salariés disent « entreprise » au lieu de « CSE » pour une société. Les deux types ont les mêmes fonctions et les mêmes modules.
-- **Où** (choix par défaut, annoncé à Lucas) : page `/superadmin` sur le sous-domaine du super-admin (comme l'Éditeur des scores), réservée aux super-admins. Le domaine racine reste toujours en 404.
+- **Où** : d'abord `/superadmin` sur le sous-domaine du super-admin ; **remplacé** (demande de Lucas, 08/12/2026) par un espace au-dessus de tous les clients, `admin.<domaine>`, avec sa propre connexion : voir [`plan-plateforme.md`](plan-plateforme.md). Le domaine racine reste toujours en 404.
 - **Comment l'accès est ouvert** (choix par défaut, annoncé à Lucas) : les quatre étapes de [`docs/ouvrir-un-cse.md`](../ouvrir-un-cse.md), en une seule opération : client, domaines, modules, puis invitation admin nominative de 30 jours pour le premier admin. L'écran donne le lien de connexion et un message prêt à envoyer. **Aucun e-mail automatique** : le code part quand la personne saisit son adresse sur `/connexion`. Tant que le SMTP intégré de Supabase est utilisé, il n'envoie qu'aux membres de l'équipe du projet Supabase (SMTP dédié : décision ouverte).
 
 ## Ce qui est fait
@@ -48,4 +48,4 @@
 5. Dans une fenêtre privée, ouvrir `https://societe-test.hub.bressia.fr` : « …les applications de votre entreprise ».
 6. Se connecter avec l'adresse du premier admin : code reçu, page Bienvenue (« rejoignez votre entreprise »), puis accueil avec « Administration » et la tuile PRONOS.
 7. Revenir sur « Clients » : la société affiche « 1 dont 1 admin » et « Le client a son admin ».
-8. Avec un compte non super-admin, ouvrir `/superadmin` : page « introuvable ».
+8. L'espace a depuis déménagé sur `admin.hub.bressia.fr` : voir [`plan-plateforme.md`](plan-plateforme.md).
