@@ -12,17 +12,19 @@ const fichiers = (dir: string): string[] =>
 /**
  * Seules exceptions, nommées : lecture d'identité qui CHERCHE le CSE du compte (par user_id) ;
  * catalogue des compétitions PRONOS (P5a), commun à tous les CSE (pas d'org_id) ; Éditeur des
- * scores (P6) : statut de super-admin du compte (par user_id) et catalogue (compétitions,
- * matchs, équipes), sans org_id.
+ * scores (P6) : catalogue (compétitions, matchs, équipes), sans org_id ; super-admins
+ * (migration 22, src/lib/super-admin.ts) : statut du compte (par user_id) et catalogue des
+ * modules, commun à tous les clients.
  */
 const EXCEPTIONS = [
   `${join("src", "lib", "pronos-admin.ts")} : competitions`,
-  `${join("src", "lib", "pronos-editeur.ts")} : platform_admins`,
   `${join("src", "lib", "pronos-editeur.ts")} : competitions`,
   `${join("src", "lib", "pronos-editeur.ts")} : matches`,
   `${join("src", "lib", "pronos-editeur.ts")} : matches`,
   `${join("src", "lib", "pronos-editeur.ts")} : teams`,
   `${join("src", "lib", "session.ts")} : memberships`,
+  `${join("src", "lib", "super-admin.ts")} : platform_admins`,
+  `${join("src", "lib", "super-admin.ts")} : modules`,
 ];
 
 /** Chaque requête : fichier, table, texte de la chaîne jusqu'à sa fin (returns, single, ou fin d'instruction). */

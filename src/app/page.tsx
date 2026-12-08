@@ -12,6 +12,8 @@ import { annonceDuCse } from "@/lib/annonce";
 import { evenementsAccueil } from "@/lib/evenements";
 import { tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
+import { motsClient } from "@/lib/clients-regles";
+import { sessionSuperAdmin } from "@/lib/super-admin";
 import { cn } from "@/lib/utils";
 import { EcranChargement } from "@/components/squelette";
 
@@ -35,14 +37,16 @@ async function Contenu() {
   if (session.kind === "no-org") redirect("/bienvenue");
 
   const nom = session.tenant.name;
+  // Textes selon le type du client (migration 22) : « CSE » ou « entreprise ».
+  const mots = motsClient(session.tenant.kind);
 
   // Compte d'un autre CSE (T6d) : encadré neutre, sans rien de l'autre CSE.
   if (session.kind === "wrong-org") {
     return (
-      <EcranHub branding={session.tenant.branding}>
+      <EcranHub branding={session.tenant.branding} type={session.tenant.kind}>
         <h1 className="sr-only" data-cse={session.subdomain}>{nom}</h1>
         <div className="mx-auto w-full max-w-md rounded-hub-card border border-hub-line bg-hub-surface p-6 shadow-hub">
-          <CompteSansAcces />
+          <CompteSansAcces mots={mots} />
         </div>
       </EcranHub>
     );
@@ -51,8 +55,8 @@ async function Contenu() {
   // Visiteur : nom du CSE et accès à la connexion (page unique de la plateforme).
   if (session.kind !== "ok") {
     return (
-      <EcranHub branding={session.tenant.branding}>
-        <BandeauHub titre={nom} cse={session.subdomain} texte="Connectez-vous avec votre adresse e-mail pour retrouver les applications de votre CSE.">
+      <EcranHub branding={session.tenant.branding} type={session.tenant.kind}>
+        <BandeauHub titre={nom} cse={session.subdomain} texte={`Connectez-vous avec votre adresse e-mail pour retrouver les applications de ${mots.votre}.`}>
           <Link href="/connexion" className={cn(classeBouton, "mt-3 sm:w-auto sm:self-start sm:px-8")}>Se connecter</Link>
         </BandeauHub>
       </EcranHub>
@@ -61,14 +65,19 @@ async function Contenu() {
 
   // Membre : message du CSE (migration 21), modules actifs du CSE (T6a) et événements à
   // venir (migration 20), lus seulement pour un membre de ce CSE.
-  const [tuiles, annonce, evenements] = await Promise.all([tuilesDuCse(), annonceDuCse(), evenementsAccueil(session)]);
+  const [tuiles, annonce, evenements, superAdmin] = await Promise.all([
+    tuilesDuCse(),
+    annonceDuCse(),
+    evenementsAccueil(session),
+    sessionSuperAdmin(session),
+  ]);
   const { display_name, role } = session.membership;
 
   return (
-    <EcranHub branding={session.tenant.branding} compte={{ nom: display_name, role, admin: role === "admin" }}>
+    <EcranHub branding={session.tenant.branding} type={session.tenant.kind} compte={{ nom: display_name, role, admin: role === "admin", superAdmin }}>
       <BandeauHub titre={nom} cse={session.subdomain} texte={`Bonjour ${display_name.trim().split(/\s+/)[0]}, retrouvez ici toutes vos applications, en un clic.`} />
       {/* Message de l'admin du CSE : seulement s'il y en a un. */}
-      {annonce ? <BandeauAnnonce message={annonce.message} publieLe={annonce.updated_at} /> : null}
+      {annonce ? <BandeauAnnonce message={annonce.message} publieLe={annonce.updated_at} titre={`Message ${mots.du}`} /> : null}
       <section aria-labelledby="titre-applications" className="flex flex-col gap-4">
         <div className="flex items-baseline gap-3">
           <h2 id="titre-applications" className="font-display text-[22px] leading-[1.2] font-bold text-hub-text">Vos applications</h2>
@@ -87,7 +96,7 @@ async function Contenu() {
             <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-hub-surface-2 text-hub-muted">
               <LayoutGrid className="size-5" />
             </span>
-            Aucune application n&apos;est encore ouverte pour votre CSE. Elles apparaîtront ici dès leur ouverture.
+            Aucune application n&apos;est encore ouverte pour {mots.votre}. Elles apparaîtront ici dès leur ouverture.
           </div>
         )}
       </section>
