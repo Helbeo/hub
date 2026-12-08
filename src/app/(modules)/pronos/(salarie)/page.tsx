@@ -9,6 +9,7 @@ import { ChevronRight } from "lucide-react";
 import { classeBoutonSecondaire, classeSection, classeTitre } from "@/components/ecran-cse";
 import { exigerModule } from "@/lib/modules";
 import { estAdminDuCse } from "@/lib/session-state";
+import { majuscule, motsClient } from "@/lib/clients-regles";
 import { estEditeur } from "@/lib/pronos-editeur";
 import { lireConcours, lireMesRangs, lireParticipations, lirePronos, lireQuestions } from "@/lib/pronos";
 import { aFaire, dateCoupEnvoi, etatSaisie, instantVerrouillage, intitule, rangCourt, resumeProno, trierQuestions } from "@/lib/pronos-regles";
@@ -66,7 +67,7 @@ async function Contenu() {
       <Principal>
         {concours.length === 0 ? (
           <p className="text-sm text-muted-foreground max-lg:order-1" data-testid="aucun-concours">
-            Aucun concours pour le moment. Votre CSE vous préviendra à l&apos;ouverture du prochain.
+            Aucun concours pour le moment. {majuscule(motsClient(session.tenant.kind).votre)} vous préviendra à l&apos;ouverture du prochain.
           </p>
         ) : null}
 

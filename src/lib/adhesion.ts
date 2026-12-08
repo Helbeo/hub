@@ -1,6 +1,7 @@
 // Règles de l'adhésion à un CSE (T5b), sans dépendance à Next ni à Supabase :
 // testées seules (tests/unit/adhesion.test.ts).
 import { createHmac } from "node:crypto";
+import { motsClient, type Mots } from "./clients-regles.ts";
 
 /** Cookie httpOnly qui garde le code d'invitation entre /rejoindre et /bienvenue. */
 export const INVITATION_COOKIE = "hub_invitation";
@@ -84,13 +85,21 @@ export function erreurAdhesion(message: string | null | undefined): ErreurAdhesi
   return MESSAGES_JOIN_ORG[message ?? ""] ?? "adhesion-erreur";
 }
 
-/** Textes affichés pour chaque clé (repris des messages de join_org, T5a). */
-export const TEXTES_ADHESION: Record<ErreurAdhesion, string> = {
-  "adhesion-code": "Code d'invitation invalide, expiré ou déjà utilisé. Demandez un nouveau lien à votre CSE.",
-  "adhesion-refusee": "Votre adresse ne permet pas de rejoindre ce CSE. Demandez un code d'invitation à votre CSE.",
-  "adhesion-essais": "Trop de codes erronés. Réessayez dans une heure.",
-  "adhesion-erreur": "Impossible de rejoindre ce CSE pour le moment. Réessayez plus tard ou contactez votre CSE.",
-};
+/**
+ * Textes affichés pour chaque clé (repris des messages de join_org, T5a), avec les mots du
+ * type de client (migration 22) : « ce CSE » / « cette entreprise »…
+ */
+export function textesAdhesion(m: Mots): Record<ErreurAdhesion, string> {
+  return {
+    "adhesion-code": `Code d'invitation invalide, expiré ou déjà utilisé. Demandez un nouveau lien à ${m.votre}.`,
+    "adhesion-refusee": `Votre adresse ne permet pas de rejoindre ${m.ce}. Demandez un code d'invitation à ${m.votre}.`,
+    "adhesion-essais": "Trop de codes erronés. Réessayez dans une heure.",
+    "adhesion-erreur": `Impossible de rejoindre ${m.ce} pour le moment. Réessayez plus tard ou contactez ${m.votre}.`,
+  };
+}
+
+/** Textes pour un CSE (type par défaut). */
+export const TEXTES_ADHESION: Record<ErreurAdhesion, string> = textesAdhesion(motsClient("cse"));
 
 /** Temps restant à attendre pour atteindre le temps de réponse minimal. */
 export function attenteRestante(debut: number, maintenant: number, minimum = MIN_RESPONSE_MS): number {
