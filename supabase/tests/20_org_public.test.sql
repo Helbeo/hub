@@ -123,8 +123,8 @@ select is(
     where n.nspname = 'platform' and has_function_privilege('service_role', p.oid, 'EXECUTE')
       and not has_function_privilege('anon', p.oid, 'EXECUTE')
       and not has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  array['can_join', 'invite_admin', 'record_join_attempt', 'set_org_module']::text[],
-  'fonctions de platform réservées à service_role : exactement can_join, record_join_attempt, set_org_module (T6a) et invite_admin (T6b)');
+  array['can_access_platform', 'can_join', 'invite_admin', 'record_join_attempt', 'set_org_module']::text[],
+  'fonctions de platform réservées à service_role : exactement can_join, record_join_attempt, set_org_module (T6a), invite_admin (T6b) et can_access_platform (migration 23)');
 select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
