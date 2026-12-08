@@ -87,7 +87,7 @@ select is(tests.reinviter('a.admin', 'cse-a', 'y@a.test') ->> 'code', '42501', '
 -- -----------------------------------------------------------------------------
 -- 3. Création par le super-admin
 -- -----------------------------------------------------------------------------
-select is(tests.nb_clients('super') ->> 'n', '2', 'super-admin : voit les 2 clients du jeu d''essai');
+select is(tests.nb_clients('super') ->> 'n', (select count(*)::text from platform.organizations), 'super-admin : voit tous les clients (jeu d''essai et seed)');
 
 create temp table cree as
   select tests.creer('super', 'societe', '  Acme SA ', ' Acme-Group ', '#2563EB',
