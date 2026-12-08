@@ -55,7 +55,8 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await page.getByLabel("Nom affiché").fill(NOM);
   await expect(page.getByLabel("Sous-domaine")).toHaveValue(`atelier-${n}`);
   await page.getByLabel("Sous-domaine").fill(SOUS_DOMAINE);
-  await page.getByLabel("PRONOS").check();
+  // Rôle précis : l'accueil, gardé caché par Next.js (Activity), a aussi un lien « PRONOS ».
+  await page.getByRole("checkbox", { name: "PRONOS" }).check();
   await page.getByLabel("Adresse e-mail du premier admin").fill(ADMIN);
 
   // Refus lisible (domaine grand public), les champs restent remplis.
@@ -74,7 +75,9 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await capturer(page, "17-superadmin-cree");
 
   // Liste : la société, son module, son invitation admin en cours.
-  await page.getByRole("link", { name: "Voir les clients" }).click();
+  await expect(cree.getByRole("link", { name: "Voir les clients" })).toBeVisible();
+  // Chargement complet : la liste déjà visitée reste en mémoire côté navigateur (Activity).
+  await page.goto(`${A}/superadmin`);
   const carte = page.locator(`[data-testid="client"][data-sous-domaine="${SOUS_DOMAINE}"]`);
   await expect(carte.getByTestId("type-client")).toHaveText("Société");
   await expect(carte.getByTestId("modules-client")).toHaveText("PRONOS");
