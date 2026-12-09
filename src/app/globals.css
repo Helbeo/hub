@@ -62,6 +62,11 @@
   --color-mod-jargo: var(--mod-jargo);
   --color-mod-jargo-2: var(--mod-jargo-2);
   --color-mod-jargo-on: var(--mod-jargo-on);
+  --color-mod-sondages: var(--mod-sondages);
+  --color-mod-sondages-2: var(--mod-sondages-2);
+  --color-mod-sondages-on: var(--mod-sondages-on);
+  --color-mod-sondages-soft: var(--mod-sondages-soft);
+  --color-mod-sondages-text: var(--mod-sondages-text);
   --color-mod-avantages: var(--mod-avantages);
   --color-mod-avantages-2: var(--mod-avantages-2);
   --color-mod-avantages-on: var(--mod-avantages-on);

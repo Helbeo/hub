@@ -1,4 +1,4 @@
-import { GalleryHorizontalEnd, Lightbulb, Trophy, WholeWord, type LucideIcon } from "lucide-react";
+import { GalleryHorizontalEnd, Lightbulb, Trophy, Vote, WholeWord, type LucideIcon } from "lucide-react";
 import type { CodeApplication, CodeModuleExterne } from "@/lib/modules-regles";
 
 /**
@@ -30,5 +30,10 @@ export const CHARTE_APPLICATIONS: Record<CodeApplication | CodeModuleExterne, Ch
     description: "Proposez vos idées et soutenez celles de vos collègues.",
     Icone: Lightbulb,
     classeIcone: "bg-linear-135 from-mod-idees to-mod-idees-2 text-mod-idees-on",
+  },
+  sondages: {
+    description: "Donnez votre avis : sorties, cadeaux, thèmes…",
+    Icone: Vote,
+    classeIcone: "bg-linear-135 from-mod-sondages to-mod-sondages-2 text-mod-sondages-on",
   },
 };

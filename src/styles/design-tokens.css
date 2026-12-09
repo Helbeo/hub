@@ -158,6 +158,14 @@
   --mod-jargo: #A070FF;
   --mod-jargo-2: #7442E8;
   --mod-jargo-on: #FFFFFF;
+  /* Sondages (migration 28) : orange mandarine. --mod-sondages-soft : fond des barres de
+   * résultats ; --mod-sondages-text : texte orange (pourcentages, mentions) ≥ 4,5:1 sur blanc
+   * et sur --mod-sondages-soft (testé). */
+  --mod-sondages: #FF9A4D;
+  --mod-sondages-2: #E8650F;
+  --mod-sondages-on: #10131B;
+  --mod-sondages-soft: #FFF1E5;
+  --mod-sondages-text: #A84A08;
   /* Mes avantages (migration 26) : turquoise « lagon », distinct des jeux et de la menthe du HUB. Aplat et texte
    * turquoise pour les pastilles de catégorie (texte ≥ 4,5:1 sur blanc et sur l'aplat, testé). */
   --mod-avantages: #2EC5D3;
