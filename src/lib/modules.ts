@@ -7,7 +7,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { moduleActif, tuilesModules, type CodeModule, type LigneModule } from "@/lib/modules-regles";
+import { moduleActif, rubriquesOfficielles, tuilesModules, type CodeModule, type LigneModule } from "@/lib/modules-regles";
 
 /** Modules du CSE de la session « ok », lus sous RLS ; aucun sinon. Une lecture par requête. */
 const modulesDuCse = cache(async (): Promise<LigneModule[]> => {
@@ -42,4 +42,11 @@ export async function tuilesDuCse() {
   const session = await getSession();
   if (session?.kind !== "ok") return [];
   return tuilesModules(await modulesDuCse(), session.subdomain);
+}
+
+/** Rubriques actives de l'espace « Votre CSE » (migration 29), pour l'accueil ; aucune hors session « ok ». */
+export async function rubriquesOfficiellesDuCse() {
+  const session = await getSession();
+  if (session?.kind !== "ok") return [];
+  return rubriquesOfficielles(await modulesDuCse());
 }

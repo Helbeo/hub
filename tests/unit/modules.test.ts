@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MODULES_DISPONIBLES, MODULES_EXTERNES, MODULES_RUBRIQUES, lienExterne, moduleActif, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
+import { MODULES_DISPONIBLES, MODULES_EXTERNES, MODULES_RUBRIQUES, RUBRIQUES_OFFICIELLES, lienExterne, moduleActif, rubriquesOfficielles, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
 
 const ligne = (module: string, suspendu = false): LigneModule => ({
   module,
@@ -37,7 +37,7 @@ test("tuiles : modules actifs qui ont une page ou un site, dans l'ordre", () => 
 });
 
 test("Mes avantages (migration 26) : rubrique du CSE, jamais une tuile parmi les applications", () => {
-  assert.deepEqual([...MODULES_RUBRIQUES], ["avantages"]);
+  assert.deepEqual([...MODULES_RUBRIQUES], ["avantages", "elus"]);
   assert.ok(!(MODULES_DISPONIBLES as readonly string[]).includes("avantages"));
   assert.deepEqual(tuilesModules([ligne("avantages")], "demo-a"), [], "avantages seul : aucune tuile");
   assert.deepEqual(tuilesModules([ligne("avantages"), ligne("pronos")], "demo-a"), [PRONOS], "avantages + PRONOS : la seule tuile est PRONOS");
@@ -103,5 +103,21 @@ test("accueil (D1) : chaque application qui peut avoir une tuile a sa charte (ph
   for (const code of [...Object.keys(MODULES_EXTERNES), ...MODULES_DISPONIBLES]) {
     const bloc = new RegExp(`\\n  ${code}: \\{[^}]*description: "[^"]+"[^}]*Icone: \\w+[^}]*from-mod-${code} to-mod-${code}-2 text-mod-${code}-on`);
     assert.match(charte, bloc, `charte de « ${code} »`);
+  }
+});
+
+test("Votre CSE (migration 29) : rubriques officielles, jamais une tuile, activées une par une", () => {
+  assert.deepEqual([...RUBRIQUES_OFFICIELLES], ["elus"]);
+  for (const code of RUBRIQUES_OFFICIELLES) {
+    assert.ok((MODULES_RUBRIQUES as readonly string[]).includes(code), `${code} : rubrique (page gardée, pas de tuile)`);
+    assert.ok(!(MODULES_DISPONIBLES as readonly string[]).includes(code), `${code} : pas parmi les applications`);
+  }
+  assert.deepEqual(tuilesModules([ligne("elus")], "demo-a"), [], "elus seul : aucune tuile");
+  assert.deepEqual(rubriquesOfficielles([ligne("elus"), ligne("pronos"), ligne("avantages")]), ["elus"], "seules les rubriques officielles");
+  assert.deepEqual(rubriquesOfficielles([ligne("elus", true)]), [], "suspendue : absente");
+  assert.deepEqual(rubriquesOfficielles([]), [], "aucune : la section n'apparaît pas");
+  const charte = readFileSync("src/components/accueil/votre-cse.tsx", "utf8");
+  for (const code of RUBRIQUES_OFFICIELLES) {
+    assert.match(charte, new RegExp(`\\n  ${code}: \\{ nom: "[^"]+", description: "[^"]+", href: "/${code}", Icone: \\w+ \\}`), `charte de « ${code} »`);
   }
 });
