@@ -328,6 +328,9 @@ select is((select count(*)::int from platform.audit_log where org_id = tests.id(
 -- 8. Photos (Storage) : bucket privé, dossier du CSE puis du membre
 -- =============================================================================
 select is((select public from storage.buckets where id = 'annonces-photos'), false, 'bucket annonces-photos : privé');
+-- Supabase interdit le DELETE SQL direct sur storage.objects (seule l'API Storage peut
+-- supprimer, avec les mêmes politiques RLS) : on se place comme l'API pour tester les politiques.
+set local storage.allow_delete_query = 'true';
 
 select tests.login_as('a.m1');
 select is((select count(*)::int from storage.objects where bucket_id = 'annonces-photos'), 3, 'membre A : voit les photos de son CSE seulement');
