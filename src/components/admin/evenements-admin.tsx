@@ -27,11 +27,14 @@ export type ValeursEvenement = {
 const classeZone =
   "min-h-28 w-full min-w-0 resize-y rounded-kl-control border border-kl-line bg-kl-surface px-3 py-2.5 text-base leading-relaxed text-kl-text outline-none placeholder:text-kl-muted focus-visible:border-kl-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kl-focus";
 
-/** Réduit une photo (1600 px au plus, JPEG) : les photos de téléphone dépassent souvent 3 Mo. */
-async function reduireImage(fichier: File): Promise<Blob | null> {
+/**
+ * Réduit une photo (1600 px au plus par défaut, JPEG) : les photos de téléphone dépassent
+ * souvent 3 Mo. Aussi utilisée pour les photos des élus (migration 29, 800 px).
+ */
+export async function reduireImage(fichier: File, coteMax: number = IMAGE_COTE_MAX): Promise<Blob | null> {
   try {
     const image = await createImageBitmap(fichier);
-    const echelle = Math.min(1, IMAGE_COTE_MAX / Math.max(image.width, image.height));
+    const echelle = Math.min(1, coteMax / Math.max(image.width, image.height));
     const largeur = Math.max(1, Math.round(image.width * echelle));
     const hauteur = Math.max(1, Math.round(image.height * echelle));
     const toile = document.createElement("canvas");

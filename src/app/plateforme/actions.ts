@@ -9,6 +9,7 @@ import { messageErreurBase, dateLongue } from "@/lib/invitations";
 import { lienCse } from "@/lib/liens-cse";
 import { messageBienvenueAdmin, parametresClient, typeClient, type TypeClient } from "@/lib/clients-regles";
 import { getSuperAdminSession } from "@/lib/super-admin";
+import { BUCKET_PHOTOS } from "@/lib/elus-regles";
 import { BUCKET_IMAGES } from "@/lib/evenements-regles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -75,8 +76,8 @@ export type ResultatSuppression = { ok: true; message: string } | { ok: false; e
 /**
  * Suppression d'un client (migration 25) : la base vérifie le super-admin et la
  * confirmation (le sous-domaine saisi à nouveau), efface le client, toutes ses données
- * et les comptes de ses membres, et journalise. Puis les images de ses événements sont
- * retirées du stockage (dossier du client) ; un échec ici laisse des fichiers privés
+ * et les comptes de ses membres, et journalise. Puis les images de ses événements et les
+ * photos de ses élus sont retirées du stockage (dossier du client) ; un échec ici laisse des fichiers privés
  * orphelins, sans effet sur la suppression.
  */
 export async function supprimerClient(_precedent: ResultatSuppression, formData: FormData): Promise<ResultatSuppression> {
@@ -89,17 +90,20 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
   if (error) return { ok: false, erreur: messageErreurBase(error), sousDomaine };
   const r = data as { org_id: string; subdomain: string; members: number; accounts_deleted: number };
 
-  try {
-    const stockage = supabase.storage.from(BUCKET_IMAGES);
-    for (;;) {
-      const { data: fichiers, error: e } = await stockage.list(r.org_id, { limit: 100 });
-      if (e) throw new Error(e.message);
-      if (!fichiers || fichiers.length === 0) break;
-      const { error: e2 } = await stockage.remove(fichiers.map((f) => `${r.org_id}/${f.name}`));
-      if (e2) throw new Error(e2.message);
+  // Images des événements (migration 20) et photos des élus (migration 29) : dossier du client.
+  for (const bucket of [BUCKET_IMAGES, BUCKET_PHOTOS]) {
+    try {
+      const stockage = supabase.storage.from(bucket);
+      for (;;) {
+        const { data: fichiers, error: e } = await stockage.list(r.org_id, { limit: 100 });
+        if (e) throw new Error(e.message);
+        if (!fichiers || fichiers.length === 0) break;
+        const { error: e2 } = await stockage.remove(fichiers.map((f) => `${r.org_id}/${f.name}`));
+        if (e2) throw new Error(e2.message);
+      }
+    } catch (e) {
+      console.error(`Suppression d'un client, fichiers de ${bucket} : ${e instanceof Error ? e.message : "erreur"}`);
     }
-  } catch (e) {
-    console.error(`Suppression d'un client, images : ${e instanceof Error ? e.message : "erreur"}`);
   }
 
   refresh();
