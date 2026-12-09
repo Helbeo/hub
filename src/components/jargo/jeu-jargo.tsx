@@ -9,22 +9,48 @@ import { motion, useAnimationControls } from "motion/react";
 import { jouerMot } from "@/app/(modules)/jargo/actions";
 import { classeBoutonSecondaire, classeTitre, Message } from "@/components/ecran-cse";
 import { CommentJouer, FOND, LIBELLE, Statistiques } from "@/components/jargo/modales-jargo";
-import { Carte, ComparaisonFin, PanneauAujourdhui, PanneauBadges, PanneauStats, PanneauVeille } from "@/components/jargo/panneaux-jargo";
+import { CelebrationBadges, PanneauBadges } from "@/components/jargo/badges-jargo";
+import { Carte, ComparaisonFin, PanneauAujourdhui, PanneauStats, PanneauVeille } from "@/components/jargo/panneaux-jargo";
 import {
   CLAVIER,
+  badgesACelebrer,
   badgesDuJour,
+  badgesVus,
   calculerStats,
   couleurs,
   couleursClavier,
   formaterJour,
   lettreDeTouche,
+  lireBadgesVus,
   resultatAPartager,
+  type BadgeObtenu,
+  type CodeBadge,
   type Couleur,
   type EtatJargo,
   type PartieJouee,
   type ResumeJargo,
 } from "@/lib/jargo-regles";
 import { cn } from "@/lib/utils";
+
+// Badges déjà montrés dans ce navigateur (nombre d'obtentions par badge) : un badge n'est
+// célébré qu'une fois, y compris ceux attribués le lendemain (classement définitif du CSE).
+const CLE_BADGES_VUS = "jargo:badges-vus";
+
+function lireVus() {
+  try {
+    return lireBadgesVus(window.localStorage.getItem(CLE_BADGES_VUS));
+  } catch {
+    return null; // Stockage refusé (navigation privée stricte) : pas de mémoire.
+  }
+}
+
+function retenirVus(badges: readonly BadgeObtenu[]) {
+  try {
+    window.localStorage.setItem(CLE_BADGES_VUS, JSON.stringify(badgesVus(badges)));
+  } catch {
+    // Stockage refusé : la célébration pourra revenir, sans gravité.
+  }
+}
 
 const classeIcone =
   "flex size-10 items-center justify-center rounded-kl-control text-kl-text-2 transition-colors hover:bg-kl-surface-2 hover:text-kl-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kl-focus";
@@ -51,6 +77,30 @@ export function JeuJargo({
   const [message, setMessage] = useState<{ type: "info" | "erreur"; texte: string } | null>(null);
   const [envoi, startTransition] = useTransition();
   const secousse = useAnimationControls();
+  // Badges débloqués à célébrer, et fenêtre à ouvrir ensuite (statistiques en fin de partie).
+  const [aCelebrer, setACelebrer] = useState<CodeBadge[]>([]);
+  const [apresCelebration, setApresCelebration] = useState<"stats" | null>(null);
+
+  // À l'arrivée : badges obtenus depuis la dernière visite (ex. « Top 10 % », attribué le
+  // lendemain). Première visite avec ce navigateur : on retient l'existant sans rien célébrer.
+  useEffect(() => {
+    if (!resumeInitial) return;
+    const vus = lireVus();
+    if (vus === null) {
+      retenirVus(resumeInitial.badges);
+      return;
+    }
+    const nouveaux = badgesACelebrer(resumeInitial.badges, vus);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture du stockage du navigateur, absent au rendu serveur
+    if (nouveaux.length) setACelebrer(nouveaux);
+  }, [resumeInitial]);
+
+  const fermerCelebration = useCallback(() => {
+    if (resume) retenirVus(resume.badges);
+    setACelebrer([]);
+    if (apresCelebration) setFenetre(apresCelebration);
+    setApresCelebration(null);
+  }, [resume, apresCelebration]);
 
   const enCours = etat.status === "en_cours";
   const clavier = couleursClavier(etat.guesses);
@@ -80,8 +130,16 @@ export function JeuJargo({
       if (r.resume) setResume(r.resume);
       setSaisie("");
       setMessage(null);
-      // Partie terminée : les statistiques s'ouvrent, à jour.
-      if (r.etat.status !== "en_cours") setFenetre("stats");
+      // Partie terminée : d'abord les badges débloqués s'il y en a, puis les statistiques, à jour.
+      if (r.etat.status !== "en_cours") {
+        const nouveaux = r.resume ? badgesACelebrer(r.resume.badges, lireVus() ?? {}) : [];
+        if (nouveaux.length) {
+          setACelebrer(nouveaux);
+          setApresCelebration("stats");
+        } else {
+          setFenetre("stats");
+        }
+      }
     });
   }, [enCours, envoi, saisie, etat.length, refuser]);
 
@@ -100,7 +158,7 @@ export function JeuJargo({
   useEffect(() => {
     function auClavier(e: KeyboardEvent) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (fenetre) return; // Une fenêtre est ouverte : le clavier ne joue pas.
+      if (fenetre || aCelebrer.length) return; // Une fenêtre est ouverte : le clavier ne joue pas.
       const cible = e.target as HTMLElement | null;
       if (cible?.closest("input, textarea, [contenteditable]")) return;
       if (e.key === "Enter") {
@@ -118,7 +176,7 @@ export function JeuJargo({
     }
     window.addEventListener("keydown", auClavier);
     return () => window.removeEventListener("keydown", auClavier);
-  }, [toucher, fenetre]);
+  }, [toucher, fenetre, aCelebrer.length]);
 
   const lignes = Array.from({ length: etat.max_attempts }, (_, i) => {
     const essai = etat.guesses[i];
@@ -158,6 +216,7 @@ export function JeuJargo({
           stats={stats}
           essaisDuJour={essaisDuJour}
         />
+        <CelebrationBadges codes={aCelebrer} onFermer={fermerCelebration} />
 
         <div role="grid" aria-label="Grille des essais" className="mx-auto grid w-full max-w-[19rem] gap-1.5 lg:max-w-[21rem]">
           {lignes.map((ligne, i) => (
@@ -216,7 +275,7 @@ export function JeuJargo({
           <aside aria-label="Mes résultats" className="flex flex-col gap-4 lg:col-start-3 lg:row-start-1">
             {/* Téléphone : les statistiques restent dans leur fenêtre (icône en haut). */}
             <PanneauStats stats={stats} className="hidden lg:flex" />
-            <PanneauBadges badges={resume.badges} />
+            <PanneauBadges badges={resume.badges} jour={etat.day} />
           </aside>
         </>
       ) : null}

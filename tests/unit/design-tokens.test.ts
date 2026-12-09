@@ -98,3 +98,11 @@ test("Jargo : lettre lisible sur chaque couleur de case", () => {
   const jg = variables('[data-module="jargo"]', "jg");
   for (const c of ["bien", "mal", "absente"]) assert.ok(contraste(jg[`--jg-on-${c}`], jg[`--jg-${c}`]) >= AA, c);
 });
+
+test("Jargo : icône blanche des médailles lisible (≥ 3:1, élément graphique) sur la teinte foncée", () => {
+  const jg = variables('[data-module="jargo"]', "jg");
+  for (const f of ["exploit", "classement", "serie", "fidelite", "consolation"]) {
+    assert.ok(jg[`--jg-badge-${f}`], f);
+    assert.ok(contraste(jg["--jg-badge-on"], jg[`--jg-badge-${f}-2`]) >= 3, f);
+  }
+});

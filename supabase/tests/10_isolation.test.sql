@@ -94,7 +94,7 @@ select set_eq('select display_name from platform.memberships',
 select is((select count(*)::int from platform.platform_admins), 0, 'membre : liste des super-admins invisible');
 select throws_ok('select last_seen_at from platform.memberships', '42501', null,
   'membre : la dernière connexion des collègues est illisible (audit Kollex O-06)');
-select lives_ok('select user_id, org_id, role, entity_id, display_name, avatar_url, created_at from platform.memberships',
+select lives_ok('select user_id, org_id, role, entity_id, display_name, avatar_url, created_at, admin_tour_done_at from platform.memberships',
   'membre : les autres colonnes de l''annuaire sont lisibles');
 select tests.logout();
 
@@ -162,12 +162,12 @@ select is(tests.writable_tables('service_role'), '{}'::text[], 'rôle serveur : 
 select is(tests.executable_functions('anon'), array['platform.get_org_public'],
   'visiteur non connecté : seule get_org_public est appelable (T3)');
 select is(tests.executable_functions('authenticated'),
-  array['platform.create_client', 'platform.create_invitation', 'platform.delete_event', 'platform.get_org_public',
+  array['platform.create_client', 'platform.create_invitation', 'platform.delete_client', 'platform.delete_event', 'platform.finish_admin_tour', 'platform.get_org_public',
         'platform.invite_client_admin', 'platform.join_org', 'platform.list_clients', 'platform.remove_member',
         'platform.revoke_invitation', 'platform.save_event', 'platform.set_announcement', 'platform.set_registration',
         'platform_private.current_org_id', 'platform_private.is_org_admin', 'platform_private.is_platform_admin',
         'platform_private.module_enabled'],
-  'compte connecté : get_org_public, les 3 RPC de T5a, remove_member (T5d), save_event, delete_event et set_registration (événements), set_announcement (annonce), list_clients, create_client et invite_client_admin (super-admins, migration 22), les 3 fonctions d''identité et module_enabled (T6a), et rien d''autre');
+  'compte connecté : get_org_public, les 3 RPC de T5a, remove_member (T5d), save_event, delete_event et set_registration (événements), set_announcement (annonce), list_clients, create_client et invite_client_admin (super-admins, migration 22), finish_admin_tour (visite guidée, migration 24), delete_client (super-admins, migration 25), les 3 fonctions d''identité et module_enabled (T6a), et rien d''autre');
 select is(tests.executable_functions('service_role'),
   array['platform.can_access_platform', 'platform.can_join', 'platform.invite_admin', 'platform.record_join_attempt', 'platform.set_org_module'],
   'rôle serveur : exactement can_join, record_join_attempt (T5b), set_org_module (T6a), invite_admin (T6b) et can_access_platform (migration 23), dans platform');

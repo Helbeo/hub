@@ -85,6 +85,23 @@
   --jg-on-mal: #10131B;
   --jg-absente: #687180;  /* lettre absente du mot */
   --jg-on-absente: #FFFFFF;
+
+  /* Médailles des badges (J3) : un dégradé par famille (clair → foncé). L'icône blanche est
+   * posée sur la teinte foncée (contraste ≥ 3:1, testé) ; le nom du badge est toujours écrit
+   * à côté, la couleur n'est jamais la seule information. */
+  --jg-badge-exploit: #F6C453;      /* or : exploits du jour */
+  --jg-badge-exploit-2: #B86E0A;
+  --jg-badge-classement: #B48CFF;   /* violet JARGO : classement dans le CSE */
+  --jg-badge-classement-2: #6A3BD9;
+  --jg-badge-serie: #FF9A5C;        /* flamme : séries */
+  --jg-badge-serie-2: #D23C22;
+  --jg-badge-fidelite: #5CC48A;     /* vert : parties jouées */
+  --jg-badge-fidelite-2: #22714A;
+  --jg-badge-consolation: #8FA6D6;  /* bleu ardoise : consolation */
+  --jg-badge-consolation-2: #4A5F8C;
+  --jg-badge-on: #FFFFFF;                     /* icône, anneau, étiquettes */
+  --jg-badge-reflet: rgb(255 255 255 / 0.5);  /* reflet en haut à gauche */
+  --jg-badge-creux: rgb(0 0 0 / 0.16);        /* relief en bas */
 }
 
 /* HUB — thème clair « menthe » de toute la plateforme côté salarié (D1) : accueil, connexion,

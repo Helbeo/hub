@@ -11,6 +11,10 @@ import { CadreAdmin } from "@/components/admin/cadre-admin";
 import { exigerAdmin } from "@/lib/espace-admin";
 import { getModuleSession } from "@/lib/modules";
 import { EcranChargement } from "@/components/squelette";
+import { RelancerVisite, VisiteAdmin } from "@/components/admin/visite-admin";
+import { motsClient } from "@/lib/clients-regles";
+import { visiteAFaire } from "@/lib/visite-admin";
+import { etapesVisite } from "@/lib/visite-admin-regles";
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -23,7 +27,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 async function Garde({ children }: { children: React.ReactNode }) {
   const session = await exigerAdmin();
   // Lien vers les concours PRONOS (P5a) si le module est actif pour ce CSE.
-  const pronos = await getModuleSession("pronos");
+  const [pronos, aFaire] = await Promise.all([getModuleSession("pronos"), visiteAFaire()]);
   const liens = [
     { href: "/admin/invitations", libelle: "Invitations" },
     { href: "/admin/membres", libelle: "Membres" },
@@ -33,7 +37,9 @@ async function Garde({ children }: { children: React.ReactNode }) {
     { href: "/", libelle: "Accueil" },
   ];
   return (
-    <CadreAdmin nom={session.tenant.name} branding={session.tenant.branding} liens={liens}>
+    <CadreAdmin nom={session.tenant.name} branding={session.tenant.branding} liens={liens} fin={<RelancerVisite />}>
+      {/* Visite guidée (migration 24) : à la première connexion, ou relancée par l'admin. */}
+      <VisiteAdmin etapes={etapesVisite({ mots: motsClient(session.tenant.kind), pronos: Boolean(pronos) })} aFaire={aFaire} />
       {children}
     </CadreAdmin>
   );

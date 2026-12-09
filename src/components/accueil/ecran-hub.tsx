@@ -6,6 +6,7 @@ import { CadreHub, EnTeteHub } from "@/components/ecran-cse";
 import { roleLabel } from "@/lib/auth-rules";
 import { motsClient } from "@/lib/clients-regles";
 import { PRODUIT } from "@/lib/produit";
+import { CIBLE_ADMINISTRATION } from "@/lib/visite-admin-regles";
 
 /**
  * Cadre de l'accueil du HUB (refonte D1) : thème clair « menthe », la porte d'entrée de
@@ -52,7 +53,7 @@ function BarreCompte({ nom, role, admin, lienPlateforme = null }: { nom: string;
         </a>
       ) : null}
       {admin ? (
-        <Link href="/admin/invitations" className={classeIcone}>
+        <Link href="/admin/invitations" className={classeIcone} data-visite={CIBLE_ADMINISTRATION}>
           <Settings aria-hidden className="size-[18px]" />
           <span className="sr-only sm:not-sr-only">Administration</span>
         </Link>
