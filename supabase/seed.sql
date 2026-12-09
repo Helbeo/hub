@@ -95,6 +95,8 @@ select platform.set_org_module('demo-a', 'avantages', true);
 -- Boîte à idées (migration 27) : activée sur demo-a (tests/e2e/18-idees.spec.ts).
 select platform.set_org_module('demo-a', 'idees', true);
 select platform.set_org_module('demo-a', 'sondages', true);
+-- Rubrique « Vos élus » (migration 29) : activée sur demo-a (section « Votre CSE », pas de tuile).
+select platform.set_org_module('demo-a', 'elus', true);
 
 -- -----------------------------------------------------------------------------
 -- PRONOS (P4a) : catalogue fictif et un concours ouvert sur demo-a, pour les tests de

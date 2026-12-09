@@ -11,10 +11,10 @@ enabled = true
 port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
-# HUB : seuls `platform` et un schéma par module (`pronos`, P1 ; `jargo`, J1 ; `idees`, migration 27 ; `avantages`, migration 26 ; `sondages`, migration 28) sont exposés ; `public` ne l'est
+# HUB : seuls `platform` et un schéma par module (`pronos`, P1 ; `jargo`, J1 ; `idees`, migration 27 ; `avantages`, migration 26 ; `sondages`, migration 28 ; `elus`, migration 29) sont exposés ; `public` ne l'est
 # jamais (rien n'y est créé), ni `graphql_public` (pas de GraphQL, T3). Même réglage à reporter à la main sur hub-dev :
 # docs/supabase-setup.md, « Réglages manuels du tableau de bord ».
-schemas = ["platform", "pronos", "jargo", "idees", "avantages", "sondages"]
+schemas = ["platform", "pronos", "jargo", "idees", "avantages", "sondages", "elus"]
 # Extra schemas to add to the search_path of every request.
 # HUB : `public` retiré, `extensions` conservé.
 extra_search_path = ["extensions"]
