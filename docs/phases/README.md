@@ -34,6 +34,7 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | Plateforme | Espace super-admin au-dessus de tous les clients : `admin.<domaine>`, connexion réservée aux super-admins (migration 23) | demande dans le plan | [plan](plan-plateforme.md) |
 | Suppression d'un client | Supprimer un client, ses données et les comptes de ses salariés, depuis `admin.<domaine>` (migration 25) | demande dans le plan | [plan](plan-suppression-client.md) |
 | Sondages | Sondages et votes : module `sondages` (vote secret, une ou plusieurs réponses, résultats après le vote ou à la clôture), `/sondages` et `/sondages/admin` (migration 28) | demande dans le plan | [plan](plan-sondages.md) |
+| Petites annonces | Petites annonces : module `annonces` (mur du CSE, « Ma vitrine » à partager, import depuis un lien Leboncoin ou Vinted avec repli, réservée/vendue, modération), `/annonces` (migration 29) | demande dans le plan | [plan](plan-annonces.md) |
 | J1 | JARGO : socle du module (mot du jour par CSE, parties, essais, solution cachée), page protégée | [demande](demande-j1.md) | [plan](plan-j1.md) |
 
 Besoins de PRONOS envers le socle : [besoins-socle-pronos.md](besoins-socle-pronos.md).
