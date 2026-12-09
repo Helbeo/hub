@@ -16,7 +16,7 @@ export const FOND: Record<Couleur, string> = {
 };
 export const LIBELLE: Record<Couleur, string> = { bien: "bien placée", mal: "mal placée", absente: "absente" };
 
-function Modale({
+export function Modale({
   ouverte,
   titre,
   onFermer,
