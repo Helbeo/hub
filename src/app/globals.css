@@ -210,3 +210,15 @@
     print-color-adjust: exact;
   }
 }
+
+/* Visite guidée de l'administration (migration 24) : contour menthe autour de l'élément
+   présenté, et le reste de la page assombri (src/components/admin/visite-admin.tsx). */
+.visite-lumiere {
+  box-shadow:
+    0 0 0 3px var(--hub-mint-strong),
+    0 0 0 100vmax color-mix(in srgb, var(--hub-text) 45%, transparent);
+  transition: top 200ms ease, left 200ms ease, width 200ms ease, height 200ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .visite-lumiere { transition: none; }
+}

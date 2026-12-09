@@ -2,6 +2,7 @@
 // (tons menthe de la DA D1 : [data-hub]),
 // accent du CSE calculé pour ce thème (T6e), en-tête « Administration » et navigation.
 // Composant serveur sans contrôle : chaque layout appelant vérifie d'abord le rôle.
+// Chaque lien porte data-visite = son adresse : cible de la visite guidée (migration 24).
 import Link from "next/link";
 import { LienAccueil, styleAccent } from "@/components/ecran-cse";
 
@@ -34,7 +35,7 @@ export function CadreAdmin({
           </div>
           <nav className="flex flex-wrap items-center gap-1 text-sm font-medium">
             {liens.map((l) => (
-              <Link key={l.href} href={l.href} className={LIEN_NAV}>{l.libelle}</Link>
+              <Link key={l.href} href={l.href} className={LIEN_NAV} data-visite={l.href}>{l.libelle}</Link>
             ))}
             {fin}
           </nav>

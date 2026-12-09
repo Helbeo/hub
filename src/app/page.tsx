@@ -17,6 +17,9 @@ import { sessionSuperAdmin } from "@/lib/super-admin";
 import { lienPlateforme } from "@/lib/liens-cse";
 import { cn } from "@/lib/utils";
 import { EcranChargement } from "@/components/squelette";
+import { VisiteAdmin } from "@/components/admin/visite-admin";
+import { visiteAFaire } from "@/lib/visite-admin";
+import { etapesVisite } from "@/lib/visite-admin-regles";
 
 // Page d'accueil d'un CSE (T6a, refonte D1) : la porte d'entrée de l'écosystème. Nom du CSE,
 // qui est connecté, le message du CSE s'il y en a un, une carte par application active,
@@ -66,16 +69,20 @@ async function Contenu() {
 
   // Membre : message du CSE (migration 21), modules actifs du CSE (T6a) et événements à
   // venir (migration 20), lus seulement pour un membre de ce CSE.
-  const [tuiles, annonce, evenements, plateforme] = await Promise.all([
+  const [tuiles, annonce, evenements, plateforme, aFaire] = await Promise.all([
     tuilesDuCse(),
     annonceDuCse(),
     evenementsAccueil(session),
     sessionSuperAdmin(session).then((oui) => (oui ? lienPlateforme() : null)),
+    visiteAFaire(),
   ]);
   const { display_name, role } = session.membership;
+  const admin = role === "admin";
 
   return (
-    <EcranHub branding={session.tenant.branding} type={session.tenant.kind} compte={{ nom: display_name, role, admin: role === "admin", lienPlateforme: plateforme }}>
+    <EcranHub branding={session.tenant.branding} type={session.tenant.kind} compte={{ nom: display_name, role, admin, lienPlateforme: plateforme }}>
+      {/* Admin : visite guidée de l'administration à sa première connexion (migration 24). */}
+      {admin ? <VisiteAdmin etapes={etapesVisite({ mots, pronos: tuiles.some((t) => t.code === "pronos") })} aFaire={aFaire} /> : null}
       <BandeauHub titre={nom} cse={session.subdomain} texte={`Bonjour ${display_name.trim().split(/\s+/)[0]}, retrouvez ici toutes vos applications, en un clic.`} />
       {/* Message de l'admin du CSE : seulement s'il y en a un. */}
       {annonce ? <BandeauAnnonce message={annonce.message} publieLe={annonce.updated_at} titre={`Message ${mots.du}`} /> : null}
