@@ -4,7 +4,7 @@ Nom de code « HUB » (nom et domaine définitifs non choisis). Projet de Lucas 
 Lucas n'est pas développeur : explique brièvement ce que tu fais, livre des fichiers complets, et termine chaque tâche par une procédure de test manuelle.
 
 ## Règles absolues
-- Le dépôt `Helbeo/kollek` (Kollex) est une RÉFÉRENCE EN LECTURE SEULE, attaché à la session pour être lu. Ne jamais y écrire, y committer, y pousser, ni toucher à sa base (`kollek-dev`, prod) ou à son déploiement. Seul le dépôt `Helbeo/hub` est modifié.
+- Le dépôt `Helbeo/kollek` (Kollex) est une RÉFÉRENCE EN LECTURE SEULE, attaché à la session pour être lu. Ne jamais y écrire, y committer, y pousser, ni toucher à sa base (`kollek-dev`, prod) ou à son déploiement. Seul le dépôt `Helbeo/hub` est modifié. Seules exceptions (décisions de Lucas du 09/12/2026), par `src/lib/supabase/kollex.ts` (clé `KOLLEX_SECRET_KEY`) : à la création d'un client avec la case Kollex, le serveur du HUB crée le CSE et son premier admin dans la base de Kollex ; à la suppression d'un client, il supprime le CSE de même sous-domaine dans Kollex (données, comptes des membres, images). Rien d'autre.
 - Branche : main pour le socle. Modules (PRONOS…) : travail sur une branche + PR relue par Lucas avant fusion sur main (décision du 05/12/2026). Un commit par modification (même règle que Kollex). Rien sur hub-dev avant fusion.
 - Next.js 16 a des changements incompatibles : lis le guide dans `node_modules/next/dist/docs/` avant d'écrire du code Next (voir AGENTS.md de Kollex).
 - Les tests pgTAP et Playwright tournent dans la CI GitHub Actions sur une base Supabase locale jetable (copie de `.github/workflows/ci.yml` de Kollex). Aucun test ne vise `hub-dev` ni la prod.

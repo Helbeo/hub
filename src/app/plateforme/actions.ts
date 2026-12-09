@@ -8,8 +8,10 @@ import { refresh } from "next/cache";
 import { messageErreurBase, dateLongue } from "@/lib/invitations";
 import { lienCse } from "@/lib/liens-cse";
 import { messageBienvenueAdmin, parametresClient, typeClient, type TypeClient } from "@/lib/clients-regles";
+import { demandeKollex, messageSuppressionKollex, type ResultatKollex } from "@/lib/kollex-regles";
 import { getSuperAdminSession } from "@/lib/super-admin";
 import { BUCKET_PHOTOS } from "@/lib/elus-regles";
+import { creerCseKollex, supprimerCseKollex } from "@/lib/supabase/kollex";
 import { BUCKET_IMAGES } from "@/lib/evenements-regles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,6 +26,10 @@ export type ClientCree = {
   email: string;
   expireLe: string;
   message: string;
+  /** Kollex coché : création du CSE dans la base de Kollex (null si Kollex n'est pas coché). */
+  kollex: ResultatKollex | null;
+  /** Domaines e-mail saisis (pour « Réessayer » la création Kollex). */
+  domaines: string[];
 };
 
 export type ResultatCreation = { ok: true; client: ClientCree } | { ok: false; erreur: string } | null;
@@ -38,6 +44,10 @@ export async function creerClient(_precedent: ResultatCreation, formData: FormDa
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   const r = data as { subdomain: string; kind: string; expires_at: string };
 
+  // Kollex (base séparée) : après la création dans le HUB, qui n'est pas annulée si Kollex échoue
+  // (le super-admin peut réessayer depuis le récapitulatif).
+  const kollex = p.valeur.p_modules.includes("kollex") ? await creerKollex(r.subdomain, p.valeur.p_name, p.valeur.p_admin_email, p.valeur.p_email_domains) : null;
+
   const [lienAccueil, lienConnexion] = await Promise.all([lienCse(r.subdomain, "/"), lienCse(r.subdomain, "/connexion")]);
   const expireLe = dateLongue(r.expires_at);
   refresh();
@@ -51,6 +61,8 @@ export async function creerClient(_precedent: ResultatCreation, formData: FormDa
       lienConnexion,
       email: p.valeur.p_admin_email,
       expireLe,
+      kollex,
+      domaines: p.valeur.p_email_domains,
       message: messageBienvenueAdmin({ nom: p.valeur.p_name, lien: lienConnexion ?? r.subdomain, email: p.valeur.p_admin_email, expireLe }),
     },
   };
@@ -69,6 +81,22 @@ export async function reinviterAdmin(_precedent: ResultatInvitation, formData: F
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   refresh();
   return { ok: true, message: `Invitation créée pour ${email}, valable jusqu'au ${dateLongue((data as { expires_at: string }).expires_at)}.` };
+}
+
+async function creerKollex(sousDomaine: string, nom: string, emailAdmin: string, domaines: string[]): Promise<ResultatKollex> {
+  const d = demandeKollex({ sousDomaine, nom, emailAdmin, domaines });
+  return d ? creerCseKollex(d) : { statut: "erreur", erreur: "Sous-domaine, nom ou adresse refusés par Kollex." };
+}
+
+/** « Réessayer » la création du CSE dans Kollex (récapitulatif d'un client créé). */
+export async function reessayerKollex(_precedent: ResultatKollex | null, formData: FormData): Promise<ResultatKollex | null> {
+  if (!(await getSuperAdminSession())) return { statut: "erreur", erreur: REFUS };
+  return creerKollex(
+    String(formData.get("sous_domaine") ?? ""),
+    String(formData.get("nom") ?? ""),
+    String(formData.get("email_admin") ?? ""),
+    String(formData.get("domaines") ?? "").split(",").filter(Boolean),
+  );
 }
 
 export type ResultatSuppression = { ok: true; message: string } | { ok: false; erreur: string; sousDomaine: string } | null;
@@ -106,10 +134,13 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
     }
   }
 
+  // Kollex (base séparée) : son CSE de même sous-domaine est supprimé aussi (décision du 09/12/2026).
+  const kollex = messageSuppressionKollex(await supprimerCseKollex(r.subdomain), r.subdomain);
+
   refresh();
   const comptes = r.accounts_deleted;
   return {
     ok: true,
-    message: `Client « ${r.subdomain} » supprimé, avec ${comptes} compte${comptes > 1 ? "s" : ""} de salarié${comptes > 1 ? "s" : ""}.`,
+    message: `Client « ${r.subdomain} » supprimé, avec ${comptes} compte${comptes > 1 ? "s" : ""} de salarié${comptes > 1 ? "s" : ""}.${kollex}`,
   };
 }
