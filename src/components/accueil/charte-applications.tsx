@@ -1,4 +1,4 @@
-import { GalleryHorizontalEnd, Trophy, WholeWord, type LucideIcon } from "lucide-react";
+import { GalleryHorizontalEnd, Lightbulb, Trophy, WholeWord, type LucideIcon } from "lucide-react";
 import type { CodeApplication, CodeModuleExterne } from "@/lib/modules-regles";
 
 /**
@@ -25,5 +25,10 @@ export const CHARTE_APPLICATIONS: Record<CodeApplication | CodeModuleExterne, Ch
     description: "Trouvez le mot du jour en six essais.",
     Icone: WholeWord,
     classeIcone: "bg-linear-135 from-mod-jargo to-mod-jargo-2 text-mod-jargo-on",
+  },
+  idees: {
+    description: "Proposez vos idées et soutenez celles de vos collègues.",
+    Icone: Lightbulb,
+    classeIcone: "bg-linear-135 from-mod-idees to-mod-idees-2 text-mod-idees-on",
   },
 };

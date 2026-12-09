@@ -67,6 +67,11 @@
   --color-mod-avantages-on: var(--mod-avantages-on);
   --color-mod-avantages-soft: var(--mod-avantages-soft);
   --color-mod-avantages-text: var(--mod-avantages-text);
+  --color-mod-idees: var(--mod-idees);
+  --color-mod-idees-2: var(--mod-idees-2);
+  --color-mod-idees-on: var(--mod-idees-on);
+  --color-mod-idees-soft: var(--mod-idees-soft);
+  --color-mod-idees-text: var(--mod-idees-text);
 
   --radius-kl-control: var(--kl-radius-control);
   --radius-kl-panel: var(--kl-radius-panel);

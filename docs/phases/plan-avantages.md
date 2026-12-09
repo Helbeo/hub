@@ -16,7 +16,7 @@ Une brique « Mes avantages » où l'admin publie les avantages du CSE, les réd
 - **Page `/avantages`** : tous les avantages valables, rangés par catégorie (pastilles de navigation). Carte : catégorie, titre, description, code promo copiable en un clic, date de fin, « Voir l'offre » (nouvel onglet, `noopener noreferrer`).
 - **Administration** : lien « Avantages » (si la brique est active) ; `/admin/avantages` (publiés puis expirés), `/admin/avantages/nouveau`, `/admin/avantages/[id]` (modification, suppression avec confirmation).
 - **Identité** (DA claire, principe 2) : turquoise « lagon » `--mod-avantages*` (icône cadeau en dégradé, pastilles de catégorie), distincte de l'or de Kollex, du bleu de PRONOS, du violet de Jargo, du rose de la Boîte à idées, de l'orange des Sondages et de la menthe du HUB. Contrastes testés.
-- Tests : `supabase/tests/80_avantages.test.sql`, catalogue (`40_modules_purges`), `tests/unit/avantages.test.ts`, `modules.test.ts`, `design-tokens.test.ts`, e2e `tests/e2e/18-avantages.spec.ts`. Jeu d'essai local : brique active sur demo-a.
+- Tests : `supabase/tests/80_avantages.test.sql`, catalogue (`40_modules_purges`), `tests/unit/avantages.test.ts`, `modules.test.ts`, `design-tokens.test.ts`, e2e `tests/e2e/19-avantages.spec.ts`. Jeu d'essai local : brique active sur demo-a.
 
 ## Choix faits sans décision explicite (à confirmer)
 - Brique activable CSE par CSE (comme les applications), et non toujours présente comme les événements.

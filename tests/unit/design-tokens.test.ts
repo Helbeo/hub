@@ -74,7 +74,7 @@ test("accueil du HUB : texte menthe et texte discret lisibles (AA) sur les fonds
 
 test("charte des applications : pictogramme lisible (≥ 3:1) sur les deux tons de son icône", () => {
   const mod = variables(":root", "mod");
-  for (const code of ["kollex", "pronos", "jargo", "avantages"]) {
+  for (const code of ["kollex", "pronos", "jargo", "idees", "avantages"]) {
     for (const fond of [`--mod-${code}`, `--mod-${code}-2`]) {
       assert.ok(contraste(mod[`--mod-${code}-on`], mod[fond]) >= 3, `${code} : pictogramme sur ${fond}`);
     }
@@ -87,6 +87,15 @@ test("Mes avantages : texte turquoise des pastilles lisible (AA) sur blanc et su
   for (const fond of [mod["--mod-avantages-soft"], hub["--hub-surface"], hub["--hub-bg"]]) {
     assert.ok(contraste(mod["--mod-avantages-text"], fond) >= AA, `--mod-avantages-text sur ${fond}`);
   }
+});
+
+test("Boîte à idées : bouton « Je soutiens » lisible (AA) avant et après le soutien", () => {
+  const mod = variables(":root", "mod");
+  const hub = variables("[data-hub]", "hub");
+  for (const fond of [mod["--mod-idees-soft"], hub["--hub-surface"]]) {
+    assert.ok(contraste(mod["--mod-idees-text"], fond) >= AA, `--mod-idees-text sur ${fond}`);
+  }
+  assert.ok(contraste(mod["--mod-idees-on"], mod["--mod-idees-2"]) >= AA, "soutien donné : texte sur --mod-idees-2");
 });
 
 test("écrans clairs du HUB ([data-hub]) : l'accent du CSE calculé pour « clair » reste AA sur les fonds menthe", () => {

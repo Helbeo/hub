@@ -21,6 +21,7 @@ test("module actif : activé pour le CSE et non suspendu", () => {
 
 const PRONOS = { code: "pronos", nom: "PRONOS", href: "/pronos", externe: false } as const;
 const JARGO = { code: "jargo", nom: "JARGO", href: "/jargo", externe: false } as const;
+const IDEES = { code: "idees", nom: "IDEES", href: "/idees", externe: false } as const;
 const KOLLEX = { code: "kollex", nom: "KOLLEX", href: "https://demo-a.kollex.fr", externe: true } as const;
 
 test("tuiles : modules actifs qui ont une page ou un site, dans l'ordre", () => {
@@ -29,6 +30,8 @@ test("tuiles : modules actifs qui ont une page ou un site, dans l'ordre", () => 
   assert.deepEqual(tuilesModules([], "demo-a"), [], "aucun module : aucune tuile");
   assert.deepEqual(tuilesModules([ligne("inconnu")], "demo-a"), [], "module sans page ni site : pas de tuile");
   assert.deepEqual(tuilesModules([ligne("jargo"), ligne("pronos")], "demo-a"), [PRONOS, JARGO], "jargo (J1) : tuile après PRONOS");
+  assert.deepEqual(tuilesModules([ligne("idees"), ligne("jargo"), ligne("pronos")], "demo-a"), [PRONOS, JARGO, IDEES], "boîte à idées (migration 27) : tuile après JARGO");
+  assert.deepEqual(tuilesModules([ligne("idees", true)], "demo-a"), [], "boîte à idées suspendue : pas de tuile");
 });
 
 test("Mes avantages (migration 26) : rubrique du CSE, jamais une tuile parmi les applications", () => {

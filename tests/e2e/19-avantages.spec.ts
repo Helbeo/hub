@@ -29,7 +29,7 @@ function dansJours(jours: number): string {
 
 test("l'admin publie un avantage, un membre le voit dans « Mes avantages », l'admin le modifie puis le supprime", async ({ page, browser }) => {
   const titre = `-20 % au cinéma ${n}`;
-  await depuisIp(page, "10.18.0.1");
+  await depuisIp(page, "10.19.0.1");
   await seConnecter(page, A, "admin@demo-a.test");
 
   // Publication depuis l'administration.
@@ -49,7 +49,7 @@ test("l'admin publie un avantage, un membre le voit dans « Mes avantages », l'
   // Un membre voit l'avantage sur l'accueil, sous « Vos applications », hors des tuiles.
   const membre = await browser.newContext({ locale: "fr-FR", timezoneId: "Europe/Paris" });
   const pm = await membre.newPage();
-  await depuisIp(pm, "10.18.0.2");
+  await depuisIp(pm, "10.19.0.2");
   await seConnecter(pm, A, "membre@demo-a.test");
   const section = pm.getByTestId("section-avantages");
   await expect(section.getByRole("heading", { name: "Mes avantages" })).toBeVisible();
@@ -61,11 +61,11 @@ test("l'admin publie un avantage, un membre le voit dans « Mes avantages », l'
   await expect(lien).toHaveAttribute("href", "https://cinema.example.fr/cse");
   await expect(lien).toHaveAttribute("target", "_blank");
   await expect(lien).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(pm.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS"]);
+  await expect(pm.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées"]);
   const yApplications = (await pm.getByRole("heading", { name: "Vos applications" }).boundingBox())!.y;
   const yAvantages = (await section.getByRole("heading", { name: "Mes avantages" }).boundingBox())!.y;
   expect(yApplications).toBeLessThan(yAvantages);
-  await capturer(pm, "18-accueil-avantages");
+  await capturer(pm, "19-accueil-avantages");
 
   // Page complète, rangée par catégorie.
   await section.getByTestId("voir-avantages").click();
@@ -74,7 +74,7 @@ test("l'admin publie un avantage, un membre le voit dans « Mes avantages », l'
   const billetterie = pm.getByTestId("categorie").filter({ has: pm.getByRole("heading", { name: "Billetterie" }) });
   await expect(billetterie.getByTestId("avantage").filter({ hasText: titre })).toBeVisible();
   await expect(pm.getByRole("link", { name: "Gérer les avantages" })).toHaveCount(0);
-  await capturer(pm, "18-page-avantages");
+  await capturer(pm, "19-page-avantages");
 
   // Le membre n'a pas accès à l'administration.
   await pm.goto(`${A}/admin/avantages`);
@@ -100,7 +100,7 @@ test("l'admin publie un avantage, un membre le voit dans « Mes avantages », l'
 });
 
 test("demo-b (brique non activée) : ni section sur l'accueil, ni page /avantages, ni administration", async ({ page }) => {
-  await depuisIp(page, "10.18.0.3");
+  await depuisIp(page, "10.19.0.3");
   await seConnecter(page, B, "membre@demo-b.test");
   await expect(page.getByRole("heading", { name: "Vos applications" })).toBeVisible();
   await expect(page.getByTestId("section-avantages")).toHaveCount(0);
@@ -110,7 +110,7 @@ test("demo-b (brique non activée) : ni section sur l'accueil, ni page /avantage
 });
 
 test("visiteur : /avantages introuvable, sans contenu de la brique", async ({ page }) => {
-  await depuisIp(page, "10.18.0.4");
+  await depuisIp(page, "10.19.0.4");
   await page.goto(`${A}/avantages`);
   await expect(page.getByRole("heading", { name: "Mes avantages" })).toHaveCount(0);
   await expect(page.getByTestId("section-avantages")).toHaveCount(0);
