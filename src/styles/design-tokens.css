@@ -158,4 +158,11 @@
   --mod-jargo: #A070FF;
   --mod-jargo-2: #7442E8;
   --mod-jargo-on: #FFFFFF;
+  /* Mes avantages (migration 26) : turquoise « lagon », distinct des jeux et de la menthe du HUB. Aplat et texte
+   * turquoise pour les pastilles de catégorie (texte ≥ 4,5:1 sur blanc et sur l'aplat, testé). */
+  --mod-avantages: #2EC5D3;
+  --mod-avantages-2: #0F9DB5;
+  --mod-avantages-on: #10131B;
+  --mod-avantages-soft: #E0F6F9;
+  --mod-avantages-text: #0A6676;
 }

@@ -62,6 +62,11 @@
   --color-mod-jargo: var(--mod-jargo);
   --color-mod-jargo-2: var(--mod-jargo-2);
   --color-mod-jargo-on: var(--mod-jargo-on);
+  --color-mod-avantages: var(--mod-avantages);
+  --color-mod-avantages-2: var(--mod-avantages-2);
+  --color-mod-avantages-on: var(--mod-avantages-on);
+  --color-mod-avantages-soft: var(--mod-avantages-soft);
+  --color-mod-avantages-text: var(--mod-avantages-text);
 
   --radius-kl-control: var(--kl-radius-control);
   --radius-kl-panel: var(--kl-radius-panel);
