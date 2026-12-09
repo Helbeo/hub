@@ -135,8 +135,8 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
 
 /** Visite guidée : étapes et pages, Précédent, Passer (retenu par la base), relance. */
 async function visiteGuidee(p: Page) {
-  const visite = p.getByTestId("visite-admin");
-  const carte = visite.getByRole("dialog");
+  // Rôle « dialog » : seules les cartes visibles (Next garde les pages déjà vues, masquées).
+  const carte = p.getByTestId("visite-admin").getByRole("dialog");
   await expect(carte).toHaveAttribute("data-etape", "bienvenue");
   await expect(carte.getByRole("heading", { name: "Bienvenue dans votre espace admin" })).toBeVisible();
   await expect(carte).toContainText("de l'entreprise");
@@ -171,26 +171,19 @@ async function visiteGuidee(p: Page) {
     p.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
     carte.getByRole("button", { name: "Passer la visite" }).click(),
   ]);
-  await expect(visite, await etatVisite(p)).toHaveCount(0);
+  await expect(carte).toHaveCount(0);
   await p.evaluate(() => window.sessionStorage.clear());
   await p.goto(NOUVEAU);
   await expect(p.getByRole("heading", { name: "Vos applications" })).toBeVisible();
   await p.goto(`${NOUVEAU}/admin/invitations`);
   await expect(p.getByRole("heading", { name: "Invitations", exact: true })).toBeVisible();
-  await expect(visite).toHaveCount(0);
+  await expect(carte).toHaveCount(0);
 
   // « Visite guidée » la relance depuis l'administration, sur l'accueil ; Échap la ferme.
   await p.getByRole("button", { name: "Visite guidée" }).click();
   await expect(p).toHaveURL(`${NOUVEAU}/`);
   await expect(carte).toHaveAttribute("data-etape", "bienvenue");
   await p.keyboard.press("Escape");
-  await expect(visite).toHaveCount(0);
+  await expect(carte).toHaveCount(0);
 }
 
-/** Diagnostic en cas d'échec : adresse, étape affichée et valeur gardée dans l'onglet. */
-async function etatVisite(p: Page) {
-  await p.waitForTimeout(500);
-  const etapes = await p.getByTestId("visite-admin").getByRole("dialog").evaluateAll((els) => els.map((e) => e.getAttribute("data-etape")));
-  const garde = await p.evaluate(() => window.sessionStorage.getItem("hub-visite-admin"));
-  return `visite après « Passer » : ${p.url()} étapes ${JSON.stringify(etapes)} gardé ${garde}`;
-}
