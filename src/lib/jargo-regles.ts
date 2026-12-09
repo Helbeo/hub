@@ -377,3 +377,67 @@ export function phrasesComparaison(p: PositionJour): string[] {
 export function badgesDuJour(badges: readonly BadgeObtenu[], jour: string): CodeBadge[] {
   return badges.filter((b) => b.dernierJour === jour).map((b) => b.code);
 }
+
+// -----------------------------------------------------------------------------
+// J3 : présentation des badges (médailles) et célébration des badges débloqués.
+// -----------------------------------------------------------------------------
+
+/** Famille d'un badge : donne la couleur de sa médaille (tokens --jg-badge-*). */
+export type FamilleBadge = "exploit" | "classement" | "serie" | "fidelite" | "consolation";
+
+export const FAMILLE_BADGE: Record<CodeBadge, FamilleBadge> = {
+  premier: "exploit",
+  un_coup: "exploit",
+  deux_coups: "exploit",
+  dernier_coup: "exploit",
+  leve_tot: "exploit",
+  pas_trouve: "consolation",
+  mieux_50: "classement",
+  mieux_90: "classement",
+  seul: "classement",
+  serie_3: "serie",
+  serie_7: "serie",
+  serie_30: "serie",
+  fidele_10: "fidelite",
+  fidele_50: "fidelite",
+  fidele_100: "fidelite",
+};
+
+/** Palier (1 à 3 étoiles) des badges qui progressent : séries et parties jouées. */
+export const PALIER_BADGE: Partial<Record<CodeBadge, 1 | 2 | 3>> = {
+  serie_3: 1,
+  serie_7: 2,
+  serie_30: 3,
+  fidele_10: 1,
+  fidele_50: 2,
+  fidele_100: 3,
+};
+
+/** Badges déjà montrés au joueur : nombre d'obtentions par code (mémorisé dans le navigateur). */
+export type BadgesVus = Partial<Record<CodeBadge, number>>;
+
+export function badgesVus(badges: readonly BadgeObtenu[]): BadgesVus {
+  return Object.fromEntries(badges.map((b) => [b.code, b.nombre]));
+}
+
+/** Lecture prudente de la mémoire du navigateur : null si absente ou illisible. */
+export function lireBadgesVus(texte: string | null): BadgesVus | null {
+  if (!texte) return null;
+  try {
+    const v: unknown = JSON.parse(texte);
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    const res: BadgesVus = {};
+    for (const [code, n] of Object.entries(v)) {
+      if (CODES_BADGES.includes(code as CodeBadge) && entier(n) !== null) res[code as CodeBadge] = n as number;
+    }
+    return res;
+  } catch {
+    return null;
+  }
+}
+
+/** Badges à célébrer : obtenus (ou obtenus une fois de plus) depuis la dernière visite, dans l'ordre du catalogue. */
+export function badgesACelebrer(badges: readonly BadgeObtenu[], vus: BadgesVus): CodeBadge[] {
+  const obtenus = new Map(badges.map((b) => [b.code, b.nombre]));
+  return CODES_BADGES.filter((code) => (obtenus.get(code) ?? 0) > (vus[code] ?? 0));
+}
