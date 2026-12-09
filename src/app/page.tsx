@@ -6,11 +6,13 @@ import { BandeauHub, EcranHub } from "@/components/accueil/ecran-hub";
 import { BandeauAnnonce } from "@/components/accueil/bandeau-annonce";
 import { CarteApplication } from "@/components/accueil/carte-application";
 import { EvenementsCse } from "@/components/accueil/evenements-cse";
+import { AvantagesCse } from "@/components/accueil/avantages-cse";
+import { avantagesAccueil } from "@/lib/avantages";
 import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { classeBouton } from "@/components/ecran-cse";
 import { annonceDuCse } from "@/lib/annonce";
 import { evenementsAccueil } from "@/lib/evenements";
-import { tuilesDuCse } from "@/lib/modules";
+import { getModuleSession, tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
 import { motsClient } from "@/lib/clients-regles";
 import { sessionSuperAdmin } from "@/lib/super-admin";
@@ -23,7 +25,8 @@ import { etapesVisite } from "@/lib/visite-admin-regles";
 
 // Page d'accueil d'un CSE (T6a, refonte D1) : la porte d'entrée de l'écosystème. Nom du CSE,
 // qui est connecté, le message du CSE s'il y en a un, une carte par application active,
-// ouverte en un clic, puis les événements à venir du CSE (migration 20).
+// ouverte en un clic, puis les avantages du CSE (migration 26, section à part des jeux, si la
+// brique est activée) et les événements à venir du CSE (migration 20).
 // Le proxy a déjà vérifié que le CSE existe (sinon : 404 « CSE introuvable »).
 export default function Accueil() {
   return (
@@ -67,11 +70,12 @@ async function Contenu() {
     );
   }
 
-  // Membre : message du CSE (migration 21), modules actifs du CSE (T6a) et événements à
-  // venir (migration 20), lus seulement pour un membre de ce CSE.
-  const [tuiles, annonce, evenements, plateforme, aFaire] = await Promise.all([
+  // Membre : message du CSE (migration 21), modules actifs du CSE (T6a), avantages (migration
+  // 26, brique activée) et événements à venir (migration 20), lus seulement pour un membre de ce CSE.
+  const [tuiles, annonce, avantages, evenements, plateforme, aFaire] = await Promise.all([
     tuilesDuCse(),
     annonceDuCse(),
+    getModuleSession("avantages").then((s) => (s ? avantagesAccueil(s) : null)),
     evenementsAccueil(session),
     sessionSuperAdmin(session).then((oui) => (oui ? lienPlateforme() : null)),
     visiteAFaire(),
@@ -108,6 +112,8 @@ async function Contenu() {
           </div>
         )}
       </section>
+      {/* Mes avantages : section à part des jeux, seulement si la brique est activée. */}
+      {avantages ? <AvantagesCse derniers={avantages.derniers} total={avantages.total} titre="Mes avantages" admin={admin} /> : null}
       <EvenementsCse evenements={evenements} />
     </EcranHub>
   );

@@ -7,7 +7,18 @@
  * pas de tuile, même s'il est activé pour le CSE.
  */
 export const MODULES_DISPONIBLES = ["pronos", "jargo", "idees", "sondages"] as const;
-export type CodeModule = (typeof MODULES_DISPONIBLES)[number];
+export type CodeApplication = (typeof MODULES_DISPONIBLES)[number];
+
+/**
+ * Rubriques du CSE (migration 26 : « Mes avantages ») : modules du catalogue, activés CSE par
+ * CSE comme les applications, qui ont une page dans l'application mais PAS de tuile parmi
+ * « Vos applications » (les jeux) : l'accueil leur donne leur propre section.
+ */
+export const MODULES_RUBRIQUES = ["avantages"] as const;
+export type CodeRubrique = (typeof MODULES_RUBRIQUES)[number];
+
+/** Modules qui ont une page dans l'application (garde exigerModule). */
+export type CodeModule = CodeApplication | CodeRubrique;
 
 /**
  * Modules hébergés hors du HUB : leur tuile ouvre, dans un nouvel onglet, le site du
@@ -31,7 +42,7 @@ export function lienExterne(code: CodeModuleExterne, subdomain: string): `https:
 export type LigneModule = { module: string; disabled_at: string | null; modules: { name: string } | null };
 
 export type Tuile =
-  | { code: CodeModule; nom: string; href: `/${CodeModule}`; externe: false }
+  | { code: CodeApplication; nom: string; href: `/${CodeApplication}`; externe: false }
   | { code: CodeModuleExterne; nom: string; href: `https://${string}`; externe: true };
 
 /** Vrai si le module est activé pour le CSE et non suspendu (même règle que platform_private.module_enabled). */

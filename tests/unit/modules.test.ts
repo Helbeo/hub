@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MODULES_DISPONIBLES, MODULES_EXTERNES, lienExterne, moduleActif, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
+import { MODULES_DISPONIBLES, MODULES_EXTERNES, MODULES_RUBRIQUES, lienExterne, moduleActif, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
 
 const ligne = (module: string, suspendu = false): LigneModule => ({
   module,
@@ -36,6 +36,13 @@ test("tuiles : modules actifs qui ont une page ou un site, dans l'ordre", () => 
   assert.deepEqual(tuilesModules([ligne("idees", true)], "demo-a"), [], "boîte à idées suspendue : pas de tuile");
 });
 
+test("Mes avantages (migration 26) : rubrique du CSE, jamais une tuile parmi les applications", () => {
+  assert.deepEqual([...MODULES_RUBRIQUES], ["avantages"]);
+  assert.ok(!(MODULES_DISPONIBLES as readonly string[]).includes("avantages"));
+  assert.deepEqual(tuilesModules([ligne("avantages")], "demo-a"), [], "avantages seul : aucune tuile");
+  assert.deepEqual(tuilesModules([ligne("avantages"), ligne("pronos")], "demo-a"), [PRONOS], "avantages + PRONOS : la seule tuile est PRONOS");
+});
+
 test("tuile Kollex : sous-domaine Kollex du CSE, en première position, seulement si activé", () => {
   assert.deepEqual(MODULES_EXTERNES, { kollex: "kollex.fr" });
   assert.equal(lienExterne("kollex", "demo-a"), "https://demo-a.kollex.fr", "demo-a → demo-a.kollex.fr, sans paramètre");
@@ -61,7 +68,7 @@ test("garde : le layout, chaque page et chaque action d'un module la vérifient,
   const racine = join("src", "app", "(modules)");
   const dossiers = readdirSync(racine).filter((d) => statSync(join(racine, d)).isDirectory());
   // Chaque dossier de module est un module connu, et chaque module disponible a son dossier.
-  assert.deepEqual([...dossiers].sort(), [...MODULES_DISPONIBLES].sort());
+  assert.deepEqual([...dossiers].sort(), [...MODULES_DISPONIBLES, ...MODULES_RUBRIQUES].sort());
   // Rien d'autre à la racine du groupe (pas de page ni de layout commun hors garde).
   assert.deepEqual(readdirSync(racine).filter((f) => !dossiers.includes(f)), []);
 

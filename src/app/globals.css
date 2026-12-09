@@ -67,6 +67,11 @@
   --color-mod-sondages-on: var(--mod-sondages-on);
   --color-mod-sondages-soft: var(--mod-sondages-soft);
   --color-mod-sondages-text: var(--mod-sondages-text);
+  --color-mod-avantages: var(--mod-avantages);
+  --color-mod-avantages-2: var(--mod-avantages-2);
+  --color-mod-avantages-on: var(--mod-avantages-on);
+  --color-mod-avantages-soft: var(--mod-avantages-soft);
+  --color-mod-avantages-text: var(--mod-avantages-text);
   --color-mod-idees: var(--mod-idees);
   --color-mod-idees-2: var(--mod-idees-2);
   --color-mod-idees-on: var(--mod-idees-on);

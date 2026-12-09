@@ -87,9 +87,11 @@ select o.id, i.email, i.code, now() + interval '30 days', m.user_id
 -- Modules (T6a) : PRONOS, Kollex (tuile vers kollex.fr), Boîte à idées et Sondages
 -- (migration 28) activés sur demo-a seulement, par la même fonction que sur hub-dev
 -- (journalisée). demo-b n'a aucun module.
+-- Brique « Mes avantages » (migration 26) aussi sur demo-a (section à part, pas de tuile).
 -- -----------------------------------------------------------------------------
 select platform.set_org_module('demo-a', 'pronos', true);
 select platform.set_org_module('demo-a', 'kollex', true);
+select platform.set_org_module('demo-a', 'avantages', true);
 -- Boîte à idées (migration 27) : activée sur demo-a (tests/e2e/18-idees.spec.ts).
 select platform.set_org_module('demo-a', 'idees', true);
 select platform.set_org_module('demo-a', 'sondages', true);

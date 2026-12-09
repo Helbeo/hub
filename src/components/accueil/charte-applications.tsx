@@ -1,5 +1,5 @@
 import { GalleryHorizontalEnd, Lightbulb, Trophy, Vote, WholeWord, type LucideIcon } from "lucide-react";
-import type { CodeModule, CodeModuleExterne } from "@/lib/modules-regles";
+import type { CodeApplication, CodeModuleExterne } from "@/lib/modules-regles";
 
 /**
  * Charte des applications sur l'accueil du HUB : chaque brique a sa propre identité (couleur,
@@ -10,7 +10,7 @@ import type { CodeModule, CodeModuleExterne } from "@/lib/modules-regles";
  */
 export type Charte = { description: string; Icone: LucideIcon; classeIcone: string };
 
-export const CHARTE_APPLICATIONS: Record<CodeModule | CodeModuleExterne, Charte> = {
+export const CHARTE_APPLICATIONS: Record<CodeApplication | CodeModuleExterne, Charte> = {
   kollex: {
     description: "Collectionnez et échangez les cartes de votre CSE.",
     Icone: GalleryHorizontalEnd,
