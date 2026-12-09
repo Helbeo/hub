@@ -158,4 +158,11 @@
   --mod-jargo: #A070FF;
   --mod-jargo-2: #7442E8;
   --mod-jargo-on: #FFFFFF;
+  /* Boîte à idées (migration 27) : corail. -soft / -text : bouton « Je soutiens » (texte AA
+   * sur blanc et sur -soft) ; soutien donné : fond -2, texte -on (AA). */
+  --mod-idees: #F0567A;
+  --mod-idees-2: #D6335C;
+  --mod-idees-on: #FFFFFF;
+  --mod-idees-soft: #FFE8EE;
+  --mod-idees-text: #B3214A;
 }

@@ -84,11 +84,13 @@ select o.id, i.email, i.code, now() + interval '30 days', m.user_id
  where o.subdomain = 'demo-b';
 
 -- -----------------------------------------------------------------------------
--- Modules (T6a) : PRONOS et Kollex (tuile vers kollex.fr) activés sur demo-a
+-- Modules (T6a) : PRONOS, Kollex (tuile vers kollex.fr) et Boîte à idées activés sur demo-a
 -- seulement, par la même fonction que sur hub-dev (journalisée). demo-b n'a aucun module.
 -- -----------------------------------------------------------------------------
 select platform.set_org_module('demo-a', 'pronos', true);
 select platform.set_org_module('demo-a', 'kollex', true);
+-- Boîte à idées (migration 27) : activée sur demo-a (tests/e2e/18-idees.spec.ts).
+select platform.set_org_module('demo-a', 'idees', true);
 
 -- -----------------------------------------------------------------------------
 -- PRONOS (P4a) : catalogue fictif et un concours ouvert sur demo-a, pour les tests de
