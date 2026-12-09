@@ -7,8 +7,8 @@ import { demandeKollex, nomAfficheKollex, urlKollexValide } from "../../src/lib/
 
 test("demande valide : normalisée, domaines sans doublon", () => {
   assert.deepEqual(
-    demandeKollex({ sousDomaine: " Acme ", nom: " CSE Acme ", emailAdmin: "Marie@Acme.FR", domaines: ["acme.fr", "Acme.fr", "acme-group.com"] }),
-    { sousDomaine: "acme", nom: "CSE Acme", emailAdmin: "marie@acme.fr", domaines: ["acme.fr", "acme-group.com"] },
+    demandeKollex({ sousDomaine: " Acme ", nom: " CSE Acme ", emailAdmin: "Marie@Acme.TEST", domaines: ["acme.fr", "Acme.fr", "acme-group.com"] }),
+    { sousDomaine: "acme", nom: "CSE Acme", emailAdmin: "marie@acme.test", domaines: ["acme.fr", "acme-group.com"] },
   );
   assert.deepEqual(demandeKollex({ sousDomaine: "acme", nom: "X", emailAdmin: "a@b.fr", domaines: "acme.fr,,b.fr" })?.domaines, ["acme.fr", "b.fr"]);
 });
@@ -21,9 +21,9 @@ test("demande refusée", () => {
 });
 
 test("nom affiché tiré de l'adresse (comme Kollex)", () => {
-  assert.equal(nomAfficheKollex("jean-luc_martin@x.fr"), "Jean Luc Martin");
-  assert.equal(nomAfficheKollex("élodie@x.fr"), "Élodie");
-  assert.equal(nomAfficheKollex("..@x.fr"), "Admin");
+  assert.equal(nomAfficheKollex("jean-luc_martin@x.test"), "Jean Luc Martin");
+  assert.equal(nomAfficheKollex("élodie@x.test"), "Élodie");
+  assert.equal(nomAfficheKollex("..@x.test"), "Admin");
 });
 
 test("adresse de Kollex : projet Supabase ou base locale, jamais la base du HUB", () => {

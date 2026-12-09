@@ -31,7 +31,7 @@ export function demandeKollex(d: { sousDomaine: unknown; nom: unknown; emailAdmi
   return { sousDomaine, nom, emailAdmin, domaines };
 }
 
-/** Nom affiché proposé d'après l'adresse (« marie.dupont@x.fr » → « Marie Dupont »), comme Kollex. */
+/** Nom affiché proposé d'après l'adresse (« marie.dupont@exemple.fr » → « Marie Dupont »), comme Kollex. */
 export function nomAfficheKollex(email: string): string {
   const nom = email.split("@")[0].replace(/[._-]+/g, " ").split(/\s+/).filter(Boolean)
     .map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(" ").slice(0, 40);
