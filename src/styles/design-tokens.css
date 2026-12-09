@@ -158,4 +158,12 @@
   --mod-jargo: #A070FF;
   --mod-jargo-2: #7442E8;
   --mod-jargo-on: #FFFFFF;
+  /* Sondages (migration 28) : orange mandarine. --mod-sondages-soft : fond des barres de
+   * résultats ; --mod-sondages-text : texte orange (pourcentages, mentions) ≥ 4,5:1 sur blanc
+   * et sur --mod-sondages-soft (testé). */
+  --mod-sondages: #FF9A4D;
+  --mod-sondages-2: #E8650F;
+  --mod-sondages-on: #10131B;
+  --mod-sondages-soft: #FFF1E5;
+  --mod-sondages-text: #A84A08;
 }
