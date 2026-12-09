@@ -19,9 +19,19 @@ const classeCarte =
 /**
  * Section « Votre CSE » de l'accueil (migration 29) : l'espace officiel du CSE (élus, puis
  * comptes rendus et droits des salariés), à part des jeux et de « Mes avantages ».
- * Seulement si au moins une rubrique officielle est activée pour le CSE.
+ * Seulement si au moins une rubrique officielle est activée pour le CSE. Une rubrique peut
+ * afficher une information du moment (« Élections le 10 mars 2027 », migration 30).
  */
-export function VotreCse({ rubriques, titre }: { rubriques: CodeRubriqueOfficielle[]; titre: string }) {
+export function VotreCse({
+  rubriques,
+  titre,
+  notes = {},
+}: {
+  rubriques: CodeRubriqueOfficielle[];
+  titre: string;
+  /** Information du moment, à la place de la phrase de la rubrique (ex. date des prochaines élections). */
+  notes?: Partial<Record<CodeRubriqueOfficielle, string>>;
+}) {
   if (rubriques.length === 0) return null;
   return (
     <section aria-labelledby="titre-votre-cse" className="flex flex-col gap-4" data-testid="section-votre-cse">
@@ -37,7 +47,13 @@ export function VotreCse({ rubriques, titre }: { rubriques: CodeRubriqueOfficiel
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="font-display text-lg leading-tight font-bold text-hub-text">{nom}</span>
-                <span id={idDescription} className="text-sm leading-snug text-hub-muted">{description}</span>
+                {notes[code] ? (
+                  <span id={idDescription} className="text-sm leading-snug font-medium text-mod-cse-text" data-testid="note-rubrique">
+                    {notes[code]}
+                  </span>
+                ) : (
+                  <span id={idDescription} className="text-sm leading-snug text-hub-muted">{description}</span>
+                )}
               </span>
               <span
                 aria-hidden

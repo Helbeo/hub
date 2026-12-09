@@ -7,6 +7,15 @@
 import "server-only";
 import type { Session } from "@/lib/session";
 import { BUCKET_PHOTOS, photoDuCse, trierCommissions, trierElus, type Commission, type ContactCse, type Elu } from "@/lib/elus-regles";
+import {
+  BUCKET_DOCUMENTS,
+  documentDuCse,
+  prochaineElection,
+  type Candidat,
+  type Election,
+  type ListeCandidats,
+} from "@/lib/elections-regles";
+import { aujourdhuiParis } from "@/lib/invitations";
 import { getModuleSession } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
 
@@ -123,4 +132,94 @@ export async function photoActuelle(session: SessionOk, id: string): Promise<str
 /** La rubrique est-elle active pour le CSE de la session ? (pages et actions de /admin/elus) */
 export async function rubriqueActive(): Promise<boolean> {
   return Boolean(await getModuleSession("elus"));
+}
+
+// -----------------------------------------------------------------------------
+// Élections et candidats (migration 30)
+// -----------------------------------------------------------------------------
+type LigneListe = Omit<ListeCandidats, "candidats">;
+type LigneCandidat = Candidat & { list_id: string };
+
+export type ListeAffichee = ListeCandidats & { professionDeFoiUrl: string | null };
+export type ElectionAffichee = Election & { listes: ListeAffichee[] };
+
+/** URL signées des professions de foi du CSE (chemin → URL), en une requête. */
+async function urlsDocuments(orgId: string, chemins: (string | null)[]): Promise<Map<string, string>> {
+  const valides = [...new Set(chemins.filter((c): c is string => documentDuCse(c, orgId)))];
+  const urls = new Map<string, string>();
+  if (!valides.length) return urls;
+  const { data, error } = await (await client()).storage.from(BUCKET_DOCUMENTS).createSignedUrls(valides, DUREE_URL_S);
+  if (error) return urls;
+  for (const u of data ?? []) if (u.path && u.signedUrl) urls.set(u.path, u.signedUrl);
+  return urls;
+}
+
+/** Toutes les élections du CSE (la plus récente d'abord), avec leurs listes et candidats. */
+export async function electionsDuCse(session: SessionOk): Promise<ElectionAffichee[]> {
+  const db = (await client()).schema("elus");
+  const [elections, listes, candidats] = await Promise.all([
+    db
+      .from("elections")
+      .select("id, title, first_round, second_round, description, url")
+      .eq("org_id", session.membership.org_id)
+      .order("first_round", { ascending: false })
+      .returns<Election[]>(),
+    db
+      .from("candidate_lists")
+      .select("id, election_id, name, college, manifesto_path")
+      .eq("org_id", session.membership.org_id)
+      .returns<LigneListe[]>(),
+    db
+      .from("candidates")
+      .select("list_id, full_name, mandate, position, job_title")
+      .eq("org_id", session.membership.org_id)
+      .returns<LigneCandidat[]>(),
+  ]);
+  for (const r of [elections, listes, candidats]) if (r.error) throw new Error(r.error.message);
+  const urls = await urlsDocuments(session.membership.org_id, (listes.data ?? []).map((l) => l.manifesto_path));
+  const collateur = new Intl.Collator("fr-FR", { sensitivity: "base" });
+  return (elections.data ?? []).map((e) => ({
+    ...e,
+    listes: (listes.data ?? [])
+      .filter((l) => l.election_id === e.id)
+      .sort((a, b) => collateur.compare(a.college ?? "", b.college ?? "") || collateur.compare(a.name, b.name))
+      .map((l) => ({
+        ...l,
+        candidats: (candidats.data ?? [])
+          .filter((c) => c.list_id === l.id)
+          .map(({ full_name, mandate, position, job_title }) => ({ full_name, mandate, position, job_title }))
+          .sort((a, b) => (a.mandate === b.mandate ? a.position - b.position : a.mandate === "titulaire" ? -1 : 1)),
+        professionDeFoiUrl: l.manifesto_path ? (urls.get(l.manifesto_path) ?? null) : null,
+      })),
+  }));
+}
+
+/** Une élection du CSE (administration) ; null si elle n'existe pas ou n'est pas de ce CSE. */
+export async function electionDuCse(session: SessionOk, id: string): Promise<ElectionAffichee | null> {
+  return (await electionsDuCse(session)).find((e) => e.id === id) ?? null;
+}
+
+/** Profession de foi actuelle d'une liste du CSE (action d'enregistrement) ; undefined si la liste est introuvable. */
+export async function professionDeFoiActuelle(session: SessionOk, id: string): Promise<string | null | undefined> {
+  const db = (await client()).schema("elus");
+  const { data, error } = await db
+    .from("candidate_lists")
+    .select("manifesto_path")
+    .eq("org_id", session.membership.org_id)
+    .eq("id", id)
+    .maybeSingle<{ manifesto_path: string | null }>();
+  if (error) throw new Error(error.message);
+  return data ? data.manifesto_path : undefined;
+}
+
+/** Accueil : prochaine élection du CSE (date du 1er tour), lue seulement si la rubrique est active. */
+export async function prochaineElectionDuCse(session: SessionOk): Promise<Election | null> {
+  const db = (await client()).schema("elus");
+  const { data, error } = await db
+    .from("elections")
+    .select("id, title, first_round, second_round, description, url")
+    .eq("org_id", session.membership.org_id)
+    .returns<Election[]>();
+  if (error) throw new Error(error.message);
+  return prochaineElection(data ?? [], aujourdhuiParis(new Date()));
 }

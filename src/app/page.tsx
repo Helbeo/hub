@@ -8,6 +8,8 @@ import { CarteApplication } from "@/components/accueil/carte-application";
 import { EvenementsCse } from "@/components/accueil/evenements-cse";
 import { AvantagesCse } from "@/components/accueil/avantages-cse";
 import { VotreCse } from "@/components/accueil/votre-cse";
+import { prochaineElectionDuCse } from "@/lib/elus";
+import { dateCourte } from "@/lib/elections-regles";
 import { avantagesAccueil } from "@/lib/avantages";
 import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { classeBouton } from "@/components/ecran-cse";
@@ -74,9 +76,11 @@ async function Contenu() {
 
   // Membre : message du CSE (migration 21), modules actifs du CSE (T6a), avantages (migration
   // 26, brique activée) et événements à venir (migration 20), lus seulement pour un membre de ce CSE.
-  const [tuiles, rubriques, annonce, avantages, evenements, plateforme, aFaire] = await Promise.all([
+  const [tuiles, rubriques, election, annonce, avantages, evenements, plateforme, aFaire] = await Promise.all([
     tuilesDuCse(),
     rubriquesOfficiellesDuCse(),
+    // Prochaines élections (migration 30) : sur la carte « Vos élus », si la rubrique est active.
+    getModuleSession("elus").then((s) => (s ? prochaineElectionDuCse(s) : null)),
     annonceDuCse(),
     getModuleSession("avantages").then((s) => (s ? avantagesAccueil(s) : null)),
     evenementsAccueil(session),
@@ -118,7 +122,11 @@ async function Contenu() {
       {/* Mes avantages : section à part des jeux, seulement si la brique est activée. */}
       {avantages ? <AvantagesCse derniers={avantages.derniers} total={avantages.total} titre="Mes avantages" admin={admin} /> : null}
       {/* Votre CSE : espace officiel (élus…), seulement si une de ses rubriques est activée. */}
-      <VotreCse rubriques={rubriques} titre={majuscule(mots.votre)} />
+      <VotreCse
+        rubriques={rubriques}
+        titre={majuscule(mots.votre)}
+        notes={election ? { elus: `Élections le ${dateCourte(election.first_round)}` } : {}}
+      />
       <EvenementsCse evenements={evenements} />
     </EcranHub>
   );

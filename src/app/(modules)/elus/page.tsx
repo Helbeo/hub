@@ -1,11 +1,15 @@
-// /elus (migration 29) : « Vos élus » — contact du CSE, trombinoscope par mandat (titulaires,
+// /elus (migrations 29 et 30) : « Vos élus » — contact du CSE, élections à venir ou récentes
+// (dates, listes de candidats, professions de foi), trombinoscope par mandat (titulaires,
 // suppléants, représentants syndicaux ; fonction d'abord) et commissions. Lecture sous RLS,
 // filtrée sur le CSE ; tout le contenu est produit après exigerModule("elus").
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { BlocContact, CarteCommission, CarteElu, IconeElus } from "@/components/elus/carte-elu";
-import { commissionsDuCse, contactDuCse, elusDuCse } from "@/lib/elus";
+import { BlocElection } from "@/components/elus/election";
+import { commissionsDuCse, contactDuCse, electionsDuCse, elusDuCse } from "@/lib/elus";
+import { electionsAffichees } from "@/lib/elections-regles";
+import { aujourdhuiParis } from "@/lib/invitations";
 import { parMandat } from "@/lib/elus-regles";
 import { majuscule, motsClient } from "@/lib/clients-regles";
 import { exigerModule } from "@/lib/modules";
@@ -22,7 +26,14 @@ export default function PageElus() {
 async function Contenu() {
   const session = await exigerModule("elus");
   const mots = motsClient(session.tenant.kind);
-  const [elus, commissions, contact] = await Promise.all([elusDuCse(session), commissionsDuCse(session), contactDuCse(session)]);
+  const [elus, commissions, contact, elections] = await Promise.all([
+    elusDuCse(session),
+    commissionsDuCse(session),
+    contactDuCse(session),
+    electionsDuCse(session),
+  ]);
+  const aujourdhui = aujourdhuiParis(new Date());
+  const scrutins = electionsAffichees(elections, aujourdhui);
   const admin = session.membership.role === "admin";
   const groupes = parMandat(elus);
   const noms = new Map(elus.map((e) => [e.id, e.full_name]));
@@ -41,7 +52,7 @@ async function Contenu() {
           <h1 className="font-display text-[30px] leading-[1.1] font-extrabold tracking-[-0.02em] text-hub-text sm:text-[36px]">Vos élus</h1>
         </div>
         <p className="text-base text-hub-text-2">
-          Les élus qui vous représentent {mots.dans}, leurs commissions et comment les joindre.
+          Les élus qui vous représentent {mots.dans}, leurs commissions, comment les joindre et les prochaines élections.
         </p>
         {admin ? (
           <Link href="/admin/elus" className="self-start text-sm font-medium text-hub-mint-text underline-offset-4 hover:underline">
@@ -51,6 +62,10 @@ async function Contenu() {
       </section>
 
       {contact ? <BlocContact contact={contact} titre={`Contacter ${mots.le}`} /> : null}
+
+      {scrutins.map((e) => (
+        <BlocElection key={e.id} election={e} aujourdhui={aujourdhui} />
+      ))}
 
       {groupes.length === 0 ? (
         <p className="rounded-hub-card border border-dashed border-hub-line-strong bg-hub-surface p-5 text-sm text-hub-text-2">
