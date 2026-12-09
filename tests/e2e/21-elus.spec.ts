@@ -19,6 +19,15 @@ const PHOTO = Buffer.from(
   "base64",
 );
 
+/** Petit PDF (contrôlé par son en-tête « %PDF- »). */
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n");
+
+/** Date AAAA-MM-JJ dans N jours (heure de Paris). */
+function dansJours(jours: number): string {
+  const d = new Date(Date.now() + jours * 86_400_000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
 const depuisIp = (page: Page, ip: string) => page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
 
 async function seConnecter(page: Page, origine: string, email: string) {
@@ -146,6 +155,63 @@ test("l'admin publie les élus, une commission et le contact ; un membre les ret
   await expect(page.getByTestId("elu-admin").filter({ hasText: secretaire })).toHaveCount(0);
   await pm.goto(`${A}/elus`);
   await expect(pm.getByTestId("elu").filter({ hasText: secretaire })).toHaveCount(0);
+  await membre.close();
+});
+
+test("élections (migration 30) : l'admin publie une élection et une liste avec sa profession de foi, un membre les voit", async ({ page, browser }) => {
+  const titre = `Élections du CSE ${n}`;
+  const liste = `Liste unie ${n}`;
+  await depuisIp(page, "10.21.0.5");
+  await seConnecter(page, A, "admin@demo-a.test");
+
+  await page.goto(`${A}/admin/elus`);
+  await page.getByRole("link", { name: "Nouvelle élection" }).click();
+  const form = page.getByTestId("formulaire-election").filter({ visible: true });
+  await form.getByLabel("Titre").fill(titre);
+  await form.getByLabel("Premier tour").fill(dansJours(60));
+  await form.getByLabel(/Second tour/).fill(dansJours(74));
+  await form.getByLabel(/Modalités/).fill("Vote électronique, de 8 h à 18 h.");
+  await form.getByRole("button", { name: "Créer l'élection" }).click();
+  await page.waitForURL(/\/admin\/elus\/elections\/[0-9a-f-]{36}$/);
+  const pageElection = page.url();
+
+  // Liste de candidats avec sa profession de foi.
+  await page.getByRole("link", { name: "Nouvelle liste" }).click();
+  const formListe = page.getByTestId("formulaire-liste").filter({ visible: true });
+  await formListe.getByLabel("Nom de la liste").fill(liste);
+  await formListe.getByLabel(/Collège/).fill("Cadres");
+  await formListe.getByLabel("Candidats titulaires").fill("Chloé Durand, Logistique\nMarc Petit");
+  await formListe.getByLabel("Candidats suppléants").fill("Léa Roux");
+  await formListe.getByLabel("Profession de foi (PDF)").setInputFiles({ name: "profession.pdf", mimeType: "application/pdf", buffer: PDF });
+  await formListe.getByRole("button", { name: "Ajouter la liste" }).click();
+  await page.waitForURL(pageElection);
+  await expect(page.getByTestId("liste-admin").filter({ hasText: liste })).toContainText("Collège Cadres · 3 candidats · profession de foi");
+
+  // Un membre : date sur la carte de l'accueil, puis le bloc de l'élection.
+  const membre = await browser.newContext({ locale: "fr-FR", timezoneId: "Europe/Paris" });
+  const pm = await membre.newPage();
+  await depuisIp(pm, "10.21.0.6");
+  await seConnecter(pm, A, "membre@demo-a.test");
+  await expect(pm.getByTestId("section-votre-cse").getByTestId("note-rubrique")).toContainText("Élections le");
+  await pm.goto(`${A}/elus`);
+  const bloc = pm.getByTestId("election").filter({ hasText: titre });
+  await expect(bloc.getByTestId("etat-election")).toHaveText("À venir");
+  await expect(bloc.getByTestId("tours-election")).toContainText("1er tour");
+  await expect(bloc.getByTestId("tours-election")).toContainText("2nd tour");
+  await expect(bloc).toContainText("Vote électronique, de 8 h à 18 h.");
+  const carteListe = bloc.getByTestId("liste-candidats").filter({ hasText: liste });
+  await expect(carteListe).toContainText("Collège Cadres");
+  await expect(carteListe.getByRole("listitem")).toHaveText(["Chloé Durand (Logistique)", "Marc Petit", "Léa Roux"]);
+  await expect(carteListe.getByTestId("profession-de-foi")).toHaveAttribute("href", /elus-documents/);
+  await capturer(pm, "21-elections");
+
+  // Suppression de l'élection (listes et profession de foi comprises).
+  await page.getByRole("button", { name: "Supprimer l'élection" }).click();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await page.waitForURL(`${A}/admin/elus`);
+  await expect(page.getByTestId("election-admin").filter({ hasText: titre })).toHaveCount(0);
+  await pm.goto(`${A}/elus`);
+  await expect(pm.getByTestId("election").filter({ hasText: titre })).toHaveCount(0);
   await membre.close();
 });
 
