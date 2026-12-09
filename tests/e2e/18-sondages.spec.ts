@@ -32,10 +32,10 @@ test("l'admin crée un sondage, un membre vote et voit les résultats, l'admin c
   await page.waitForURL(`${A}/sondages/admin`);
   await page.getByRole("link", { name: "Nouveau sondage" }).click();
   await page.getByLabel("Question").fill(question);
-  await page.getByLabel("Choix 1").fill("Bowling");
-  await page.getByLabel("Choix 2").fill("Karting");
+  await page.getByLabel("Choix 1", { exact: true }).fill("Bowling");
+  await page.getByLabel("Choix 2", { exact: true }).fill("Karting");
   await page.getByRole("button", { name: "Ajouter un choix" }).click();
-  await page.getByLabel("Choix 3").fill("Escape game");
+  await page.getByLabel("Choix 3", { exact: true }).fill("Escape game");
   await page.getByRole("button", { name: "Publier le sondage" }).click();
   await page.waitForURL(/\/sondages\/admin\/[0-9a-f-]{36}$/);
   const adresseAdmin = page.url();
