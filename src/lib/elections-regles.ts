@@ -10,8 +10,12 @@ export const COLLEGE_MAX = 60;
 export const CANDIDAT_NOM_MAX = 80;
 export const CANDIDAT_POSTE_MAX = 80;
 export const CANDIDATS_MAX = 100;
-/** Profession de foi : PDF, 10 Mo au plus (égal au bucket). */
-export const DOCUMENT_MAX_OCTETS = 10 * 1024 * 1024;
+/**
+ * Profession de foi : PDF, 3,5 Mo au plus. Le bucket accepte 10 Mo, mais le fichier passe
+ * par une Server Action (limite de 4 Mo dans next.config.ts, 4,5 Mo par requête sur Vercel).
+ */
+export const DOCUMENT_MAX_OCTETS = 3.5 * 1024 * 1024;
+export const DOCUMENT_MAX_LIBELLE = "3,5 Mo";
 /** Bucket privé des documents de la rubrique (migration 30), un dossier par CSE. */
 export const BUCKET_DOCUMENTS = "elus-documents";
 /** Une élection reste affichée aux salariés jusqu'à 30 jours après son dernier tour. */

@@ -10,6 +10,7 @@ import { lienCse } from "@/lib/liens-cse";
 import { messageBienvenueAdmin, parametresClient, typeClient, type TypeClient } from "@/lib/clients-regles";
 import { demandeKollex, messageSuppressionKollex, type ResultatKollex } from "@/lib/kollex-regles";
 import { getSuperAdminSession } from "@/lib/super-admin";
+import { BUCKET_DOCUMENTS } from "@/lib/elections-regles";
 import { BUCKET_PHOTOS } from "@/lib/elus-regles";
 import { creerCseKollex, supprimerCseKollex } from "@/lib/supabase/kollex";
 import { BUCKET_IMAGES } from "@/lib/evenements-regles";
@@ -118,8 +119,9 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
   if (error) return { ok: false, erreur: messageErreurBase(error), sousDomaine };
   const r = data as { org_id: string; subdomain: string; members: number; accounts_deleted: number };
 
-  // Images des événements (migration 20) et photos des élus (migration 29) : dossier du client.
-  for (const bucket of [BUCKET_IMAGES, BUCKET_PHOTOS]) {
+  // Images des événements (migration 20), photos des élus (migration 29) et documents des élus
+  // (professions de foi, migration 30) : dossier du client.
+  for (const bucket of [BUCKET_IMAGES, BUCKET_PHOTOS, BUCKET_DOCUMENTS]) {
     try {
       const stockage = supabase.storage.from(bucket);
       for (;;) {

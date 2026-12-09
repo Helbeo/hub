@@ -1,4 +1,5 @@
-// /admin/elus (migration 29) : élus du CSE (par mandat), commissions et contact du CSE.
+// /admin/elus (migrations 29 et 30) : élus du CSE (par mandat), commissions, élections et
+// contact du CSE.
 // Rubrique non activée → introuvable. Lecture sous RLS, filtrée sur le CSE ; tout le
 // contenu est produit après exigerAdmin().
 import { Suspense } from "react";
@@ -9,7 +10,8 @@ import { FormulaireContact } from "@/components/admin/elus-admin";
 import { AvatarElu } from "@/components/elus/carte-elu";
 import { classeBouton, classeSection, classeTitre } from "@/components/ecran-cse";
 import { classePetitBouton } from "@/components/admin/commun";
-import { commissionsDuCse, contactDuCse, elusDuCse, rubriqueActive } from "@/lib/elus";
+import { commissionsDuCse, contactDuCse, electionsDuCse, elusDuCse, rubriqueActive } from "@/lib/elus";
+import { dateCourte } from "@/lib/elections-regles";
 import { libelleMandat, parMandat } from "@/lib/elus-regles";
 import { motsClient } from "@/lib/clients-regles";
 import { exigerAdmin } from "@/lib/espace-admin";
@@ -31,7 +33,12 @@ async function Contenu() {
   const session = await exigerAdmin();
   if (!(await rubriqueActive())) notFound();
   const mots = motsClient(session.tenant.kind);
-  const [elus, commissions, contact] = await Promise.all([elusDuCse(session), commissionsDuCse(session), contactDuCse(session)]);
+  const [elus, commissions, contact, elections] = await Promise.all([
+    elusDuCse(session),
+    commissionsDuCse(session),
+    contactDuCse(session),
+    electionsDuCse(session),
+  ]);
   const noms = new Map(elus.map((e) => [e.id, e.full_name]));
 
   return (
@@ -44,7 +51,7 @@ async function Contenu() {
         </Link>
       </div>
       <p className="text-sm text-muted-foreground">
-        Les élus, les commissions et le contact saisis ici s&apos;affichent dans « Vos élus », depuis la section « Votre {mots.nom} » de
+        Les élus, les commissions, les élections et le contact saisis ici s&apos;affichent dans « Vos élus », depuis la section « Votre {mots.nom} » de
         l&apos;accueil. Seuls les salariés connectés les voient.
       </p>
 
@@ -98,6 +105,44 @@ async function Contenu() {
                       {[
                         `${c.membres.length} membre${c.membres.length > 1 ? "s" : ""}`,
                         c.president ? `présidence : ${noms.get(c.president) ?? "?"}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden className="size-5 shrink-0 text-kl-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className={classeSection}>Élections</h2>
+          <Link href="/admin/elus/elections/nouvelle" className={classePetitBouton}>
+            <Plus aria-hidden className="size-4" />
+            Nouvelle élection
+          </Link>
+        </div>
+        <p className="text-sm text-kl-text-2">
+          Une élection reste affichée aux salariés jusqu&apos;à 30 jours après son dernier tour.
+        </p>
+        {elections.length === 0 ? (
+          <p className="rounded-kl-panel bg-kl-surface p-4 text-sm text-kl-text-2">Aucune élection pour le moment.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-kl-line rounded-kl-panel bg-kl-surface" data-testid="elections-admin">
+            {elections.map((e) => (
+              <li key={e.id}>
+                <Link href={`/admin/elus/elections/${e.id}`} className={classeLigne} data-testid="election-admin">
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate font-medium">{e.title}</span>
+                    <span className="text-[13px] text-kl-muted">
+                      {[
+                        `${e.second_round ? "1er tour" : "Scrutin"} le ${dateCourte(e.first_round)}`,
+                        e.second_round ? `2nd tour le ${dateCourte(e.second_round)}` : null,
+                        `${e.listes.length} liste${e.listes.length > 1 ? "s" : ""}`,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
