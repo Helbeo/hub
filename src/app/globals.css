@@ -77,6 +77,11 @@
   --color-mod-idees-on: var(--mod-idees-on);
   --color-mod-idees-soft: var(--mod-idees-soft);
   --color-mod-idees-text: var(--mod-idees-text);
+  --color-mod-annonces: var(--mod-annonces);
+  --color-mod-annonces-2: var(--mod-annonces-2);
+  --color-mod-annonces-on: var(--mod-annonces-on);
+  --color-mod-annonces-soft: var(--mod-annonces-soft);
+  --color-mod-annonces-text: var(--mod-annonces-text);
 
   --radius-kl-control: var(--kl-radius-control);
   --radius-kl-panel: var(--kl-radius-panel);
