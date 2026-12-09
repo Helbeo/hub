@@ -25,7 +25,7 @@ Exceptions assumées à la règle « tout par migration » : ces réglages ne so
 
 | Réglage | Où | Valeur | Équivalent local | Depuis |
 |---|---|---|---|---|
-| Schémas exposés par l'API | **Project Settings → Data API → Exposed schemas** (ou **Integrations → Data API → Settings**) | `platform`, `pronos` (P1, à ajouter avant `db:push:dev` de la migration 9) `jargo` (J1, à ajouter avant `db:push:dev` de la migration 12) et `idees` (Boîte à idées, à ajouter avant la migration 27) : **retirer `public`** (T1) et **`graphql_public`** (T3) | `[api] schemas` | T1, T3 (03/12/2026), P1 (05/12/2026), J1 (06/12/2026) |
+| Schémas exposés par l'API | **Project Settings → Data API → Exposed schemas** (ou **Integrations → Data API → Settings**) | `platform`, `pronos` (P1, à ajouter avant `db:push:dev` de la migration 9) `jargo` (J1, à ajouter avant `db:push:dev` de la migration 12) `idees` (Boîte à idées, à ajouter avant la migration 27) et `avantages` (brique « Mes avantages », à ajouter juste après la migration 26 : le schéma doit exister pour apparaître dans la liste) : **retirer `public`** (T1) et **`graphql_public`** (T3) | `[api] schemas` | T1, T3 (03/12/2026), P1 (05/12/2026), J1 (06/12/2026), migration 26 (09/12/2026) |
 | Chemin de recherche supplémentaire | même page, **Extra search path** | `extensions` uniquement : **retirer `public`** | `[api] extra_search_path` | T1 (03/12/2026) |
 
 Ne jamais exposer `platform_private`, `pronos_private` `jargo_private` ni `idees_private` (fonctions d'aide RLS), `public` ni `graphql_public` ; ne pas activer l'extension `pg_graphql` (**Database → Extensions**) : le HUB n'utilise pas GraphQL.
