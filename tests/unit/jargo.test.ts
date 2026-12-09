@@ -6,7 +6,11 @@ import {
   BADGES,
   CLAVIER,
   CODES_BADGES,
+  FAMILLE_BADGE,
+  badgesACelebrer,
   badgesDuJour,
+  badgesVus,
+  lireBadgesVus,
   lireResume,
   ordinal,
   phrasesComparaison,
@@ -210,4 +214,28 @@ test("badges : catalogue complet, badges gagnés le jour donné", () => {
     { code: "un_coup" as const, nombre: 1, dernierJour: "2026-12-01" },
   ];
   assert.deepEqual(badgesDuJour(badges, "2026-12-07"), ["premier"]);
+});
+
+test("badges : chaque badge a une famille (couleur de sa médaille)", () => {
+  assert.deepEqual(Object.keys(FAMILLE_BADGE).sort(), [...CODES_BADGES].sort());
+});
+
+test("badges débloqués : seulement les nouveaux depuis la dernière visite", () => {
+  const badges = [
+    { code: "serie_3" as const, nombre: 1, dernierJour: "2026-12-07" },
+    { code: "premier" as const, nombre: 3, dernierJour: "2026-12-07" },
+    { code: "un_coup" as const, nombre: 1, dernierJour: "2026-12-01" },
+  ];
+  assert.deepEqual(badgesACelebrer(badges, {}), ["premier", "un_coup", "serie_3"], "ordre du catalogue");
+  assert.deepEqual(badgesACelebrer(badges, badgesVus(badges)), [], "rien de neuf");
+  assert.deepEqual(badgesACelebrer(badges, { premier: 2, un_coup: 1, serie_3: 1 }), ["premier"], "obtenu une fois de plus");
+  assert.deepEqual(badgesACelebrer([], { premier: 2 }), []);
+});
+
+test("badges vus : lecture prudente de la mémoire du navigateur", () => {
+  assert.equal(lireBadgesVus(null), null);
+  assert.equal(lireBadgesVus("pas du json"), null);
+  assert.equal(lireBadgesVus("[1,2]"), null);
+  assert.deepEqual(lireBadgesVus(JSON.stringify({ premier: 2, inconnu: 1, un_coup: -1, seul: "3" })), { premier: 2 });
+  assert.deepEqual(lireBadgesVus(JSON.stringify(badgesVus([{ code: "seul", nombre: 1, dernierJour: "2026-12-06" }]))), { seul: 1 });
 });

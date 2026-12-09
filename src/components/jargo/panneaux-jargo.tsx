@@ -1,45 +1,23 @@
 "use client";
 
-// Panneaux de JARGO (J2) : mot de la veille, le CSE aujourd'hui, mes statistiques, badges,
-// et la comparaison aux autres en fin de partie. Données : jargo.get_summary (comptes et
+// Panneaux de JARGO (J2) : mot de la veille, le CSE aujourd'hui, mes statistiques et la
+// comparaison aux autres en fin de partie (badges : badges-jargo.tsx). Données : jargo.get_summary (comptes et
 // rangs du CSE seulement ; jamais la solution du jour ni un mot essayé).
 // Sur ordinateur, ces panneaux encadrent le jeu ; sur téléphone, ils passent dessous.
 import type { ReactNode } from "react";
-import { CalendarCheck, CloudRain, Crown, Flame, Gem, Hourglass, Sunrise, Target, TrendingUp, Trophy, Zap, type LucideIcon } from "lucide-react";
+import { BadgesGagnes } from "@/components/jargo/badges-jargo";
 import { Barres, Chiffres } from "@/components/jargo/modales-jargo";
 import {
-  BADGES,
-  CODES_BADGES,
   ESSAIS_MAX,
-  formaterJour,
   ordinal,
   phrasesComparaison,
   pluriel,
-  type BadgeObtenu,
   type CodeBadge,
   type ResumeJargo,
   type ResumeJour,
   type StatsJargo,
 } from "@/lib/jargo-regles";
 import { cn } from "@/lib/utils";
-
-const ICONES: Record<CodeBadge, LucideIcon> = {
-  premier: Trophy,
-  un_coup: Target,
-  dernier_coup: Hourglass,
-  pas_trouve: CloudRain,
-  mieux_50: TrendingUp,
-  mieux_90: Crown,
-  deux_coups: Zap,
-  seul: Gem,
-  leve_tot: Sunrise,
-  serie_3: Flame,
-  serie_7: Flame,
-  serie_30: Flame,
-  fidele_10: CalendarCheck,
-  fidele_50: CalendarCheck,
-  fidele_100: CalendarCheck,
-};
 
 export function Carte({ titre, testId, className, children }: { titre: string; testId?: string; className?: string; children: ReactNode }) {
   return (
@@ -118,50 +96,6 @@ export function PanneauStats({ stats, className }: { stats: StatsJargo; classNam
   );
 }
 
-export function PanneauBadges({ badges }: { badges: readonly BadgeObtenu[] }) {
-  const obtenus = new Map(badges.map((b) => [b.code, b]));
-  return (
-    <Carte titre={`Mes badges (${obtenus.size}/${CODES_BADGES.length})`} testId="jargo-badges">
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-        {/* Obtenus d'abord, puis les autres, chacun dans l'ordre du catalogue. */}
-        {[...CODES_BADGES].sort((x, y) => Number(obtenus.has(y)) - Number(obtenus.has(x))).map((code) => {
-          const b = obtenus.get(code);
-          const Icone = ICONES[code];
-          return (
-            <li
-              key={code}
-              data-obtenu={b ? "oui" : "non"}
-              title={BADGES[code].description}
-              aria-label={`${BADGES[code].nom} : ${b ? `obtenu ${b.nombre} fois, dernière fois le ${formaterJour(b.dernierJour)}` : "pas encore obtenu"}. ${BADGES[code].description}`}
-              className={cn(
-                "flex items-center gap-2.5 rounded-kl-control border px-2.5 py-1.5",
-                b ? "border-jg-bien bg-kl-bg" : "border-kl-line opacity-55",
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-kl-pill",
-                  b ? "bg-jg-bien text-jg-on-bien" : "bg-kl-surface-2 text-kl-muted",
-                )}
-              >
-                <Icone className="size-4" />
-              </span>
-              <span aria-hidden className="flex min-w-0 flex-col">
-                <span className="text-[13px] leading-tight font-semibold text-kl-text">
-                  {BADGES[code].nom}
-                  {b ? <span className="ml-1.5 text-jg-bien">× {b.nombre}</span> : null}
-                </span>
-                <span className="text-[12px] leading-snug text-kl-muted">{BADGES[code].description}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </Carte>
-  );
-}
-
 /** Fin de partie : place dans le CSE, répartition du jour, badges gagnés aujourd'hui. */
 export function ComparaisonFin({ jour, nouveaux, essais }: { jour: ResumeJour; nouveaux: CodeBadge[]; essais: number | null }) {
   const phrases = jour.moi ? phrasesComparaison(jour.moi) : [];
@@ -172,22 +106,7 @@ export function ComparaisonFin({ jour, nouveaux, essais }: { jour: ResumeJour; n
           {p}
         </p>
       ))}
-      {nouveaux.length ? (
-        <div className="flex flex-wrap justify-center gap-2 lg:justify-start" aria-label="Badges gagnés aujourd'hui">
-          {nouveaux.map((code) => {
-            const Icone = ICONES[code];
-            return (
-              <span
-                key={code}
-                className="flex items-center gap-1.5 rounded-kl-pill bg-jg-bien px-3 py-1 text-[13px] font-semibold text-jg-on-bien"
-              >
-                <Icone aria-hidden className="size-4" />
-                Badge : {BADGES[code].nom}
-              </span>
-            );
-          })}
-        </div>
-      ) : null}
+      <BadgesGagnes codes={nouveaux} />
       {jour.finies > 0 ? (
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold text-kl-text-2">
