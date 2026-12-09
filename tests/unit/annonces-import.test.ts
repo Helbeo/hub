@@ -25,7 +25,7 @@ test("lien collé : http(s) d'un site public seulement", () => {
   assert.ok(autre.ok && autre.valeur.site === "autre");
   for (const mauvais of [
     "", "pas un lien", "ftp://exemple.com/a", "file:///etc/passwd", "javascript:alert(1)",
-    "https://user:mdp@exemple.com/", "https://exemple.com:8080/", "http://localhost/", "http://localhost:3000/",
+    "https://user:mdp@exemple.fr/", "https://exemple.com:8080/", "http://localhost/", "http://localhost:3000/",
     "http://127.0.0.1/", "http://169.254.169.254/latest/meta-data/", "http://[::1]/", "http://10.0.0.1/",
     "http://intranet/", "http://imprimante.local/", "http://x.internal/", "http://2130706433/", "https://" + "a".repeat(500) + ".fr",
   ]) {

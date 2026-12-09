@@ -83,6 +83,17 @@ Dans le HUB, les inscriptions publiques sont fermées et un compte ne naît que 
 
 La clé ne quitte jamais le serveur : fichier `src/lib/supabase/admin.ts` marqué `server-only`, contrôle « aucune clé secrète côté navigateur » à chaque build, et test unitaire qui limite son usage à ces trois appels.
 
+### Création du CSE dans Kollex (facultatif, décision du 09/12/2026)
+
+Avec ces deux variables, « Nouveau client » avec la case **Kollex** crée aussi le CSE dans Kollex (même sous-domaine), sa « Collection de base » et le premier admin (rôle admin dès sa première connexion sur Kollex). Sans elles, le formulaire rappelle de le faire à part (`docs/sql/creer-cse.sql` de Kollex).
+
+| Nom | Valeur | Secret ? |
+|---|---|---|
+| `KOLLEX_SUPABASE_URL` | l'URL du projet Supabase de **Kollex** (kollek-dev aujourd'hui), `https://<projet>.supabase.co` | Non |
+| `KOLLEX_SECRET_KEY` | la clé `sb_secret_…` de **Kollex** (*projet Kollex → Project Settings → API Keys*) | **Oui** : cocher **Sensitive** |
+
+La clé de Kollex n'est lue que par `src/lib/supabase/kollex.ts` (`server-only`, contrôlé à chaque build). Une URL identique à celle du HUB est refusée.
+
 ⚠️ **Ne jamais mettre sur Vercel** : le jeton d'accès Supabase (`SUPABASE_ACCESS_TOKEN`, réservé aux scripts), ni une clé secrète dans une variable `NEXT_PUBLIC_*`.
 
 ## 5. Ce que fait le build si une variable manque

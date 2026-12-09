@@ -7,9 +7,11 @@
 //   2. le code de l'application (src/) lit SUPABASE_SECRET_KEY ou parle de service_role
 //      ailleurs que dans src/lib/supabase/admin.ts (T5b), seul module autorisé, qui doit
 //      commencer par import "server-only" (tout import côté navigateur fait échouer le build) ;
+//      Même règle pour KOLLEX_SECRET_KEY (clé secrète de la base de Kollex, décision du
+//      09/12/2026) : lue seulement par src/lib/supabase/kollex.ts, avec son propre marqueur ;
 //   3. le code envoyé au navigateur (.next/static) contient une clé secrète
 //      (« sb_secret_… », un jeton service_role ou la valeur de SUPABASE_SECRET_KEY),
-//      ou le marqueur du module admin.ts (le module lui-même est arrivé côté navigateur).
+//      ou le marqueur du module admin.ts ou kollex.ts (le module est arrivé côté navigateur).
 // Il vérifie aussi que la clé publique est bien une clé publique.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -50,20 +52,26 @@ if (pub && !pub.startsWith("sb_publishable_") && jwtRole(pub) !== "anon") {
 // 2. Code de l'application
 const ADMIN_MODULE = join("src", "lib", "supabase", "admin.ts");
 const ADMIN_MARKER = "hub-admin-serveur-uniquement";
+const KOLLEX_MODULE = join("src", "lib", "supabase", "kollex.ts");
+const KOLLEX_MARKER = "hub-kollex-serveur-uniquement";
 for (const file of walk("src", [".ts", ".tsx", ".js", ".jsx", ".mjs"])) {
   const text = readFileSync(file, "utf8");
-  if (file === ADMIN_MODULE) {
+  for (const [module, marker] of [[ADMIN_MODULE, ADMIN_MARKER], [KOLLEX_MODULE, KOLLEX_MARKER]]) {
+    if (file !== module) continue;
     if (!/^import "server-only";$/m.test(text)) problems.push(`${file} doit contenir import "server-only"`);
-    if (!text.includes(`"${ADMIN_MARKER}"`)) problems.push(`${file} doit contenir son marqueur « ${ADMIN_MARKER} »`);
-    continue;
+    if (!text.includes(`"${marker}"`)) problems.push(`${file} doit contenir son marqueur « ${marker} »`);
   }
-  if (/SUPABASE_SECRET_KEY|SERVICE_ROLE_KEY|service_role|sb_secret_/.test(text)) {
+  if (file !== ADMIN_MODULE && /SUPABASE_SECRET_KEY|SERVICE_ROLE_KEY|service_role|sb_secret_/.test(text)) {
     problems.push(`${file} fait référence à la clé secrète : seul ${ADMIN_MODULE} peut l'utiliser`);
+  }
+  if (file !== KOLLEX_MODULE && /KOLLEX_SECRET_KEY/.test(text)) {
+    problems.push(`${file} fait référence à la clé secrète de Kollex : seul ${KOLLEX_MODULE} peut l'utiliser`);
   }
 }
 
 // 3. Code envoyé au navigateur
 const secret = process.env.SUPABASE_SECRET_KEY;
+const secretKollex = process.env.KOLLEX_SECRET_KEY;
 const clientFiles = walk(".next/static", [".js", ".json", ".html", ".txt"]);
 if (!clientFiles.length) problems.push("dossier .next/static introuvable : lancez ce contrôle après « next build »");
 for (const file of clientFiles) {
@@ -72,7 +80,9 @@ for (const file of clientFiles) {
   // apparaît dans la bibliothèque Supabase (reconnaissance du type de clé) : sans danger.
   if (/sb_secret_[A-Za-z0-9_-]{16,}/.test(text)) problems.push(`${file} contient une clé « sb_secret_… »`);
   if (secret && secret.length > 10 && text.includes(secret)) problems.push(`${file} contient la valeur de SUPABASE_SECRET_KEY`);
+  if (secretKollex && secretKollex.length > 10 && text.includes(secretKollex)) problems.push(`${file} contient la valeur de KOLLEX_SECRET_KEY`);
   if (text.includes(ADMIN_MARKER)) problems.push(`${file} contient le module ${ADMIN_MODULE} (serveur uniquement)`);
+  if (text.includes(KOLLEX_MARKER)) problems.push(`${file} contient le module ${KOLLEX_MODULE} (serveur uniquement)`);
   for (const m of text.matchAll(/eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/g)) {
     if (jwtRole(m[0]) === "service_role") problems.push(`${file} contient un jeton service_role`);
   }
