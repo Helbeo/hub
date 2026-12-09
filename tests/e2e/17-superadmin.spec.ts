@@ -4,6 +4,8 @@
 // de connexion aux bons mots (« entreprise »), et le premier admin y entre comme admin.
 // Ailleurs : /superadmin et /plateforme introuvables ; un compte qui n'est pas super-admin
 // ne reçoit aucun e-mail sur admin.<domaine>, et n'y entre pas.
+// Le premier admin suit la visite guidée de l'administration (migration 24) : les admins
+// du seed l'ont déjà faite (supabase/seed.sql).
 // Seed local : super@demo-a.test (admin de demo-a et super-admin), admin@demo-a.test,
 // membre@demo-a.test. Le sous-domaine est unique à chaque exécution.
 import { expect, test, type Page } from "@playwright/test";
@@ -115,6 +117,10 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await expect(visiteur.getByRole("link", { name: "Administration" })).toBeVisible();
   await expect(visiteur.getByTestId("nom-module")).toHaveText(["PRONOS"]);
   await expect(visiteur.getByRole("link", { name: "Clients" })).toHaveCount(0);
+
+  // Visite guidée de l'administration (migration 24), à la première connexion du premier
+  // admin : accueil (bouton « Administration »), puis chaque menu sur sa page.
+  await visiteGuidee(visiteur);
   await visiteur.close();
 
   // Côté super-admin : 1 membre, dont 1 admin ; plus d'invitation en cours.
@@ -126,3 +132,58 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(page).toHaveURL(`${PLATEFORME}/connexion`);
 });
+
+/** Visite guidée : étapes et pages, Précédent, Passer (retenu par la base), relance. */
+async function visiteGuidee(p: Page) {
+  // Rôle « dialog » : seules les cartes visibles (Next garde les pages déjà vues, masquées).
+  const carte = p.getByTestId("visite-admin").getByRole("dialog");
+  await expect(carte).toHaveAttribute("data-etape", "bienvenue");
+  await expect(carte.getByRole("heading", { name: "Bienvenue dans votre espace admin" })).toBeVisible();
+  await expect(carte).toContainText("de l'entreprise");
+  await expect(carte).toContainText("1 / 7");
+  await capturer(p, "18-visite-accueil");
+  await carte.getByRole("button", { name: "Commencer" }).click();
+  await expect(p).toHaveURL(`${NOUVEAU}/admin/invitations`);
+  await expect(carte).toHaveAttribute("data-etape", "invitations");
+  await capturer(p, "18-visite-invitations");
+
+  const suite: [string, string][] = [
+    ["membres", "/admin/membres"],
+    ["message", "/admin/annonce"],
+    ["evenements", "/admin/evenements"],
+    ["pronos", "/admin/evenements"],
+    ["fin", "/admin/evenements"],
+  ];
+  for (const [etape, chemin] of suite) {
+    await carte.getByRole("button", { name: "Suivant" }).click();
+    await expect(carte).toHaveAttribute("data-etape", etape);
+    await expect(p).toHaveURL(`${NOUVEAU}${chemin}`);
+  }
+  await expect(carte.getByRole("button", { name: "Terminer" })).toBeVisible();
+  await carte.getByRole("button", { name: "Précédent" }).click();
+  await expect(carte).toHaveAttribute("data-etape", "pronos");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await capturer(p, "18-visite-mobile");
+  await p.setViewportSize({ width: 1280, height: 720 });
+
+  // Passer : la base le retient. Même dans un onglet neuf (rien de gardé), plus de visite.
+  await Promise.all([
+    p.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
+    carte.getByRole("button", { name: "Passer la visite" }).click(),
+  ]);
+  await expect(carte).toHaveCount(0);
+  await p.evaluate(() => window.sessionStorage.clear());
+  await p.goto(NOUVEAU);
+  await expect(p.getByRole("heading", { name: "Vos applications" })).toBeVisible();
+  await p.goto(`${NOUVEAU}/admin/invitations`);
+  await expect(p.getByRole("heading", { name: "Invitations", exact: true })).toBeVisible();
+  await expect(carte).toHaveCount(0);
+
+  // « Visite guidée » la relance depuis l'administration, sur l'accueil ; Échap la ferme.
+  await p.getByRole("button", { name: "Visite guidée" }).click();
+  await expect(p).toHaveURL(`${NOUVEAU}/`);
+  await expect(carte).toHaveAttribute("data-etape", "bienvenue");
+  await p.keyboard.press("Escape");
+  await expect(carte).toHaveCount(0);
+}
+

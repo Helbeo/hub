@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { messageErreurBase } from "@/lib/invitations";
 import { getSession } from "@/lib/session";
+import { estAdminDuCse } from "@/lib/session-state";
 import { createClient } from "@/lib/supabase/server";
 
 /** Déconnexion sur CE sous-domaine seulement (les sessions des autres CSE restent ouvertes). */
@@ -31,4 +32,17 @@ export async function changerInscription(eventId: string, inscrire: boolean): Pr
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   refresh();
   return { ok: true, inscrit: (data as { registered?: boolean } | null)?.registered === true };
+}
+
+/**
+ * Visite guidée de l'administration (migration 24) : terminée ou passée. La base la
+ * retient pour l'admin connecté (finish_admin_tour) : elle ne s'affichera plus.
+ * Session vérifiée d'abord : admin du CSE de l'adresse.
+ */
+export async function terminerVisiteAdmin(): Promise<{ ok: boolean }> {
+  const session = await getSession();
+  if (!estAdminDuCse(session)) return { ok: false };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("finish_admin_tour");
+  return { ok: !error };
 }
