@@ -171,7 +171,7 @@ async function visiteGuidee(p: Page) {
     p.waitForResponse((r) => r.request().method() === "POST" && r.ok()),
     carte.getByRole("button", { name: "Passer la visite" }).click(),
   ]);
-  await expect(visite).toHaveCount(0);
+  await expect(visite, await etatVisite(p)).toHaveCount(0);
   await p.evaluate(() => window.sessionStorage.clear());
   await p.goto(NOUVEAU);
   await expect(p.getByRole("heading", { name: "Vos applications" })).toBeVisible();
@@ -185,4 +185,12 @@ async function visiteGuidee(p: Page) {
   await expect(carte).toHaveAttribute("data-etape", "bienvenue");
   await p.keyboard.press("Escape");
   await expect(visite).toHaveCount(0);
+}
+
+/** Diagnostic en cas d'échec : adresse, étape affichée et valeur gardée dans l'onglet. */
+async function etatVisite(p: Page) {
+  await p.waitForTimeout(500);
+  const etapes = await p.getByTestId("visite-admin").getByRole("dialog").evaluateAll((els) => els.map((e) => e.getAttribute("data-etape")));
+  const garde = await p.evaluate(() => window.sessionStorage.getItem("hub-visite-admin"));
+  return `visite après « Passer » : ${p.url()} étapes ${JSON.stringify(etapes)} gardé ${garde}`;
 }

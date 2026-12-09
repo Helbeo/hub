@@ -84,13 +84,15 @@ function useZone(cible: string | null): Zone | null {
 export function VisiteAdmin({ etapes, aFaire }: { etapes: EtapeVisite[]; aFaire: boolean }) {
   const garde = useGarde();
   const page = usePathname();
-  if (garde === SERVEUR) return null;
+  // Fermée dans ce composant dès « Passer » ou « Terminer », quoi que garde l'onglet.
+  const [fermee, setFermee] = useState(false);
+  if (garde === SERVEUR || fermee) return null;
   const n = etapeAffichee(etapes, page, garde, aFaire);
   if (n === null) return null;
-  return <Carte key={n} etapes={etapes} n={n} />;
+  return <Carte key={n} etapes={etapes} n={n} onFin={() => setFermee(true)} />;
 }
 
-function Carte({ etapes, n }: { etapes: EtapeVisite[]; n: number }) {
+function Carte({ etapes, n, onFin }: { etapes: EtapeVisite[]; n: number; onFin: () => void }) {
   const router = useRouter();
   const etape = etapes[n]!;
   const derniere = n === etapes.length - 1;
@@ -111,9 +113,10 @@ function Carte({ etapes, n }: { etapes: EtapeVisite[]; n: number }) {
   );
 
   const finir = useCallback(() => {
+    onFin();
     ecrire(VISITE_FINIE);
     void terminerVisiteAdmin().catch(() => {});
-  }, []);
+  }, [onFin]);
 
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
