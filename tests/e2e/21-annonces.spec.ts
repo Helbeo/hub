@@ -13,6 +13,9 @@ const A = `http://demo-a.${ROOT_DOMAIN}`;
 const B = `http://demo-b.${ROOT_DOMAIN}`;
 const n = Date.now();
 
+// Next.js garde les pages déjà visitées dans le document (masquées) : les contrôles visent la page affichée.
+const fiche = (page: Page) => page.getByTestId("page-annonce").filter({ visible: true });
+
 /** Petite image PNG (8 × 8 pixels). */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGNwODABK2IYWhIA/wJkAdfDNp0AAAAASUVORK5CYII=", "base64");
 
@@ -52,12 +55,12 @@ test("publier, partager, réserver, vendre, modifier et supprimer une annonce", 
   await page.waitForURL(/\/annonces\/[0-9a-f-]{36}$/);
   const adresse = page.url();
   await expect(page.getByRole("heading", { name: titre, level: 1 })).toBeVisible();
-  await expect(page.getByTestId("prix-annonce")).toHaveText(/^25\s€$/);
-  await expect(page.getByTestId("description-annonce")).toHaveText("Très bon état.\nNacelle comprise.");
-  await expect(page.getByTestId("galerie-annonce").getByRole("img")).toHaveCount(1);
-  await expect(page.getByTestId("vendeur-annonce")).toHaveText("vous");
+  await expect(fiche(page).getByTestId("prix-annonce")).toHaveText(/^25\s€$/);
+  await expect(fiche(page).getByTestId("description-annonce")).toHaveText("Très bon état.\nNacelle comprise.");
+  await expect(fiche(page).getByTestId("galerie-annonce").getByRole("img")).toHaveCount(1);
+  await expect(fiche(page).getByTestId("vendeur-annonce")).toHaveText("vous");
   await page.getByRole("button", { name: "Partager l'annonce" }).click();
-  await expect(page.getByTestId("lien-partage")).toHaveValue(adresse);
+  await expect(fiche(page).getByTestId("lien-partage")).toHaveValue(adresse);
   await capturer(page, "50-annonce");
 
   // Un collègue (l'admin de demo-a) ouvre le lien partagé, puis la vitrine du vendeur.
@@ -79,13 +82,13 @@ test("publier, partager, réserver, vendre, modifier et supprimer une annonce", 
 
   // Le vendeur la marque réservée : toujours sur le mur, avec la pastille.
   await page.getByRole("button", { name: "Marquer réservée" }).click();
-  await expect(page.getByTestId("etat-annonce")).toHaveText("Réservée");
+  await expect(fiche(page).getByTestId("etat-annonce")).toHaveText("Réservée");
   await pc.reload();
   await expect(pc.getByTestId("carte-annonce").filter({ hasText: titre }).getByTestId("etat-annonce")).toHaveText("Réservée");
 
   // Vendue : elle quitte le mur et la vitrine publique, reste dans « Ma vitrine ».
   await page.getByRole("button", { name: "Marquer vendue" }).click();
-  await expect(page.getByTestId("etat-annonce")).toHaveText("Vendue");
+  await expect(fiche(page).getByTestId("etat-annonce")).toHaveText("Vendue");
   await pc.reload();
   await expect(pc.getByTestId("carte-annonce").filter({ hasText: titre })).toHaveCount(0);
   await page.goto(`${A}/annonces`);
@@ -93,20 +96,20 @@ test("publier, partager, réserver, vendre, modifier et supprimer une annonce", 
   await expect(page.getByRole("heading", { name: "Ma vitrine", level: 1 })).toBeVisible();
   await expect(page.getByTestId("annonces-vendues").getByTestId("carte-annonce").filter({ hasText: titre })).toHaveCount(1);
   await page.getByRole("button", { name: "Partager ma vitrine" }).click();
-  await expect(page.getByTestId("lien-partage")).toHaveValue(/\/annonces\/vitrine\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("vitrine").filter({ visible: true }).getByTestId("lien-partage")).toHaveValue(/\/annonces\/vitrine\/[0-9a-f-]{36}$/);
   await capturer(page, "52-ma-vitrine");
 
   // Remise en vente et modification du prix.
   await page.getByTestId("annonces-vendues").getByTestId("carte-annonce").filter({ hasText: titre }).click();
   await page.getByRole("button", { name: "Remettre en vente" }).click();
-  await expect(page.getByTestId("etat-annonce")).toHaveCount(0);
+  await expect(fiche(page).getByTestId("etat-annonce")).toHaveCount(0);
   await page.getByRole("link", { name: "Modifier" }).click();
   await expect(page.getByLabel("Titre")).toHaveValue(titre);
   await expect(page.getByTestId("photos-annonce").getByRole("img")).toHaveCount(1);
   await page.getByLabel("Prix en euros").fill("20");
   await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
   await page.waitForURL(adresse);
-  await expect(page.getByTestId("prix-annonce")).toHaveText(/^20\s€$/);
+  await expect(fiche(page).getByTestId("prix-annonce")).toHaveText(/^20\s€$/);
 
   // Le collègue ne peut pas la modifier (page introuvable).
   await pc.goto(`${adresse}/modifier`);
@@ -117,7 +120,7 @@ test("publier, partager, réserver, vendre, modifier et supprimer une annonce", 
   await page.getByRole("button", { name: "Supprimer l'annonce" }).click();
   await page.getByRole("button", { name: "Supprimer", exact: true }).click();
   await page.waitForURL(/\/annonces\/vitrine\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId("carte-annonce").filter({ hasText: titre })).toHaveCount(0);
+  await expect(page.getByTestId("carte-annonce").filter({ hasText: titre, visible: true })).toHaveCount(0);
   await page.goto(adresse);
   await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 });
