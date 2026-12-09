@@ -39,8 +39,14 @@ select column_privs_are('platform', 'memberships', 'admin_tour_done_at', 'authen
   'authenticated : admin_tour_done_at en lecture seule');
 select column_privs_are('platform', 'memberships', 'admin_tour_done_at', 'anon', array[]::text[], 'anon : rien');
 
--- Au départ : visite à faire pour tout le monde.
-select is((select count(*)::int from platform.memberships where admin_tour_done_at is not null), 0, 'au départ : aucune visite faite');
+-- Au départ : visite à faire pour tous les comptes des CSE d'essai (le seed local, lui,
+-- marque ses admins : on ne compte que les CSE A et B des fixtures).
+create function tests.visites_faites() returns int
+language sql stable as $$
+  select count(*)::int from platform.memberships
+   where admin_tour_done_at is not null and org_id in (tests.id('a.org'), tests.id('b.org'))
+$$;
+select is(tests.visites_faites(), 0, 'au départ : aucune visite faite');
 
 -- -----------------------------------------------------------------------------
 -- 2. Refus : membre, compte sans CSE, visiteur ; écriture directe
@@ -63,7 +69,7 @@ select tests.logout();
 select ok(tests.visite('a.admin')->>'done_at' is not null, 'admin A : visite marquée');
 select ok(tests.visite_de('a.admin') is not null, 'admin A : date enregistrée');
 select is(tests.visite_de('b.admin'), null, 'admin B : visite toujours à faire (autre CSE)');
-select is((select count(*)::int from platform.memberships where admin_tour_done_at is not null), 1, 'une seule ligne modifiée');
+select is(tests.visites_faites(), 1, 'une seule ligne modifiée');
 
 update platform.memberships set admin_tour_done_at = '2026-01-01T00:00:00Z' where user_id = tests.id('a.admin');
 select is((tests.visite('a.admin')->>'done_at')::timestamptz, '2026-01-01T00:00:00Z'::timestamptz, 'deuxième appel : la première date est gardée');
