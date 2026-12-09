@@ -10,6 +10,23 @@ export type ResultatKollex =
   | { statut: "non_configure" }
   | { statut: "erreur"; erreur: string };
 
+/** Suppression du CSE côté Kollex, après la suppression du client dans le HUB. */
+export type SuppressionKollex = { statut: "supprime"; comptes: number } | { statut: "absent" } | { statut: "non_configure" } | { statut: "erreur" };
+
+/** Phrase ajoutée au message de suppression (vide si Kollex n'est pas relié). */
+export function messageSuppressionKollex(r: SuppressionKollex, sousDomaine: string): string {
+  switch (r.statut) {
+    case "supprime":
+      return ` Kollex : CSE ${sousDomaine} supprimé, avec ${r.comptes} compte${r.comptes > 1 ? "s" : ""}.`;
+    case "absent":
+      return " Kollex : aucun CSE à ce sous-domaine.";
+    case "erreur":
+      return ` Kollex : le CSE ${sousDomaine} n'a pas pu être supprimé ; à supprimer à part côté Kollex.`;
+    default:
+      return "";
+  }
+}
+
 /** Même règle que organizations.subdomain de Kollex. */
 const SOUS_DOMAINE_KOLLEX = /^[a-z0-9-]{3,40}$/;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;

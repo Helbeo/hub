@@ -32,6 +32,10 @@ const EXCEPTIONS = [
   `${join("src", "lib", "supabase", "kollex.ts")} : sets`,
   `${join("src", "lib", "supabase", "kollex.ts")} : profiles`,
   `${join("src", "lib", "supabase", "kollex.ts")} : profiles`,
+  `${join("src", "lib", "supabase", "kollex.ts")} : organizations`,
+  `${join("src", "lib", "supabase", "kollex.ts")} : profiles`,
+  `${join("src", "lib", "supabase", "kollex.ts")} : platform_admins`,
+  `${join("src", "lib", "supabase", "kollex.ts")} : organizations`,
   `${join("src", "lib", "super-admin.ts")} : platform_admins`,
   `${join("src", "lib", "super-admin.ts")} : modules`,
 ];

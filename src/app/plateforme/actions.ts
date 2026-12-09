@@ -8,9 +8,9 @@ import { refresh } from "next/cache";
 import { messageErreurBase, dateLongue } from "@/lib/invitations";
 import { lienCse } from "@/lib/liens-cse";
 import { messageBienvenueAdmin, parametresClient, typeClient, type TypeClient } from "@/lib/clients-regles";
-import { demandeKollex, type ResultatKollex } from "@/lib/kollex-regles";
+import { demandeKollex, messageSuppressionKollex, type ResultatKollex } from "@/lib/kollex-regles";
 import { getSuperAdminSession } from "@/lib/super-admin";
-import { creerCseKollex } from "@/lib/supabase/kollex";
+import { creerCseKollex, supprimerCseKollex } from "@/lib/supabase/kollex";
 import { BUCKET_IMAGES } from "@/lib/evenements-regles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -130,10 +130,13 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
     console.error(`Suppression d'un client, images : ${e instanceof Error ? e.message : "erreur"}`);
   }
 
+  // Kollex (base séparée) : son CSE de même sous-domaine est supprimé aussi (décision du 09/12/2026).
+  const kollex = messageSuppressionKollex(await supprimerCseKollex(r.subdomain), r.subdomain);
+
   refresh();
   const comptes = r.accounts_deleted;
   return {
     ok: true,
-    message: `Client « ${r.subdomain} » supprimé, avec ${comptes} compte${comptes > 1 ? "s" : ""} de salarié${comptes > 1 ? "s" : ""}.`,
+    message: `Client « ${r.subdomain} » supprimé, avec ${comptes} compte${comptes > 1 ? "s" : ""} de salarié${comptes > 1 ? "s" : ""}.${kollex}`,
   };
 }
