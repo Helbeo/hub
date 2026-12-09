@@ -1,4 +1,4 @@
-# Vos élus — rubrique ELUS (espace officiel « Votre CSE », 1re partie)
+# Vos élus — rubrique ELUS (espace officiel « Votre CSE », parties 1 et 2 : élus, élections)
 
 Statut : **réalisé sur la branche, en attente de relecture de Lucas (PR)**. Les règles de la section 2 sont des choix par défaut à confirmer (section 7). Rien n'est appliqué sur hub-dev avant fusion.
 
@@ -9,7 +9,7 @@ Statut : **réalisé sur la branche, en attente de relecture de Lucas (PR)**. Le
 > - Comptes rendus / PV des réunions…
 > - FAQ droits salariés : mutuelle, congés, accords d'entreprise… avec un assistant IA alimenté par les documents du CSE.
 
-Découpage proposé (5 PR) : **1. Vos élus** (cette PR, migration 29) ; 2. Élections et candidats ; 3. Comptes rendus et PV ; 4. Vos droits (Q&R + documents) ; 5. Assistant IA (fournisseur à valider avec Lucas).
+Découpage proposé : **1. Vos élus** (migration 29) et **2. Élections et candidats** (migration 30), réunis dans la même PR (même rubrique, même page) après le « enchaîne » de Lucas ; 3. Comptes rendus et PV ; 4. Vos droits (Q&R + documents) ; 5. Assistant IA (fournisseur à valider avec Lucas).
 
 Décision de Lucas (09/12/2026) : **rubrique par rubrique** — chaque partie est une brique activable séparément, réunies sur l'accueil sous une section « Votre CSE ».
 
@@ -80,3 +80,24 @@ Module du catalogue (`platform.modules` : `elus`, « Élus ») ; rubrique (`MODU
 6. Dans un autre navigateur, connecté comme **membre** de demo-a : sur l'accueil, la section **Votre CSE** (sous « Mes avantages ») montre la carte **Vos élus** → la page affiche le contact, la photo, la fonction, la commission et sa présidence. Cliquer sur l'e-mail ouvre la messagerie.
 7. Côté admin, retirer le 2ᵉ élu : il disparaît de la page et de la commission.
 8. Sur demo-b (rubrique non activée) : aucune section « Votre CSE », `/elus` affiche « introuvable ».
+
+## 10. Élections et candidats (migration 30 : `20261230000030_elections.sql`)
+
+Demande : « date des élections, liste des candidats aux élections ». Même rubrique (`elus`), même page `/elus`, mêmes droits.
+
+**Règles (choix par défaut, à confirmer)**
+- L'admin crée une **élection** : titre, date du 1er tour, date du 2nd tour (facultative), modalités, lien d'information ou de vote (https).
+- Pour chaque élection, des **listes de candidats** : nom (syndicat ou liste), collège, candidats **titulaires** et **suppléants** saisis un par ligne dans l'ordre de la liste (« Prénom Nom, poste »), **profession de foi en PDF** (3,5 Mo au plus).
+- Côté salariés : bloc de l'élection sur « Vos élus » (état « À venir / En cours / Terminée », dates, modalités, listes, lien vers la profession de foi) ; affiché jusqu'à **30 jours après le dernier tour**. La carte « Vos élus » de l'accueil affiche « Élections le … » tant que l'élection n'est pas passée.
+- Pas de vote dans le HUB (le scrutin se fait par le prestataire ou à l'urne : on donne le lien).
+
+**Base** : `elus.elections`, `elus.candidate_lists` (FK composite vers l'élection du même CSE), `elus.candidates` (FK composite vers la liste du même CSE, rang par candidature) ; bucket privé **`elus-documents`** (PDF, un dossier par CSE ; servira aussi aux comptes rendus). Fonctions (exceptions advisor 0029, liste fermée dans `83_elus.test.sql`) : `elus.save_election`, `elus.delete_election`, `elus.save_candidate_list`, `elus.delete_candidate_list` (admin, rubrique active, journalisées). Suppression d'un client : documents retirés du stockage.
+
+**Tests** : `supabase/tests/84_elections.test.sql` (51 contrôles), `tests/unit/elections.test.ts`, e2e `21-elus.spec.ts` (élection, liste et PDF, accueil, page, suppression).
+
+**Vérification manuelle (hub-dev, après fusion)**
+1. SQL Editor de **hub-dev** : coller `migrations-hub-dev/7-migration-30-elections.sql` → **Run** (après le fichier 6). Pas de nouveau schéma à exposer.
+2. Administration → **Élus** → **Nouvelle élection** : « Élections du CSE 2027 », 1er tour dans 2 mois, 2nd tour 15 jours après → **Créer l'élection**.
+3. **Nouvelle liste** : « Liste unie », collège « Cadres », deux titulaires (un par ligne), un suppléant, un PDF → **Ajouter la liste**.
+4. Comme membre : la carte « Vos élus » de l'accueil affiche « Élections le … » ; la page montre l'élection, la liste et le lien « Profession de foi (PDF) », qui ouvre le fichier.
+5. Supprimer l'élection : elle disparaît de la page.
