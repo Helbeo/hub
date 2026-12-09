@@ -23,7 +23,7 @@ async function seConnecter(page: Page, origine: string, email: string) {
 test("l'admin crée un sondage, un membre vote et voit les résultats, l'admin clôt puis supprime", async ({ page, browser }) => {
   test.setTimeout(120_000);
   const question = `Quelle sortie en janvier ${n} ?`;
-  await depuisIp(page, "10.19.0.1");
+  await depuisIp(page, "10.20.0.1");
   await seConnecter(page, A, "admin@demo-a.test");
 
   // Lien « Sondages » dans l'administration (module actif), puis création.
@@ -45,7 +45,7 @@ test("l'admin crée un sondage, un membre vote et voit les résultats, l'admin c
   // Un membre : tuile Sondages sur l'accueil, vote, résultats après son vote.
   const membre = await browser.newContext({ locale: "fr-FR", timezoneId: "Europe/Paris" });
   const pm = await membre.newPage();
-  await depuisIp(pm, "10.19.0.2");
+  await depuisIp(pm, "10.20.0.2");
   await seConnecter(pm, A, "membre@demo-a.test");
   await pm.getByTestId("tuile-module").filter({ hasText: "Sondages" }).click();
   await pm.waitForURL(`${A}/sondages`);
@@ -93,7 +93,7 @@ test("l'admin crée un sondage, un membre vote et voit les résultats, l'admin c
 });
 
 test("demo-b (module non activé) : ni tuile ni page Sondages", async ({ page }) => {
-  await depuisIp(page, "10.19.1.1");
+  await depuisIp(page, "10.20.1.1");
   await seConnecter(page, B, "admin@demo-b.test");
   await expect(page.getByTestId("tuile-module")).toHaveCount(0);
   await page.goto(`${B}/sondages`);

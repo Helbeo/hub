@@ -67,7 +67,7 @@ Module du catalogue (`platform.modules` : `sondages`, « Sondages »), activé p
 
 - `supabase/tests/81_sondages.test.sql` (104 contrôles) : listes fermées (tables, droits, fonctions), RLS partout, clés composites, contrôles de `save_poll`, vote simple et multiple, changement et retrait du vote, visibilité des résultats (après le vote, à la clôture, admin), clôture, date de fin passée, réouverture, choix figés, isolation A/B, compte sans CSE, anon, super-admin, départ d'un membre, module suspendu, suppression, journal.
 - `tests/unit/sondages.test.ts` (règles), `modules.test.ts` (tuile), `design-tokens.test.ts` (contrastes de la brique).
-- `tests/e2e/19-sondages.spec.ts` : création, vote, changement de vote, totaux côté admin, clôture, suppression ; demo-b sans accès.
+- `tests/e2e/20-sondages.spec.ts` : création, vote, changement de vote, totaux côté admin, clôture, suppression ; demo-b sans accès.
 
 ## 9. Vérification manuelle (Lucas, sur hub-dev, après fusion)
 
