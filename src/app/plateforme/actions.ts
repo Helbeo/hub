@@ -22,6 +22,8 @@ export type ClientCree = {
   email: string;
   expireLe: string;
   message: string;
+  /** Kollex coché : à créer à part côté Kollex (base séparée). */
+  avecKollex: boolean;
 };
 
 export type ResultatCreation = { ok: true; client: ClientCree } | { ok: false; erreur: string } | null;
@@ -49,6 +51,7 @@ export async function creerClient(_precedent: ResultatCreation, formData: FormDa
       lienConnexion,
       email: p.valeur.p_admin_email,
       expireLe,
+      avecKollex: p.valeur.p_modules.includes("kollex"),
       message: messageBienvenueAdmin({ nom: p.valeur.p_name, lien: lienConnexion ?? r.subdomain, email: p.valeur.p_admin_email, expireLe }),
     },
   };

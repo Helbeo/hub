@@ -9,6 +9,7 @@ import Link from "next/link";
 import { creerClient, type ResultatCreation } from "@/app/plateforme/actions";
 import { Copier, Lien } from "@/components/admin/commun";
 import { classeBouton, classeBoutonSecondaire, classeChamp, classeLibelle, classeSection } from "@/components/ecran-cse";
+import { MODULES_EXTERNES } from "@/lib/modules-regles";
 import { COULEUR_PAR_DEFAUT, TYPES_CLIENT, libelleType, suggestionSousDomaine, type TypeClient } from "@/lib/clients-regles";
 import type { ModuleCatalogue } from "@/lib/super-admin";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,7 @@ export function FormulaireClient({ modules, domaine }: { modules: ModuleCatalogu
             Aucun e-mail n&apos;est envoyé automatiquement : le code de connexion part quand la personne saisit son adresse sur la page de connexion.
           </p>
         </div>
+        {c.avecKollex ? <RappelKollex sousDomaine={c.sousDomaine} testId="rappel-kollex-cree" /> : null}
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link href="/" className={cn(classeBouton, "sm:w-auto sm:px-6")}>Voir les clients</Link>
           <a href="/nouveau" className={cn(classeBoutonSecondaire, "sm:w-auto sm:px-6")}>Créer un autre client</a>
@@ -183,6 +185,7 @@ function Formulaire({
           ))}
         </div>
         <p className="text-xs text-kl-muted">Les applications ouvertes aux salariés. Modifiable plus tard.</p>
+        {choisis.includes("kollex") ? <RappelKollex sousDomaine={sd} testId="rappel-kollex" /> : null}
       </fieldset>
 
       <div className="flex flex-col gap-1.5">
@@ -208,5 +211,20 @@ function Formulaire({
         {enCours ? "Création…" : type === "cse" ? "Créer le CSE" : "Créer la société"}
       </button>
     </form>
+  );
+}
+
+/**
+ * Kollex a sa propre base et ses propres comptes (en attendant sa migration dans le
+ * HUB) : créer le client ici n'y crée rien. Sans création côté Kollex, la tuile ouvre
+ * une page « Ce CSE n'existe pas ».
+ */
+function RappelKollex({ sousDomaine, testId }: { sousDomaine: string; testId: string }) {
+  const adresse = `${sousDomaine || "<sous-domaine>"}.${MODULES_EXTERNES.kollex}`;
+  return (
+    <p role="note" data-testid={testId} className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
+      <strong className="text-kl-text">À faire à part pour Kollex :</strong> créer le CSE sur Kollex avec le même sous-domaine ({adresse}).
+      Le HUB ne le crée pas ; sans cela, la tuile Kollex affiche « Ce CSE n&apos;existe pas ». Le premier admin se connecte aussi une première fois sur Kollex.
+    </p>
   );
 }

@@ -71,6 +71,11 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await page.getByLabel("Sous-domaine").fill(SOUS_DOMAINE);
   // Rôle précis : l'accueil, gardé caché par Next.js (Activity), a aussi un lien « PRONOS ».
   await page.getByRole("checkbox", { name: "PRONOS" }).check();
+  // Kollex (base séparée) : cocher affiche le rappel de création côté Kollex.
+  await page.getByRole("checkbox", { name: "Kollex" }).check();
+  await expect(page.getByTestId("rappel-kollex")).toContainText(`${SOUS_DOMAINE}.kollex.fr`);
+  await page.getByRole("checkbox", { name: "Kollex" }).uncheck();
+  await expect(page.getByTestId("rappel-kollex")).toHaveCount(0);
   await page.getByLabel("Adresse e-mail du premier admin").fill(ADMIN);
 
   // Refus lisible (domaine grand public), les champs restent remplis.
