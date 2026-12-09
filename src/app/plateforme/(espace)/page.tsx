@@ -10,6 +10,7 @@ import { Squelette } from "@/components/squelette";
 import { dateLongue } from "@/lib/invitations";
 import { lienCse } from "@/lib/liens-cse";
 import { exigerSuperAdmin, lireCatalogueModules, lireClients } from "@/lib/super-admin";
+import { kollexConfigure } from "@/lib/supabase/kollex";
 import { cn } from "@/lib/utils";
 
 export default function PageClients() {
@@ -56,7 +57,7 @@ async function Contenu() {
         </div>
         <Link href="/nouveau" className={cn(classeBouton, "sm:w-auto sm:px-6")}>Nouveau client</Link>
       </div>
-      <ListeClients clients={affiches} />
+      <ListeClients clients={affiches} kollexAuto={kollexConfigure()} />
     </>
   );
 }

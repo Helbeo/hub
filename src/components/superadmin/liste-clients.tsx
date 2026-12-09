@@ -29,7 +29,7 @@ export type ClientAffiche = {
 
 type ActionSuppression = (formData: FormData) => void;
 
-export function ListeClients({ clients }: { clients: ClientAffiche[] }) {
+export function ListeClients({ clients, kollexAuto = false }: { clients: ClientAffiche[]; kollexAuto?: boolean }) {
   // État de la suppression gardé ici : la carte du client supprimé disparaît, le message reste.
   const [suppression, supprimer, enCours] = useActionState<ResultatSuppression, FormData>(supprimerClient, null);
   return (
@@ -40,7 +40,7 @@ export function ListeClients({ clients }: { clients: ClientAffiche[] }) {
       ) : (
         <ul className="flex flex-col gap-4">
           {clients.map((c) => (
-            <CarteClient key={c.id} client={c} supprimer={supprimer} enCours={enCours}
+            <CarteClient key={c.id} client={c} supprimer={supprimer} enCours={enCours} kollexAuto={kollexAuto}
               erreur={suppression && !suppression.ok && suppression.sousDomaine === c.sousDomaine ? suppression.erreur : null} />
           ))}
         </ul>
@@ -49,7 +49,7 @@ export function ListeClients({ clients }: { clients: ClientAffiche[] }) {
   );
 }
 
-function CarteClient({ client: c, supprimer, enCours, erreur }: { client: ClientAffiche; supprimer: ActionSuppression; enCours: boolean; erreur: string | null }) {
+function CarteClient({ client: c, supprimer, enCours, erreur, kollexAuto }: { client: ClientAffiche; supprimer: ActionSuppression; enCours: boolean; erreur: string | null; kollexAuto: boolean }) {
   return (
     <li className="flex flex-col gap-4 rounded-kl-panel bg-kl-surface p-4 sm:p-5" data-testid="client" data-sous-domaine={c.sousDomaine}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -85,7 +85,7 @@ function CarteClient({ client: c, supprimer, enCours, erreur }: { client: Client
         <Reinviter sousDomaine={c.sousDomaine} libelle={c.invitation || c.admins > 0 ? "Inviter un autre admin" : "Inviter le premier admin"} />
       </div>
 
-      <Supprimer client={c} action={supprimer} enCours={enCours} erreur={erreur} />
+      <Supprimer client={c} action={supprimer} enCours={enCours} erreur={erreur} kollexAuto={kollexAuto} />
     </li>
   );
 }
@@ -121,7 +121,7 @@ function Reinviter({ sousDomaine, libelle }: { sousDomaine: string; libelle: str
 }
 
 /** Suppression : irréversible, confirmée en saisissant à nouveau l'adresse (sous-domaine) du client. */
-function Supprimer({ client: c, action, enCours, erreur }: { client: ClientAffiche; action: ActionSuppression; enCours: boolean; erreur: string | null }) {
+function Supprimer({ client: c, action, enCours, erreur, kollexAuto }: { client: ClientAffiche; action: ActionSuppression; enCours: boolean; erreur: string | null; kollexAuto: boolean }) {
   const id = `confirmation-${c.sousDomaine}`;
   return (
     <details className="group border-t border-kl-line pt-4" open={erreur !== null || undefined}>
@@ -130,6 +130,7 @@ function Supprimer({ client: c, action, enCours, erreur }: { client: ClientAffic
         <p className="text-sm text-kl-text-2">
           Tout sera effacé, sans retour possible : le client, ses données (modules, événements, PRONOS, JARGO…) et les comptes de
           ses {c.membres} membre{c.membres > 1 ? "s" : ""}.
+          {kollexAuto ? ` Dans Kollex aussi : le CSE ${c.sousDomaine}.kollex.fr, ses joueurs et leurs collections.` : null}
         </p>
         <input type="hidden" name="sous_domaine" value={c.sousDomaine} />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">

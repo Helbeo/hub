@@ -109,7 +109,10 @@ test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"serve
   const fichiers = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? fichiers(join(dir, f)) : [join(dir, f)]));
   const admin = join("src", "lib", "supabase", "admin.ts");
-  const lecteurs = fichiers("src").filter((f) => /SUPABASE_SECRET_KEY|service_role|auth\.admin/.test(readFileSync(f, "utf8")));
+  // Exception nommée : src/lib/supabase/kollex.ts, client de la base de KOLLEX (autre projet, sa propre
+  // clé KOLLEX_SECRET_KEY), contrôlé à part dans tests/unit/kollex.test.ts.
+  const kollex = join("src", "lib", "supabase", "kollex.ts");
+  const lecteurs = fichiers("src").filter((f) => f !== kollex && /SUPABASE_SECRET_KEY|service_role|auth\.admin/.test(readFileSync(f, "utf8")));
   assert.deepEqual(lecteurs, [admin]);
   const texte = readFileSync(admin, "utf8");
   assert.match(texte, /^import "server-only";$/m);

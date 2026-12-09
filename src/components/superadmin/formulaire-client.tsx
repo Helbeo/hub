@@ -6,9 +6,11 @@
 // message prêt à envoyer au premier admin.
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { creerClient, type ResultatCreation } from "@/app/plateforme/actions";
+import { creerClient, reessayerKollex, type ClientCree, type ResultatCreation } from "@/app/plateforme/actions";
 import { Copier, Lien } from "@/components/admin/commun";
 import { classeBouton, classeBoutonSecondaire, classeChamp, classeLibelle, classeSection } from "@/components/ecran-cse";
+import { MODULES_EXTERNES } from "@/lib/modules-regles";
+import type { ResultatKollex } from "@/lib/kollex-regles";
 import { COULEUR_PAR_DEFAUT, TYPES_CLIENT, libelleType, suggestionSousDomaine, type TypeClient } from "@/lib/clients-regles";
 import type { ModuleCatalogue } from "@/lib/super-admin";
 import { cn } from "@/lib/utils";
@@ -16,7 +18,7 @@ import { cn } from "@/lib/utils";
 const classeZone =
   "min-h-20 w-full min-w-0 resize-y rounded-kl-control border border-kl-line bg-kl-surface px-3 py-2.5 text-base leading-relaxed text-kl-text outline-none placeholder:text-kl-muted focus-visible:border-kl-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kl-focus";
 
-export function FormulaireClient({ modules, domaine }: { modules: ModuleCatalogue[]; domaine: string | null }) {
+export function FormulaireClient({ modules, domaine, kollexAuto }: { modules: ModuleCatalogue[]; domaine: string | null; kollexAuto: boolean }) {
   const [resultat, action, enCours] = useActionState<ResultatCreation, FormData>(creerClient, null);
 
   if (resultat?.ok) {
@@ -43,6 +45,7 @@ export function FormulaireClient({ modules, domaine }: { modules: ModuleCatalogu
             Aucun e-mail n&apos;est envoyé automatiquement : le code de connexion part quand la personne saisit son adresse sur la page de connexion.
           </p>
         </div>
+        {c.kollex ? <EtatKollex client={c} initial={c.kollex} /> : null}
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link href="/" className={cn(classeBouton, "sm:w-auto sm:px-6")}>Voir les clients</Link>
           <a href="/nouveau" className={cn(classeBoutonSecondaire, "sm:w-auto sm:px-6")}>Créer un autre client</a>
@@ -51,18 +54,20 @@ export function FormulaireClient({ modules, domaine }: { modules: ModuleCatalogu
     );
   }
 
-  return <Formulaire modules={modules} domaine={domaine} action={action} enCours={enCours} erreur={resultat && !resultat.ok ? resultat.erreur : null} />;
+  return <Formulaire modules={modules} domaine={domaine} kollexAuto={kollexAuto} action={action} enCours={enCours} erreur={resultat && !resultat.ok ? resultat.erreur : null} />;
 }
 
 function Formulaire({
   modules,
   domaine,
+  kollexAuto,
   action,
   enCours,
   erreur,
 }: {
   modules: ModuleCatalogue[];
   domaine: string | null;
+  kollexAuto: boolean;
   action: (formData: FormData) => void;
   enCours: boolean;
   erreur: string | null;
@@ -183,6 +188,15 @@ function Formulaire({
           ))}
         </div>
         <p className="text-xs text-kl-muted">Les applications ouvertes aux salariés. Modifiable plus tard.</p>
+        {choisis.includes("kollex") ? (
+          kollexAuto ? (
+            <p role="note" data-testid="kollex-auto" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
+              Le CSE sera aussi créé dans Kollex ({sd || "<sous-domaine>"}.{MODULES_EXTERNES.kollex}), avec le même premier admin.
+            </p>
+          ) : (
+            <RappelKollex sousDomaine={sd} testId="rappel-kollex" />
+          )
+        ) : null}
       </fieldset>
 
       <div className="flex flex-col gap-1.5">
@@ -208,5 +222,51 @@ function Formulaire({
         {enCours ? "Création…" : type === "cse" ? "Créer le CSE" : "Créer la société"}
       </button>
     </form>
+  );
+}
+
+/** Récapitulatif : résultat de la création du CSE dans Kollex, avec « Réessayer » en cas d'échec. */
+function EtatKollex({ client, initial }: { client: ClientCree; initial: ResultatKollex }) {
+  const [resultat, action, enCours] = useActionState<ResultatKollex | null, FormData>(reessayerKollex, null);
+  const etat = resultat ?? initial;
+  if (etat.statut === "non_configure") return <RappelKollex sousDomaine={client.sousDomaine} testId="rappel-kollex-cree" />;
+  if (etat.statut === "cree") {
+    return (
+      <p role="status" data-testid="kollex-cree" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
+        <strong className="text-kl-text">Kollex :</strong>{" "}
+        {etat.cseExistait ? "le CSE existait déjà, il est gardé tel quel" : "CSE créé"} ({client.sousDomaine}.{MODULES_EXTERNES.kollex}). {client.email}{" "}
+        y est admin dès sa première connexion (lien de connexion demandé sur Kollex).
+      </p>
+    );
+  }
+  return (
+    <form action={action} data-testid="kollex-erreur" className="flex flex-col gap-2 rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
+      <p role="alert">
+        <strong className="text-kl-text">Kollex :</strong> {etat.erreur} Le client est bien créé dans le HUB.
+      </p>
+      <input type="hidden" name="sous_domaine" value={client.sousDomaine} />
+      <input type="hidden" name="nom" value={client.nom} />
+      <input type="hidden" name="email_admin" value={client.email} />
+      <input type="hidden" name="domaines" value={client.domaines.join(",")} />
+      <button type="submit" disabled={enCours} className={cn(classeBoutonSecondaire, "sm:w-auto sm:px-6")}>
+        {enCours ? "Création dans Kollex…" : "Réessayer la création dans Kollex"}
+      </button>
+    </form>
+  );
+}
+
+/**
+ * Kollex a sa propre base et ses propres comptes (en attendant sa migration dans le
+ * HUB) : créer le client ici n'y crée rien. Sans création côté Kollex, la tuile ouvre
+ * une page « Ce CSE n'existe pas ».
+ */
+function RappelKollex({ sousDomaine, testId }: { sousDomaine: string; testId: string }) {
+  const adresse = `${sousDomaine || "<sous-domaine>"}.${MODULES_EXTERNES.kollex}`;
+  return (
+    <p role="note" data-testid={testId} className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
+      <strong className="text-kl-text">À faire à part pour Kollex :</strong> créer le CSE sur Kollex avec le même sous-domaine ({adresse}).
+      La création automatique n&apos;est pas configurée sur ce serveur (variables Kollex, voir docs/vercel-setup.md) ; sans cela, la tuile Kollex
+      affiche « Ce CSE n&apos;existe pas ». Le premier admin se connecte aussi une première fois sur Kollex.
+    </p>
   );
 }

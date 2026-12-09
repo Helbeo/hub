@@ -8,6 +8,7 @@ import { classeTitre } from "@/components/ecran-cse";
 import { Squelette } from "@/components/squelette";
 import { readAppEnv } from "@/lib/tenant";
 import { exigerSuperAdmin, lireCatalogueModules } from "@/lib/super-admin";
+import { kollexConfigure } from "@/lib/supabase/kollex";
 
 export default function PageNouveauClient() {
   return (
@@ -29,7 +30,7 @@ async function Contenu() {
           Le client reçoit son adresse, ses modules et une invitation pour son premier admin. Cet admin invite ensuite les salariés.
         </p>
       </div>
-      <FormulaireClient modules={modules} domaine={domaine} />
+      <FormulaireClient modules={modules} domaine={domaine} kollexAuto={kollexConfigure()} />
     </>
   );
 }
