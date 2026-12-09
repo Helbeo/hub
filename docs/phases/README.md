@@ -32,6 +32,7 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | P8 | PRONOS : mini-ligues gérées par l'admin du CSE (membres choisis, classement limité aux membres, remise à zéro des points ; migration 17) | [demande](demande-p8.md) | [plan](plan-p8.md) |
 | Clients | Espace super-admin : créer un CSE ou une société (`admin.<domaine>` depuis Plateforme), lui ouvrir le HUB (premier admin), textes « entreprise » (migration 22) | demande dans le plan | [plan](plan-clients.md) |
 | Plateforme | Espace super-admin au-dessus de tous les clients : `admin.<domaine>`, connexion réservée aux super-admins (migration 23) | demande dans le plan | [plan](plan-plateforme.md) |
+| Suppression d'un client | Supprimer un client, ses données et les comptes de ses salariés, depuis `admin.<domaine>` (migration 25) | demande dans le plan | [plan](plan-suppression-client.md) |
 | J1 | JARGO : socle du module (mot du jour par CSE, parties, essais, solution cachée), page protégée | [demande](demande-j1.md) | [plan](plan-j1.md) |
 
 Besoins de PRONOS envers le socle : [besoins-socle-pronos.md](besoins-socle-pronos.md).
