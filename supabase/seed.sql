@@ -55,6 +55,11 @@ select u.id, o.id, c.role, c.display_name
   join comptes c on c.email = u.email
   join platform.organizations o on o.subdomain = c.cse;
 
+-- Visite guidée de l'administration (migration 24) : déjà faite pour les admins du jeu
+-- d'essai (les tests e2e de l'administration ne la voient pas). Elle est testée sur le
+-- premier admin d'un nouveau client (tests/e2e/17-superadmin.spec.ts).
+update platform.memberships set admin_tour_done_at = now() where role = 'admin';
+
 -- Super-admin (T6b) : le compte super@demo-a.test.
 insert into platform.platform_admins (user_id)
 select u.id from auth.users u where u.email = 'super@demo-a.test';
