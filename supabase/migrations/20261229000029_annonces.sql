@@ -396,7 +396,7 @@ begin
     perform platform_private.audit(v_org, 'annonces_delete',
       jsonb_build_object('listing_id', l.id, 'title', l.title, 'seller_id', l.user_id));
   end if;
-  return jsonb_build_object('id', l.id, 'deleted', true, 'photos', to_jsonb(l.photos));
+  return jsonb_build_object('id', l.id, 'deleted', true, 'mine', l.user_id = auth.uid(), 'photos', to_jsonb(l.photos));
 end
 $$;
 comment on function annonces.delete_listing(uuid) is

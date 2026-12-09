@@ -61,7 +61,7 @@ language plpgsql as $$
 declare s jsonb;
 begin
   s := annonces.delete_listing(p_id);
-  return concat_ws(' ', s ->> 'deleted', jsonb_array_length(s -> 'photos'));
+  return concat_ws(' ', s ->> 'deleted', s ->> 'mine', jsonb_array_length(s -> 'photos'));
 exception when others then
   return 'erreur : ' || sqlerrm;
 end $$;
@@ -311,14 +311,14 @@ select is(tests.supprimer(tests.id_annonce('Table basse')),
 select tests.logout();
 
 select tests.login_as('a.m1');
-select is(tests.supprimer(tests.id_annonce('Table basse')), 'true 0', 'auteur : supprime son annonce');
+select is(tests.supprimer(tests.id_annonce('Table basse')), 'true true 0', 'auteur : supprime son annonce');
 select tests.logout();
 select is((select count(*)::int from platform.audit_log where org_id = tests.id('a.org') and action = 'annonces_delete'), 0,
   'suppression par l''auteur : pas journalisée');
 
 select tests.login_as('a.admin');
 select is(annonces.list_listings(null) ->> 'is_admin', 'true', 'admin : is_admin vrai');
-select is(tests.supprimer(tests.id_annonce('Poussette trio')), 'true 1', 'admin : modère une annonce (ses photos sont renvoyées)');
+select is(tests.supprimer(tests.id_annonce('Poussette trio')), 'true false 1', 'admin : modère l''annonce d''un membre (ses photos sont renvoyées)');
 select is(tests.supprimer(tests.id('l.b')), 'erreur : Annonce introuvable.', 'admin A : annonce du CSE B introuvable');
 select tests.logout();
 select is((select count(*)::int from platform.audit_log where org_id = tests.id('a.org') and action = 'annonces_delete'), 1,
