@@ -67,6 +67,11 @@
   --color-mod-sondages-on: var(--mod-sondages-on);
   --color-mod-sondages-soft: var(--mod-sondages-soft);
   --color-mod-sondages-text: var(--mod-sondages-text);
+  --color-mod-idees: var(--mod-idees);
+  --color-mod-idees-2: var(--mod-idees-2);
+  --color-mod-idees-on: var(--mod-idees-on);
+  --color-mod-idees-soft: var(--mod-idees-soft);
+  --color-mod-idees-text: var(--mod-idees-text);
 
   --radius-kl-control: var(--kl-radius-control);
   --radius-kl-panel: var(--kl-radius-panel);

@@ -22,6 +22,7 @@ test("module actif : activé pour le CSE et non suspendu", () => {
 const PRONOS = { code: "pronos", nom: "PRONOS", href: "/pronos", externe: false } as const;
 const JARGO = { code: "jargo", nom: "JARGO", href: "/jargo", externe: false } as const;
 const SONDAGES = { code: "sondages", nom: "SONDAGES", href: "/sondages", externe: false } as const;
+const IDEES = { code: "idees", nom: "IDEES", href: "/idees", externe: false } as const;
 const KOLLEX = { code: "kollex", nom: "KOLLEX", href: "https://demo-a.kollex.fr", externe: true } as const;
 
 test("tuiles : modules actifs qui ont une page ou un site, dans l'ordre", () => {
@@ -31,6 +32,8 @@ test("tuiles : modules actifs qui ont une page ou un site, dans l'ordre", () => 
   assert.deepEqual(tuilesModules([ligne("inconnu")], "demo-a"), [], "module sans page ni site : pas de tuile");
   assert.deepEqual(tuilesModules([ligne("jargo"), ligne("pronos")], "demo-a"), [PRONOS, JARGO], "jargo (J1) : tuile après PRONOS");
   assert.deepEqual(tuilesModules([ligne("sondages"), ligne("jargo"), ligne("pronos")], "demo-a"), [PRONOS, JARGO, SONDAGES], "sondages (migration 28) : tuile après Jargo");
+  assert.deepEqual(tuilesModules([ligne("idees"), ligne("jargo"), ligne("pronos")], "demo-a"), [PRONOS, JARGO, IDEES], "boîte à idées (migration 27) : tuile après JARGO");
+  assert.deepEqual(tuilesModules([ligne("idees", true)], "demo-a"), [], "boîte à idées suspendue : pas de tuile");
 });
 
 test("tuile Kollex : sous-domaine Kollex du CSE, en première position, seulement si activé", () => {

@@ -31,10 +31,10 @@ test("admin + super-admin de demo-a : accueil, invitations, membres et PRONOS ne
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.9.0.1" });
   await seConnecter(page, A, "super@demo-a.test");
 
-  // Accueil : nom, rôle, les tuiles de demo-a seulement (Kollex, PRONOS, Sondages), lien d'administration.
+  // Accueil : nom, rôle, les tuiles de demo-a seulement (Kollex, PRONOS, Boîte à idées, Sondages), lien d'administration.
   await sansDemoB(page, "/");
   await expect(page.getByTestId("connecte")).toHaveText("Connecté : Super Admin Démo A (admin)");
-  await expect(page.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Sondages"]);
+  await expect(page.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées", "Sondages"]);
   await expect(page.getByRole("link", { name: "Administration" })).toBeVisible();
 
   // Invitations : la liste de demo-a seulement (demo-b a 3 invitations dans le seed).

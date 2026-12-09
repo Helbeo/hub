@@ -84,12 +84,14 @@ select o.id, i.email, i.code, now() + interval '30 days', m.user_id
  where o.subdomain = 'demo-b';
 
 -- -----------------------------------------------------------------------------
--- Modules (T6a) : PRONOS, Kollex (tuile vers kollex.fr) et Sondages (migration 28)
--- activés sur demo-a seulement, par la même fonction que sur hub-dev (journalisée).
--- demo-b n'a aucun module.
+-- Modules (T6a) : PRONOS, Kollex (tuile vers kollex.fr), Boîte à idées et Sondages
+-- (migration 28) activés sur demo-a seulement, par la même fonction que sur hub-dev
+-- (journalisée). demo-b n'a aucun module.
 -- -----------------------------------------------------------------------------
 select platform.set_org_module('demo-a', 'pronos', true);
 select platform.set_org_module('demo-a', 'kollex', true);
+-- Boîte à idées (migration 27) : activée sur demo-a (tests/e2e/18-idees.spec.ts).
+select platform.set_org_module('demo-a', 'idees', true);
 select platform.set_org_module('demo-a', 'sondages', true);
 
 -- -----------------------------------------------------------------------------

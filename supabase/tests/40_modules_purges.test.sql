@@ -43,8 +43,8 @@ $$;
 -- =============================================================================
 -- 1. Catalogue
 -- =============================================================================
-select is((select array_agg(code order by code) from platform.modules), array['jargo', 'kollex', 'pronos', 'sondages'],
-  'catalogue : jargo (J1), kollex, pronos et sondages (migration 28)');
+select is((select array_agg(code order by code) from platform.modules), array['idees', 'jargo', 'kollex', 'pronos', 'sondages'],
+  'catalogue : idees (migration 27), jargo (J1), kollex, pronos et sondages (migration 28)');
 -- Taille du catalogue, lue en postgres : les comptes connectés doivent tout lire.
 select count(*)::int as nb_modules from platform.modules \gset
 select throws_ok($$insert into platform.modules (code, name) values ('Pas Bon', 'X')$$, '23514', null,
