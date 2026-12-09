@@ -1,5 +1,5 @@
 // Modules par CSE (T6a) : tuiles de l'accueil et garde du module PRONOS.
-// Seed local : PRONOS, Kollex, Boîte à idées et Sondages actifs sur demo-a seulement. Chaque test simule ses propres IP.
+// Seed local : PRONOS, Kollex, Boîte à idées, Sondages et Petites annonces actifs sur demo-a seulement. Chaque test simule ses propres IP.
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { ROOT_DOMAIN } from "../../playwright.config";
 import { capturer } from "./captures";
@@ -35,8 +35,8 @@ test("membre de demo-a : tuiles Kollex (en premier, vers demo-a.kollex.fr) et PR
   await seConnecter(page, A, "membre@demo-a.test");
   await expect(connecte(page)).toHaveText("Connecté : Membre Démo A (membre)");
   const tuiles = page.getByTestId("tuile-module");
-  await expect(tuiles).toHaveCount(4);
-  await expect(page.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées", "Sondages"]);
+  await expect(tuiles).toHaveCount(5);
+  await expect(page.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées", "Sondages", "Petites annonces"]);
   await capturer(page, "12-accueil-modules");
 
   // Kollex : site externe, nouvel onglet, sans opener ni referrer (pas d'ouverture : site hors CI).

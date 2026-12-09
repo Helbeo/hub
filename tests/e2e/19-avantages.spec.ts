@@ -61,7 +61,7 @@ test("l'admin publie un avantage, un membre le voit dans « Mes avantages », l'
   await expect(lien).toHaveAttribute("href", "https://cinema.example.fr/cse");
   await expect(lien).toHaveAttribute("target", "_blank");
   await expect(lien).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(pm.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées", "Sondages"]);
+  await expect(pm.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées", "Sondages", "Petites annonces"]);
   const yApplications = (await pm.getByRole("heading", { name: "Vos applications" }).boundingBox())!.y;
   const yAvantages = (await section.getByRole("heading", { name: "Mes avantages" }).boundingBox())!.y;
   expect(yApplications).toBeLessThan(yAvantages);
