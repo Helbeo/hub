@@ -2,10 +2,11 @@
 
 // Liste des clients de l'espace super-admin (migration 22) : une carte par client
 // (type, nom, adresse, modules, membres), accès du premier admin (lien de connexion,
-// invitation en cours) et formulaire « Nouvelle invitation admin ».
+// invitation en cours), formulaire « Nouvelle invitation admin » et suppression du
+// client (migration 25 : confirmation en saisissant à nouveau son adresse).
 import { useActionState } from "react";
-import { reinviterAdmin, type ResultatInvitation } from "@/app/plateforme/actions";
-import { Lien, classePetitBouton } from "@/components/admin/commun";
+import { reinviterAdmin, supprimerClient, type ResultatInvitation, type ResultatSuppression } from "@/app/plateforme/actions";
+import { Lien, classePetitBouton, classePetitBoutonDanger } from "@/components/admin/commun";
 import { classeChamp, classeLibelle } from "@/components/ecran-cse";
 import { libelleType, type TypeClient } from "@/lib/clients-regles";
 import { cn } from "@/lib/utils";
@@ -26,20 +27,29 @@ export type ClientAffiche = {
   lienConnexion: string | null;
 };
 
+type ActionSuppression = (formData: FormData) => void;
+
 export function ListeClients({ clients }: { clients: ClientAffiche[] }) {
-  if (clients.length === 0) {
-    return <p className="rounded-kl-panel bg-kl-surface p-5 text-sm text-kl-text-2">Aucun client pour le moment.</p>;
-  }
+  // État de la suppression gardé ici : la carte du client supprimé disparaît, le message reste.
+  const [suppression, supprimer, enCours] = useActionState<ResultatSuppression, FormData>(supprimerClient, null);
   return (
-    <ul className="flex flex-col gap-4">
-      {clients.map((c) => (
-        <CarteClient key={c.id} client={c} />
-      ))}
-    </ul>
+    <div className="flex flex-col gap-4">
+      {suppression?.ok ? <p role="status" className="rounded-kl-panel bg-kl-surface p-4 text-sm text-kl-text" data-testid="client-supprime">{suppression.message}</p> : null}
+      {clients.length === 0 ? (
+        <p className="rounded-kl-panel bg-kl-surface p-5 text-sm text-kl-text-2">Aucun client pour le moment.</p>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {clients.map((c) => (
+            <CarteClient key={c.id} client={c} supprimer={supprimer} enCours={enCours}
+              erreur={suppression && !suppression.ok && suppression.sousDomaine === c.sousDomaine ? suppression.erreur : null} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
-function CarteClient({ client: c }: { client: ClientAffiche }) {
+function CarteClient({ client: c, supprimer, enCours, erreur }: { client: ClientAffiche; supprimer: ActionSuppression; enCours: boolean; erreur: string | null }) {
   return (
     <li className="flex flex-col gap-4 rounded-kl-panel bg-kl-surface p-4 sm:p-5" data-testid="client" data-sous-domaine={c.sousDomaine}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -74,6 +84,8 @@ function CarteClient({ client: c }: { client: ClientAffiche }) {
         </p>
         <Reinviter sousDomaine={c.sousDomaine} libelle={c.invitation || c.admins > 0 ? "Inviter un autre admin" : "Inviter le premier admin"} />
       </div>
+
+      <Supprimer client={c} action={supprimer} enCours={enCours} erreur={erreur} />
     </li>
   );
 }
@@ -104,6 +116,31 @@ function Reinviter({ sousDomaine, libelle }: { sousDomaine: string; libelle: str
       <p className="mt-2 text-xs text-kl-muted">L&apos;invitation en cours est remplacée. Valable 30 jours.</p>
       {resultat && !resultat.ok ? <p role="alert" className="mt-2 text-sm text-kl-danger">{resultat.erreur}</p> : null}
       {resultat?.ok ? <p role="status" className="mt-2 text-sm">{resultat.message}</p> : null}
+    </details>
+  );
+}
+
+/** Suppression : irréversible, confirmée en saisissant à nouveau l'adresse (sous-domaine) du client. */
+function Supprimer({ client: c, action, enCours, erreur }: { client: ClientAffiche; action: ActionSuppression; enCours: boolean; erreur: string | null }) {
+  const id = `confirmation-${c.sousDomaine}`;
+  return (
+    <details className="group border-t border-kl-line pt-4" open={erreur !== null || undefined}>
+      <summary className={cn(classePetitBouton, "w-fit cursor-pointer list-none")}>Supprimer le client</summary>
+      <form action={action} className="mt-3 flex flex-col gap-2">
+        <p className="text-sm text-kl-text-2">
+          Tout sera effacé, sans retour possible : le client, ses données (modules, événements, PRONOS, JARGO…) et les comptes de
+          ses {c.membres} membre{c.membres > 1 ? "s" : ""}.
+        </p>
+        <input type="hidden" name="sous_domaine" value={c.sousDomaine} />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <label htmlFor={id} className={classeLibelle}>Pour confirmer, saisissez « {c.sousDomaine} »</label>
+            <input id={id} name="confirmation" required autoComplete="off" spellCheck={false} className={classeChamp} />
+          </div>
+          <button type="submit" disabled={enCours} className={classePetitBoutonDanger}>Supprimer définitivement</button>
+        </div>
+      </form>
+      {erreur ? <p role="alert" className="mt-2 text-sm text-kl-danger">{erreur}</p> : null}
     </details>
   );
 }

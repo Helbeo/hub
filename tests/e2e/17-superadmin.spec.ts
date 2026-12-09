@@ -3,7 +3,8 @@
 // société avec un module et son premier admin ; la société a aussitôt son adresse, sa page
 // de connexion aux bons mots (« entreprise »), et le premier admin y entre comme admin.
 // Ailleurs : /superadmin et /plateforme introuvables ; un compte qui n'est pas super-admin
-// ne reçoit aucun e-mail sur admin.<domaine>, et n'y entre pas.
+// ne reçoit aucun e-mail sur admin.<domaine>, et n'y entre pas. Enfin, le super-admin
+// supprime la société (migration 25) : elle disparaît de la liste.
 // Le premier admin suit la visite guidée de l'administration (migration 24) : les admins
 // du seed l'ont déjà faite (supabase/seed.sql).
 // Seed local : super@demo-a.test (admin de demo-a et super-admin), admin@demo-a.test,
@@ -127,6 +128,19 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await page.reload();
   await expect(carte.getByTestId("membres-client")).toHaveText("1 dont 1 admin");
   await expect(carte.getByTestId("invitation-admin")).toHaveText("Le client a son admin.");
+
+  // Suppression (migration 25) : confirmation incorrecte refusée, puis client effacé.
+  await page.goto(`${PLATEFORME}/`);
+  await carte.getByText("Supprimer le client").click();
+  await carte.getByLabel(`Pour confirmer, saisissez « ${SOUS_DOMAINE} »`).fill("demo-a");
+  await carte.getByRole("button", { name: "Supprimer définitivement" }).click();
+  await expect(carte.getByRole("alert")).toContainText("Confirmation incorrecte");
+  await carte.getByLabel(`Pour confirmer, saisissez « ${SOUS_DOMAINE} »`).fill(SOUS_DOMAINE);
+  await carte.getByRole("button", { name: "Supprimer définitivement" }).click();
+  await expect(page.getByTestId("client-supprime")).toContainText(`Client « ${SOUS_DOMAINE} » supprimé, avec 1 compte de salarié.`);
+  await expect(carte).toHaveCount(0);
+  await expect(page.locator('[data-testid="client"][data-sous-domaine="demo-a"]')).toHaveCount(1);
+  // (Son adresse devient « CSE introuvable » sous une minute : cache du proxy, ORG_CACHE_TTL_MS.)
 
   // Déconnexion de la plateforme : retour à sa page de connexion.
   await page.getByRole("button", { name: "Se déconnecter" }).click();

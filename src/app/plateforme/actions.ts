@@ -1,7 +1,7 @@
 "use server";
 
-// Espace de la plateforme (admin.<domaine>, migration 22) : création d'un client et nouvelle invitation de son
-// premier admin. Chaque action vérifie d'abord que la session est celle d'un super-admin
+// Espace de la plateforme (admin.<domaine>, migrations 22 et 25) : création d'un client,
+// nouvelle invitation de son premier admin et suppression d'un client. Chaque action vérifie d'abord que la session est celle d'un super-admin
 // (une action est appelable sans passer par le layout), puis appelle une fonction de la
 // base qui revérifie tout (super-admin, règles, tout ou rien) et journalise.
 import { refresh } from "next/cache";
@@ -9,6 +9,7 @@ import { messageErreurBase, dateLongue } from "@/lib/invitations";
 import { lienCse } from "@/lib/liens-cse";
 import { messageBienvenueAdmin, parametresClient, typeClient, type TypeClient } from "@/lib/clients-regles";
 import { getSuperAdminSession } from "@/lib/super-admin";
+import { BUCKET_IMAGES } from "@/lib/evenements-regles";
 import { createClient } from "@/lib/supabase/server";
 
 const REFUS = "Action réservée aux super-admins.";
@@ -67,4 +68,44 @@ export async function reinviterAdmin(_precedent: ResultatInvitation, formData: F
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   refresh();
   return { ok: true, message: `Invitation créée pour ${email}, valable jusqu'au ${dateLongue((data as { expires_at: string }).expires_at)}.` };
+}
+
+export type ResultatSuppression = { ok: true; message: string } | { ok: false; erreur: string; sousDomaine: string } | null;
+
+/**
+ * Suppression d'un client (migration 25) : la base vérifie le super-admin et la
+ * confirmation (le sous-domaine saisi à nouveau), efface le client, toutes ses données
+ * et les comptes de ses membres, et journalise. Puis les images de ses événements sont
+ * retirées du stockage (dossier du client) ; un échec ici laisse des fichiers privés
+ * orphelins, sans effet sur la suppression.
+ */
+export async function supprimerClient(_precedent: ResultatSuppression, formData: FormData): Promise<ResultatSuppression> {
+  if (!(await getSuperAdminSession())) return { ok: false, erreur: REFUS, sousDomaine: "" };
+  const sousDomaine = String(formData.get("sous_domaine") ?? "");
+  const confirmation = String(formData.get("confirmation") ?? "");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("delete_client", { p_subdomain: sousDomaine, p_confirmation: confirmation });
+  if (error) return { ok: false, erreur: messageErreurBase(error), sousDomaine };
+  const r = data as { org_id: string; subdomain: string; members: number; accounts_deleted: number };
+
+  try {
+    const stockage = supabase.storage.from(BUCKET_IMAGES);
+    for (;;) {
+      const { data: fichiers, error: e } = await stockage.list(r.org_id, { limit: 100 });
+      if (e) throw new Error(e.message);
+      if (!fichiers || fichiers.length === 0) break;
+      const { error: e2 } = await stockage.remove(fichiers.map((f) => `${r.org_id}/${f.name}`));
+      if (e2) throw new Error(e2.message);
+    }
+  } catch (e) {
+    console.error(`Suppression d'un client, images : ${e instanceof Error ? e.message : "erreur"}`);
+  }
+
+  refresh();
+  const comptes = r.accounts_deleted;
+  return {
+    ok: true,
+    message: `Client « ${r.subdomain} » supprimé, avec ${comptes} compte${comptes > 1 ? "s" : ""} de salarié${comptes > 1 ? "s" : ""}.`,
+  };
 }

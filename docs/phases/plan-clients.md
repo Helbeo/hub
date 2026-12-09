@@ -36,6 +36,7 @@
 - Un compte = un client (v1) : `create_client` refuse une adresse déjà membre d'un autre client, car `join_org` la refuserait le jour de la connexion.
 
 ## Pas encore fait (à décider)
+- Supprimer un client : fait, voir [`plan-suppression-client.md`](plan-suppression-client.md).
 - Modifier un client après sa création (nom, couleur, domaines, type), activer ou suspendre un module depuis l'écran (aujourd'hui : `npm run module:dev`).
 - Textes de JARGO (« Aujourd'hui dans le CSE », badges « Premier du CSE »…) et des écrans d'administration du client : encore « CSE » pour une société.
 - Envoi automatique d'un e-mail d'invitation au premier admin (exige un SMTP dédié).
