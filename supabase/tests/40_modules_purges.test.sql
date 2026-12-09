@@ -43,19 +43,19 @@ $$;
 -- =============================================================================
 -- 1. Catalogue
 -- =============================================================================
-select is((select array_agg(code order by code) from platform.modules), array['jargo', 'kollex', 'pronos'],
-  'catalogue : jargo (J1), kollex et pronos');
+select is((select array_agg(code order by code) from platform.modules), array['avantages', 'jargo', 'kollex', 'pronos'],
+  'catalogue : avantages (migration 26), jargo (J1), kollex et pronos');
 select throws_ok($$insert into platform.modules (code, name) values ('Pas Bon', 'X')$$, '23514', null,
   'catalogue : code au format contrôlé');
 
 select tests.login_as('a.m1');
-select is((select count(*)::int from platform.modules), 3, 'compte connecté : lit le catalogue');
+select is((select count(*)::int from platform.modules), 4, 'compte connecté : lit le catalogue');
 select throws_ok($$insert into platform.modules (code, name) values ('essai', 'Essai')$$, '42501', null,
   'compte connecté : aucune écriture dans le catalogue');
 select tests.logout();
 
 select tests.login_as('nobody');
-select is((select count(*)::int from platform.modules), 3, 'compte sans CSE : lit le catalogue');
+select is((select count(*)::int from platform.modules), 4, 'compte sans CSE : lit le catalogue');
 select is((select count(*)::int from platform.org_modules), 0, 'compte sans CSE : aucun module de CSE');
 select tests.logout();
 
