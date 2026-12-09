@@ -51,7 +51,7 @@ Module du catalogue (`platform.modules` : `sondages`, « Sondages »), activé p
 
 - **Isolation entre CSE** : aucune donnée partagée ; testé dans les deux sens (lecture, vote, modification, clôture, suppression).
 - **Migration de Kollex** : aucun impact (tables propres au HUB, rien ne touche `organizations` ni `memberships`).
-- **Socle** : `platform.modules` gagne une ligne (`40_modules_purges` mis à jour). `supabase/config.toml` expose `sondages` ; **sur hub-dev, ajouter `sondages` aux schémas exposés** (`docs/supabase-setup.md`).
+- **Socle** : `platform.modules` gagne une ligne (`40_modules_purges` mis à jour). `supabase/config.toml` expose `sondages` ; **sur hub-dev, ajouter `sondages` aux schémas exposés juste après avoir lancé la migration** (le schéma n'existe qu'ensuite ; `docs/supabase-setup.md`).
 - Pas de tâche pg_cron (la fin d'un sondage est calculée à la lecture).
 - Seed local : Sondages activé sur demo-a (tests e2e 07 et 08 : trois tuiles).
 
@@ -71,8 +71,8 @@ Module du catalogue (`platform.modules` : `sondages`, « Sondages »), activé p
 
 ## 9. Vérification manuelle (Lucas, sur hub-dev, après fusion)
 
-1. Supabase, projet **hub-dev** (pas Kollek-dev) → **Project Settings → Data API → Exposed schemas** : ajouter `sondages`, **Save**.
-2. **SQL Editor** → coller le fichier `migrations-hub-dev/5-migration-28-sondages.sql` → **Run**. Il crée le module et l'active sur demo-a (dernière ligne, à retirer si besoin).
+1. Supabase, projet **hub-dev** (pas Kollek-dev) → **SQL Editor** → coller le fichier `migrations-hub-dev/5-migration-28-sondages.sql` → **Run**. Il crée le module (et le schéma `sondages`) et l'active sur demo-a (dernière ligne, à retirer si besoin).
+2. Puis **Project Settings → Data API → Exposed schemas** : ajouter `sondages` (il n'apparaît dans la liste qu'une fois le SQL lancé), **Save**.
 3. Sur `demo-a.hub.bressia.fr`, connecté comme **admin** : la tuile **Sondages** (orange) apparaît sur l'accueil. Administration → **Sondages** → **Nouveau sondage** : « Quelle sortie en janvier ? », choix Bowling, Karting, Escape game → **Publier le sondage**.
 4. Dans un autre navigateur, connecté comme **membre** de demo-a : tuile Sondages → cocher « Karting » → **Voter** : « Vous avez voté », les barres s'affichent (100 % Karting).
 5. **Modifier mon vote** → Bowling → **Enregistrer mon vote** : les barres changent.
