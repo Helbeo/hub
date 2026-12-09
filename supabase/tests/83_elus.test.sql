@@ -75,22 +75,22 @@ select is((select name from platform.modules where code = 'elus'), 'Élus', 'cat
 
 select is(tests.elus_tables('anon', false), '{}'::text[], 'anon : aucune table lisible');
 select is(tests.elus_tables('anon', true), '{}'::text[], 'anon : aucune écriture');
-select is(tests.elus_tables('authenticated', false), array['commission_members', 'commissions', 'contacts', 'representatives'],
-  'authenticated : les quatre tables en lecture');
+select is(tests.elus_tables('authenticated', false), array['candidate_lists', 'candidates', 'commission_members', 'commissions', 'contacts', 'elections', 'representatives'],
+  'authenticated : les tables en lecture (élus, commissions, contact, élections)');
 select is(tests.elus_tables('authenticated', true), '{}'::text[], 'authenticated : aucune écriture directe');
 select is(tests.elus_tables('service_role', false), '{}'::text[], 'service_role : aucune lecture directe');
 select is(tests.elus_tables('service_role', true), '{}'::text[], 'service_role : aucune écriture directe');
 
 select is(tests.elus_functions('anon'), '{}'::text[], 'anon : aucune fonction');
 select is(tests.elus_functions('authenticated'),
-  array['delete_commission', 'delete_representative', 'save_commission', 'save_contact', 'save_representative'],
-  'authenticated : les cinq fonctions d''écriture seulement (exceptions advisor 0029 listées dans plan-elus.md)');
+  array['delete_candidate_list', 'delete_commission', 'delete_election', 'delete_representative', 'save_candidate_list', 'save_commission', 'save_contact', 'save_election', 'save_representative'],
+  'authenticated : les neuf fonctions d''écriture seulement (élus, commissions, contact, élections ; exceptions advisor 0029 listées dans plan-elus.md)');
 select is(tests.elus_functions('service_role'), '{}'::text[], 'service_role : aucune fonction');
 
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'elus' and p.prosecdef and p.proconfig = array['search_path=""']),
-  array['delete_commission', 'delete_representative', 'save_commission', 'save_contact', 'save_representative'],
+  array['delete_candidate_list', 'delete_commission', 'delete_election', 'delete_representative', 'save_candidate_list', 'save_commission', 'save_contact', 'save_election', 'save_representative'],
   'fonctions : security definer, search_path vide');
 
 select is(
