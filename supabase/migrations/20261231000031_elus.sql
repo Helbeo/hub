@@ -1,5 +1,5 @@
 -- =============================================================================
--- HUB — Rubrique « Vos élus » — Migration 29 : élus, commissions, contact du CSE
+-- HUB — Rubrique « Vos élus » — Migration 31 : élus, commissions, contact du CSE
 -- -----------------------------------------------------------------------------
 -- Demande de Lucas (09/12/2026) : un espace officiel du CSE, distinct des jeux, où les
 -- salariés retrouvent leurs élus (trombinoscope, commissions, contact direct). Première

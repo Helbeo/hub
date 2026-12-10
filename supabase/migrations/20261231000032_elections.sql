@@ -1,5 +1,5 @@
 -- =============================================================================
--- HUB — Rubrique « Vos élus » — Migration 30 : élections et candidats
+-- HUB — Rubrique « Vos élus » — Migration 32 : élections et candidats
 -- -----------------------------------------------------------------------------
 -- Demande de Lucas (09/12/2026) : dans l'espace officiel, « date des élections, liste
 -- des candidats aux élections ». Deuxième partie de la rubrique « Vos élus »
