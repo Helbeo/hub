@@ -27,12 +27,13 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 async function Garde({ children }: { children: React.ReactNode }) {
   const session = await exigerAdmin();
   // Liens vers les concours PRONOS (P5a), les avantages (migration 26), les sondages (migration 28) et les élus
-  // (migration 31) si le module est actif pour ce CSE.
-  const [pronos, avantages, sondages, elus, aFaire] = await Promise.all([
+  // (migration 31) et les comptes rendus (migration 33) si le module est actif pour ce CSE.
+  const [pronos, avantages, sondages, elus, reunions, aFaire] = await Promise.all([
     getModuleSession("pronos"),
     getModuleSession("avantages"),
     getModuleSession("sondages"),
     getModuleSession("elus"),
+    getModuleSession("reunions"),
     visiteAFaire(),
   ]);
   const liens = [
@@ -42,6 +43,7 @@ async function Garde({ children }: { children: React.ReactNode }) {
     { href: "/admin/evenements", libelle: "Événements" },
     ...(avantages ? [{ href: "/admin/avantages", libelle: "Avantages" }] : []),
     ...(elus ? [{ href: "/admin/elus", libelle: "Élus" }] : []),
+    ...(reunions ? [{ href: "/admin/reunions", libelle: "Comptes rendus" }] : []),
     ...(pronos ? [{ href: "/pronos/admin", libelle: "Concours PRONOS" }] : []),
     ...(sondages ? [{ href: "/sondages/admin", libelle: "Sondages" }] : []),
     { href: "/", libelle: "Accueil" },
