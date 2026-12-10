@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, FileText, UsersRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, FileText, Scale, UsersRound, type LucideIcon } from "lucide-react";
 import type { CodeRubriqueOfficielle } from "@/lib/modules-regles";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 export const CHARTE_RUBRIQUES: Record<CodeRubriqueOfficielle, { nom: string; description: string; href: `/${string}`; Icone: LucideIcon }> = {
   elus: { nom: "Vos élus", description: "Trombinoscope, commissions et contact direct.", href: "/elus", Icone: UsersRound },
   reunions: { nom: "Comptes rendus", description: "Les PV et comptes rendus des réunions du CSE.", href: "/reunions", Icone: FileText },
+  droits: { nom: "Vos droits", description: "Mutuelle, congés, accords : réponses et documents.", href: "/droits", Icone: Scale },
 };
 
 const classeCarte =

@@ -11,19 +11,19 @@ export type CodeApplication = (typeof MODULES_DISPONIBLES)[number];
 
 /**
  * Rubriques du CSE (migration 26 : « Mes avantages » ; migration 31 : « Vos élus » ;
- * migration 33 : « Comptes rendus ») : modules
+ * migration 33 : « Comptes rendus » ; migration 34 : « Vos droits ») : modules
  * du catalogue, activés CSE par CSE comme les applications, qui ont une page dans l'application
  * mais PAS de tuile parmi « Vos applications » (les jeux) : l'accueil leur donne leur propre section.
  */
-export const MODULES_RUBRIQUES = ["avantages", "elus", "reunions"] as const;
+export const MODULES_RUBRIQUES = ["avantages", "elus", "reunions", "droits"] as const;
 export type CodeRubrique = (typeof MODULES_RUBRIQUES)[number];
 
 /**
  * Espace officiel « Votre CSE » (décision de Lucas du 09/12/2026 : une brique par partie,
  * activable séparément) : rubriques réunies dans la section « Votre CSE » de l'accueil, dans
- * cet ordre : Vos élus (élections comprises), Comptes rendus ; les droits des salariés s'y ajouteront.
+ * cet ordre : Vos élus (élections comprises), Comptes rendus, Vos droits.
  */
-export const RUBRIQUES_OFFICIELLES = ["elus", "reunions"] as const satisfies readonly CodeRubrique[];
+export const RUBRIQUES_OFFICIELLES = ["elus", "reunions", "droits"] as const satisfies readonly CodeRubrique[];
 export type CodeRubriqueOfficielle = (typeof RUBRIQUES_OFFICIELLES)[number];
 
 /** Modules qui ont une page dans l'application (garde exigerModule). */
