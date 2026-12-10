@@ -39,7 +39,7 @@ test("tuiles : modules actifs qui ont une page ou un site, dans l'ordre", () => 
 });
 
 test("Mes avantages (migration 26) : rubrique du CSE, jamais une tuile parmi les applications", () => {
-  assert.deepEqual([...MODULES_RUBRIQUES], ["avantages", "elus"]);
+  assert.deepEqual([...MODULES_RUBRIQUES], ["avantages", "elus", "reunions"]);
   assert.ok(!(MODULES_DISPONIBLES as readonly string[]).includes("avantages"));
   assert.deepEqual(tuilesModules([ligne("avantages")], "demo-a"), [], "avantages seul : aucune tuile");
   assert.deepEqual(tuilesModules([ligne("avantages"), ligne("pronos")], "demo-a"), [PRONOS], "avantages + PRONOS : la seule tuile est PRONOS");
@@ -108,8 +108,8 @@ test("accueil (D1) : chaque application qui peut avoir une tuile a sa charte (ph
   }
 });
 
-test("Votre CSE (migration 31) : rubriques officielles, jamais une tuile, activées une par une", () => {
-  assert.deepEqual([...RUBRIQUES_OFFICIELLES], ["elus"]);
+test("Votre CSE (migrations 31 et 33) : rubriques officielles, jamais une tuile, activées une par une", () => {
+  assert.deepEqual([...RUBRIQUES_OFFICIELLES], ["elus", "reunions"]);
   for (const code of RUBRIQUES_OFFICIELLES) {
     assert.ok((MODULES_RUBRIQUES as readonly string[]).includes(code), `${code} : rubrique (page gardée, pas de tuile)`);
     assert.ok(!(MODULES_DISPONIBLES as readonly string[]).includes(code), `${code} : pas parmi les applications`);
@@ -117,6 +117,9 @@ test("Votre CSE (migration 31) : rubriques officielles, jamais une tuile, activ�
   assert.deepEqual(tuilesModules([ligne("elus")], "demo-a"), [], "elus seul : aucune tuile");
   assert.deepEqual(rubriquesOfficielles([ligne("elus"), ligne("pronos"), ligne("avantages")]), ["elus"], "seules les rubriques officielles");
   assert.deepEqual(rubriquesOfficielles([ligne("elus", true)]), [], "suspendue : absente");
+  assert.deepEqual(tuilesModules([ligne("reunions")], "demo-a"), [], "comptes rendus seuls : aucune tuile");
+  assert.deepEqual(rubriquesOfficielles([ligne("reunions"), ligne("elus")]), ["elus", "reunions"], "ordre fixe : Vos élus puis Comptes rendus");
+  assert.deepEqual(rubriquesOfficielles([ligne("reunions"), ligne("elus", true)]), ["reunions"], "une par une");
   assert.deepEqual(rubriquesOfficielles([]), [], "aucune : la section n'apparaît pas");
   const charte = readFileSync("src/components/accueil/votre-cse.tsx", "utf8");
   for (const code of RUBRIQUES_OFFICIELLES) {

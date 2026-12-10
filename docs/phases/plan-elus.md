@@ -72,7 +72,7 @@ Module du catalogue (`platform.modules` : `elus`, « Élus ») ; rubrique (`MODU
 
 ## 9. Vérification manuelle (Lucas, sur hub-dev, après fusion)
 
-1. Supabase, projet **hub-dev** (pas Kollek-dev) → **SQL Editor** → coller le fichier `migrations-hub-dev/6-migration-29-elus.sql` → **Run**. Il crée la rubrique (et le schéma `elus`, le bucket des photos) et l'active sur demo-a (dernière ligne, à retirer si besoin).
+1. Supabase, projet **hub-dev** (pas Kollek-dev) → **SQL Editor** → coller le fichier `migrations-hub-dev/7-migration-31-elus.sql` → **Run**. Il crée la rubrique (et le schéma `elus`, le bucket des photos) et l'active sur demo-a (dernière ligne, à retirer si besoin).
 2. Puis **Project Settings → Data API → Exposed schemas** : ajouter `elus` (il n'apparaît dans la liste qu'une fois le SQL lancé), **Save**.
 3. Sur `demo-a.hub.bressia.fr`, connecté comme **admin** : Administration → **Élus**. Remplir « Contacter le CSE » (e-mail, local, permanences) → **Enregistrer le contact**.
 4. **Nouvel élu** : votre nom, Titulaire, fonction « Secrétaire », une photo, un e-mail → **Ajouter l'élu**. Ajouter un 2ᵉ élu en Suppléant.
@@ -96,7 +96,7 @@ Demande : « date des élections, liste des candidats aux élections ». Même r
 **Tests** : `supabase/tests/84_elections.test.sql` (51 contrôles), `tests/unit/elections.test.ts`, e2e `22-elus.spec.ts` (élection, liste et PDF, accueil, page, suppression).
 
 **Vérification manuelle (hub-dev, après fusion)**
-1. SQL Editor de **hub-dev** : coller `migrations-hub-dev/7-migration-30-elections.sql` → **Run** (après le fichier 6). Pas de nouveau schéma à exposer.
+1. SQL Editor de **hub-dev** : coller `migrations-hub-dev/8-migration-32-elections.sql` → **Run** (après le fichier 7). Pas de nouveau schéma à exposer.
 2. Administration → **Élus** → **Nouvelle élection** : « Élections du CSE 2027 », 1er tour dans 2 mois, 2nd tour 15 jours après → **Créer l'élection**.
 3. **Nouvelle liste** : « Liste unie », collège « Cadres », deux titulaires (un par ligne), un suppléant, un PDF → **Ajouter la liste**.
 4. Comme membre : la carte « Vos élus » de l'accueil affiche « Élections le … » ; la page montre l'élection, la liste et le lien « Profession de foi (PDF) », qui ouvre le fichier.

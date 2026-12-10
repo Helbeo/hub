@@ -13,6 +13,7 @@ import { getSuperAdminSession } from "@/lib/super-admin";
 import { BUCKET_PHOTOS as BUCKET_PHOTOS_ANNONCES } from "@/lib/annonces-regles";
 import { BUCKET_DOCUMENTS } from "@/lib/elections-regles";
 import { BUCKET_PHOTOS } from "@/lib/elus-regles";
+import { BUCKET_COMPTES_RENDUS } from "@/lib/reunions-regles";
 import { creerCseKollex, supprimerCseKollex } from "@/lib/supabase/kollex";
 import { BUCKET_IMAGES } from "@/lib/evenements-regles";
 import { createClient } from "@/lib/supabase/server";
@@ -121,8 +122,8 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
   const r = data as { org_id: string; subdomain: string; members: number; accounts_deleted: number };
 
   // Images des événements (migration 20), photos des élus (migration 31) et documents des élus
-  // (professions de foi, migration 32) : dossier du client.
-  for (const bucket of [BUCKET_IMAGES, BUCKET_PHOTOS, BUCKET_DOCUMENTS]) {
+  // (professions de foi, migration 32) et comptes rendus (migration 33) : dossier du client.
+  for (const bucket of [BUCKET_IMAGES, BUCKET_PHOTOS, BUCKET_DOCUMENTS, BUCKET_COMPTES_RENDUS]) {
     try {
       const stockage = supabase.storage.from(bucket);
       for (;;) {

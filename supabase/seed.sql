@@ -99,6 +99,8 @@ select platform.set_org_module('demo-a', 'sondages', true);
 select platform.set_org_module('demo-a', 'elus', true);
 -- Petites annonces (migration 29) : activées sur demo-a (tests/e2e/21-annonces.spec.ts).
 select platform.set_org_module('demo-a', 'annonces', true);
+-- Rubrique « Comptes rendus » (migration 33) : activée sur demo-a (tests/e2e/23-reunions.spec.ts).
+select platform.set_org_module('demo-a', 'reunions', true);
 
 -- -----------------------------------------------------------------------------
 -- PRONOS (P4a) : catalogue fictif et un concours ouvert sur demo-a, pour les tests de
