@@ -180,6 +180,14 @@
   --mod-idees-on: #FFFFFF;
   --mod-idees-soft: #FFE8EE;
   --mod-idees-text: #B3214A;
+  /* Espace officiel « Votre CSE » (migration 31 : Vos élus ; puis comptes rendus, droits) :
+   * bleu ardoise, sobre, commun aux rubriques officielles, distinct des jeux (PRONOS bleu vif)
+   * et de la menthe du HUB. -soft / -text : pastilles (fonction, mandat), texte AA (testé). */
+  --mod-cse: #6F8BB3;
+  --mod-cse-2: #3E5C8A;
+  --mod-cse-on: #FFFFFF;
+  --mod-cse-soft: #E9EFF7;
+  --mod-cse-text: #34507C;
   /* Petites annonces (migration 29) : vert pomme, distinct de la menthe du HUB. -soft / -text :
    * prix, pastille « Réservée », catégorie choisie (texte AA sur blanc et sur -soft, testé). */
   --mod-annonces: #9BD14B;

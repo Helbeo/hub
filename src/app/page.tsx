@@ -7,14 +7,17 @@ import { BandeauAnnonce } from "@/components/accueil/bandeau-annonce";
 import { CarteApplication } from "@/components/accueil/carte-application";
 import { EvenementsCse } from "@/components/accueil/evenements-cse";
 import { AvantagesCse } from "@/components/accueil/avantages-cse";
+import { VotreCse } from "@/components/accueil/votre-cse";
+import { prochaineElectionDuCse } from "@/lib/elus";
+import { dateCourte } from "@/lib/elections-regles";
 import { avantagesAccueil } from "@/lib/avantages";
 import { CompteSansAcces } from "@/components/compte-sans-acces";
 import { classeBouton } from "@/components/ecran-cse";
 import { annonceDuCse } from "@/lib/annonce";
 import { evenementsAccueil } from "@/lib/evenements";
-import { getModuleSession, tuilesDuCse } from "@/lib/modules";
+import { getModuleSession, rubriquesOfficiellesDuCse, tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
-import { motsClient } from "@/lib/clients-regles";
+import { majuscule, motsClient } from "@/lib/clients-regles";
 import { sessionSuperAdmin } from "@/lib/super-admin";
 import { lienPlateforme } from "@/lib/liens-cse";
 import { cn } from "@/lib/utils";
@@ -26,7 +29,8 @@ import { etapesVisite } from "@/lib/visite-admin-regles";
 // Page d'accueil d'un CSE (T6a, refonte D1) : la porte d'entrée de l'écosystème. Nom du CSE,
 // qui est connecté, le message du CSE s'il y en a un, une carte par application active,
 // ouverte en un clic, puis les avantages du CSE (migration 26, section à part des jeux, si la
-// brique est activée) et les événements à venir du CSE (migration 20).
+// brique est activée), l'espace officiel « Votre CSE » (migration 31 : élus ; rubriques activées)
+// et les événements à venir du CSE (migration 20).
 // Le proxy a déjà vérifié que le CSE existe (sinon : 404 « CSE introuvable »).
 export default function Accueil() {
   return (
@@ -72,8 +76,11 @@ async function Contenu() {
 
   // Membre : message du CSE (migration 21), modules actifs du CSE (T6a), avantages (migration
   // 26, brique activée) et événements à venir (migration 20), lus seulement pour un membre de ce CSE.
-  const [tuiles, annonce, avantages, evenements, plateforme, aFaire] = await Promise.all([
+  const [tuiles, rubriques, election, annonce, avantages, evenements, plateforme, aFaire] = await Promise.all([
     tuilesDuCse(),
+    rubriquesOfficiellesDuCse(),
+    // Prochaines élections (migration 32) : sur la carte « Vos élus », si la rubrique est active.
+    getModuleSession("elus").then((s) => (s ? prochaineElectionDuCse(s) : null)),
     annonceDuCse(),
     getModuleSession("avantages").then((s) => (s ? avantagesAccueil(s) : null)),
     evenementsAccueil(session),
@@ -114,6 +121,12 @@ async function Contenu() {
       </section>
       {/* Mes avantages : section à part des jeux, seulement si la brique est activée. */}
       {avantages ? <AvantagesCse derniers={avantages.derniers} total={avantages.total} titre="Mes avantages" admin={admin} /> : null}
+      {/* Votre CSE : espace officiel (élus…), seulement si une de ses rubriques est activée. */}
+      <VotreCse
+        rubriques={rubriques}
+        titre={majuscule(mots.votre)}
+        notes={election ? { elus: `Élections le ${dateCourte(election.first_round)}` } : {}}
+      />
       <EvenementsCse evenements={evenements} />
     </EcranHub>
   );

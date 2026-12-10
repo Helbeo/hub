@@ -10,12 +10,20 @@ export const MODULES_DISPONIBLES = ["pronos", "jargo", "idees", "sondages", "ann
 export type CodeApplication = (typeof MODULES_DISPONIBLES)[number];
 
 /**
- * Rubriques du CSE (migration 26 : « Mes avantages ») : modules du catalogue, activés CSE par
- * CSE comme les applications, qui ont une page dans l'application mais PAS de tuile parmi
- * « Vos applications » (les jeux) : l'accueil leur donne leur propre section.
+ * Rubriques du CSE (migration 26 : « Mes avantages » ; migration 31 : « Vos élus ») : modules
+ * du catalogue, activés CSE par CSE comme les applications, qui ont une page dans l'application
+ * mais PAS de tuile parmi « Vos applications » (les jeux) : l'accueil leur donne leur propre section.
  */
-export const MODULES_RUBRIQUES = ["avantages"] as const;
+export const MODULES_RUBRIQUES = ["avantages", "elus"] as const;
 export type CodeRubrique = (typeof MODULES_RUBRIQUES)[number];
+
+/**
+ * Espace officiel « Votre CSE » (décision de Lucas du 09/12/2026 : une brique par partie,
+ * activable séparément) : rubriques réunies dans la section « Votre CSE » de l'accueil, dans
+ * cet ordre. Élections, comptes rendus et droits des salariés s'y ajouteront.
+ */
+export const RUBRIQUES_OFFICIELLES = ["elus"] as const satisfies readonly CodeRubrique[];
+export type CodeRubriqueOfficielle = (typeof RUBRIQUES_OFFICIELLES)[number];
 
 /** Modules qui ont une page dans l'application (garde exigerModule). */
 export type CodeModule = CodeApplication | CodeRubrique;
@@ -66,4 +74,9 @@ export function tuilesModules(lignes: readonly LigneModule[], subdomain: string)
     (code): Tuile => ({ code, nom: nom(code), href: `/${code}` as const, externe: false }),
   );
   return [...externes, ...internes];
+}
+
+/** Rubriques de l'espace « Votre CSE » actives pour le CSE, dans l'ordre de RUBRIQUES_OFFICIELLES. */
+export function rubriquesOfficielles(lignes: readonly LigneModule[]): CodeRubriqueOfficielle[] {
+  return RUBRIQUES_OFFICIELLES.filter((code) => moduleActif(lignes, code));
 }
