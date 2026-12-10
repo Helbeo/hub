@@ -101,6 +101,8 @@ select platform.set_org_module('demo-a', 'elus', true);
 select platform.set_org_module('demo-a', 'annonces', true);
 -- Rubrique « Comptes rendus » (migration 33) : activée sur demo-a (tests/e2e/23-reunions.spec.ts).
 select platform.set_org_module('demo-a', 'reunions', true);
+-- Rubrique « Vos droits » (migration 34) : activée sur demo-a (tests/e2e/24-droits.spec.ts).
+select platform.set_org_module('demo-a', 'droits', true);
 
 -- -----------------------------------------------------------------------------
 -- PRONOS (P4a) : catalogue fictif et un concours ouvert sur demo-a, pour les tests de
