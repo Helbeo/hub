@@ -59,9 +59,9 @@ Module du catalogue (`platform.modules` : `annonces`, « Petites annonces »), a
 - Pas de tâche pg_cron. Les photos déposées mais jamais publiées (formulaire abandonné) sont retirées au bout de 6 h, lors de la publication suivante du même membre.
 - Seed local : Petites annonces activées sur demo-a (tests e2e 07, 08 et 19 : cinq tuiles).
 
-## 7. À confirmer par Lucas
+## 7. Choix validés par Lucas (10/12/2026)
 
-1. Nom : « Ma vitrine » pour le mur d'un membre (autres idées : « Mon étal », « Mon stand », « Mon vide-grenier »).
+1. Nom : « Ma vitrine » pour le mur d'un membre.
 2. Annonces visibles de tout le CSE avec le nom du vendeur (pas de ciblage par site ou entité).
 3. Une annonce vendue reste visible par son lien direct (avec « Vendue ») et dans « Ma vitrine » ; pas de suppression automatique au bout de N jours.
 4. Modération : un admin du CSE peut supprimer toute annonce ; pas de validation avant publication ; pas de signalement par les collègues.
