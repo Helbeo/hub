@@ -5,6 +5,7 @@
 // collectif avec lequel la personne a rejoint (la vraie parade : le blocage est lié au
 // compte, un intrus peut revenir avec une autre adresse).
 import { refresh } from "next/cache";
+import { retirerPhotosDuMembre } from "@/lib/annonces";
 import { getAdminSession } from "@/lib/espace-admin";
 import { messageErreurBase } from "@/lib/invitations";
 import { createClient } from "@/lib/supabase/server";
@@ -38,6 +39,8 @@ export async function retirerMembre(userId: string, revoquerId: string | null): 
 
   const retrait = await supabase.rpc("remove_member", { p_user_id: userId });
   if (retrait.error) return { ok: false, erreur: messageErreurBase(retrait.error) };
+  // Petites annonces (migration 29) : ses annonces sont parties avec son adhésion ; ses photos aussi.
+  await retirerPhotosDuMembre(session.membership.org_id, userId);
 
   let codeRevoque = false;
   if (revoquerId) {
