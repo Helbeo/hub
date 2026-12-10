@@ -94,6 +94,10 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await expect(cree).toContainText(`Société « ${NOM} » créée`);
   await expect(cree.getByTestId("lien")).toHaveText(`${NOUVEAU}/connexion`);
   await expect(cree.getByTestId("message-admin")).toContainText(ADMIN);
+  // E-mail de connexion envoyé au premier admin dès la création (décision du 10/12/2026),
+  // avec un lien vers le sous-domaine du client (pas admin.<domaine>).
+  const { lien: lienEmail } = await dernierEmail(ADMIN);
+  expect(lienEmail.startsWith(`${NOUVEAU}/auth/confirmer?token_hash=`)).toBe(true);
   await capturer(page, "17-superadmin-cree");
 
   // Liste : la société, son module, son invitation admin en cours.
@@ -114,8 +118,9 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await visiteur.goto(`${NOUVEAU}/connexion?erreur=invitation`);
   await expect(visiteur.locator('main [role="alert"]')).toHaveText("Lien d'invitation invalide. Vérifiez le lien reçu de votre entreprise.");
 
-  // Le premier admin entre : code reçu, /bienvenue, admin de la société, PRONOS sur l'accueil.
-  await seConnecter(visiteur, NOUVEAU, ADMIN);
+  // Le premier admin entre par le lien de l'e-mail reçu : /bienvenue, admin de la société, PRONOS sur l'accueil.
+  await visiteur.goto(lienEmail);
+  await visiteur.getByRole("button", { name: "Me connecter" }).click();
   await expect(visiteur).toHaveURL(`${NOUVEAU}/bienvenue`);
   await expect(visiteur.getByText("puis rejoignez votre entreprise")).toBeVisible();
   await visiteur.getByRole("button", { name: `Rejoindre ${NOM}` }).click();

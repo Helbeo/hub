@@ -6,6 +6,7 @@
 // base qui revérifie tout (super-admin, règles, tout ou rien) et journalise.
 import { refresh } from "next/cache";
 import { messageErreurBase, dateLongue } from "@/lib/invitations";
+import { envoyerEmailInvitation } from "@/lib/email-invitation";
 import { lienCse } from "@/lib/liens-cse";
 import { messageBienvenueAdmin, parametresClient, typeClient, type TypeClient } from "@/lib/clients-regles";
 import { demandeKollex, messageSuppressionKollex, type ResultatKollex } from "@/lib/kollex-regles";
@@ -52,6 +53,7 @@ export async function creerClient(_precedent: ResultatCreation, formData: FormDa
   // (le super-admin peut réessayer depuis le récapitulatif).
   const kollex = p.valeur.p_modules.includes("kollex") ? await creerKollex(r.subdomain, p.valeur.p_name, p.valeur.p_admin_email, p.valeur.p_email_domains) : null;
 
+  await envoyerEmailInvitation(r.subdomain, p.valeur.p_admin_email);
   const [lienAccueil, lienConnexion] = await Promise.all([lienCse(r.subdomain, "/"), lienCse(r.subdomain, "/connexion")]);
   const expireLe = dateLongue(r.expires_at);
   refresh();
@@ -83,8 +85,9 @@ export async function reinviterAdmin(_precedent: ResultatInvitation, formData: F
 
   const { data, error } = await (await createClient()).rpc("invite_client_admin", { p_subdomain: sousDomaine, p_email: email });
   if (error) return { ok: false, erreur: messageErreurBase(error) };
+  await envoyerEmailInvitation(sousDomaine, email);
   refresh();
-  return { ok: true, message: `Invitation créée pour ${email}, valable jusqu'au ${dateLongue((data as { expires_at: string }).expires_at)}.` };
+  return { ok: true, message: `Invitation créée pour ${email}, valable jusqu'au ${dateLongue((data as { expires_at: string }).expires_at)}. Un e-mail de connexion lui est envoyé.` };
 }
 
 async function creerKollex(sousDomaine: string, nom: string, emailAdmin: string, domaines: string[]): Promise<ResultatKollex> {

@@ -129,8 +129,9 @@ function Creation({ bornes }: { bornes: { min: string; defaut: string; max: stri
         <div role="status" className="flex flex-col gap-2 rounded-kl-control bg-kl-surface-2 p-3 text-sm" data-testid="invitation-creee">
           {resultat.type === "nominative" ? (
             <p>
-              Invitation créée pour <strong>{resultat.email}</strong>. Envoyez-lui le lien de connexion de votre CSE : elle y saisit son adresse
-              et rejoint le CSE.
+              Invitation créée pour <strong>{resultat.email}</strong>. Un e-mail de connexion (lien et code, valables 15 minutes) lui est
+              envoyé. Passé ce délai, ou sans e-mail reçu, envoyez-lui le lien de connexion de votre CSE : elle y saisit son adresse et rejoint
+              le CSE.
             </p>
           ) : (
             <>

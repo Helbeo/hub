@@ -5,6 +5,7 @@
 // Chaque action vérifie d'abord la session admin du CSE de l'adresse (une action
 // est appelable sans passer par le layout de /admin).
 import { refresh } from "next/cache";
+import { envoyerEmailInvitation } from "@/lib/email-invitation";
 import { getAdminSession } from "@/lib/espace-admin";
 import { emailFacultatif, messageErreurBase, validerExpiration, validerPlaces } from "@/lib/invitations";
 import { lienCse } from "@/lib/liens-cse";
@@ -56,7 +57,9 @@ export async function creerInvitation(_precedent: ResultatCreation, formData: Fo
     };
   }
   if (cree.email) {
-    // Nominative : la personne se connecte simplement sur la page de connexion du CSE.
+    // Nominative : l'e-mail de connexion (lien + code) lui est envoyé tout de suite ;
+    // sinon, elle se connecte simplement sur la page de connexion du CSE.
+    await envoyerEmailInvitation(session.subdomain, cree.email);
     return { ok: true, type: "nominative", email: cree.email, lien: await lienCse(session.subdomain, "/connexion") };
   }
   return { ok: true, type: "code", code: cree.code, lien: await lienCse(session.subdomain, "/rejoindre", { code: cree.code }) };

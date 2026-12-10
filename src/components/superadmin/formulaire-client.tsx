@@ -42,7 +42,8 @@ export function FormulaireClient({ modules, domaine, kollexAuto }: { modules: Mo
           </div>
           <pre className="whitespace-pre-wrap rounded-kl-control bg-kl-surface-2 px-3 py-2.5 font-sans text-sm text-kl-text" data-testid="message-admin">{c.message}</pre>
           <p className="text-xs text-kl-muted">
-            Aucun e-mail n&apos;est envoyé automatiquement : le code de connexion part quand la personne saisit son adresse sur la page de connexion.
+            Un e-mail de connexion (lien et code, valables 15 minutes) vient de lui être envoyé. Passé ce délai, elle en redemande un en
+            saisissant son adresse sur la page de connexion.
           </p>
         </div>
         {c.kollex ? <EtatKollex client={c} initial={c.kollex} /> : null}
