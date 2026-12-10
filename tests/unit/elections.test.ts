@@ -1,4 +1,4 @@
-// Élections et candidats (migration 30) : règles du formulaire (mêmes que la base), saisie
+// Élections et candidats (migration 32) : règles du formulaire (mêmes que la base), saisie
 // des candidats (un par ligne), affichage dans le temps, contrôle des PDF.
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -1,6 +1,6 @@
 "use client";
 
-// Élections et candidats (migration 30) : formulaires de l'admin (élection ; liste de
+// Élections et candidats (migration 32) : formulaires de l'admin (élection ; liste de
 // candidats avec sa profession de foi en PDF) et suppressions avec confirmation.
 import { startTransition, useActionState, useState, useTransition } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";

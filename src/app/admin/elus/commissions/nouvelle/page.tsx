@@ -1,4 +1,4 @@
-// /admin/elus/commissions/nouvelle (migration 29) : créer une commission du CSE.
+// /admin/elus/commissions/nouvelle (migration 31) : créer une commission du CSE.
 // Rubrique non activée → introuvable. Tout le contenu est produit après exigerAdmin().
 import { Suspense } from "react";
 import Link from "next/link";

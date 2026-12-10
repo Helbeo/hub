@@ -1,4 +1,4 @@
-// /admin/elus/elections/[id]/listes/nouvelle (migration 30) : ajouter une liste de candidats
+// /admin/elus/elections/[id]/listes/nouvelle (migration 32) : ajouter une liste de candidats
 // à une élection du CSE. Élection inconnue, d'un autre CSE ou rubrique non activée →
 // introuvable. Tout le contenu est produit après exigerAdmin().
 import { Suspense } from "react";

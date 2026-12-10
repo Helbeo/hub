@@ -82,6 +82,11 @@
   --color-mod-cse-on: var(--mod-cse-on);
   --color-mod-cse-soft: var(--mod-cse-soft);
   --color-mod-cse-text: var(--mod-cse-text);
+  --color-mod-annonces: var(--mod-annonces);
+  --color-mod-annonces-2: var(--mod-annonces-2);
+  --color-mod-annonces-on: var(--mod-annonces-on);
+  --color-mod-annonces-soft: var(--mod-annonces-soft);
+  --color-mod-annonces-text: var(--mod-annonces-text);
 
   --radius-kl-control: var(--kl-radius-control);
   --radius-kl-panel: var(--kl-radius-panel);

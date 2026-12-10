@@ -1,5 +1,5 @@
 -- =============================================================================
--- Élections et candidats (migration 30, rubrique « Vos élus ») : lecture par les
+-- Élections et candidats (migration 32, rubrique « Vos élus ») : lecture par les
 -- membres de leur CSE (rubrique active), écritures par les fonctions (admin de son CSE),
 -- listes rattachées à une élection du même CSE, candidats rangés, professions de foi
 -- (bucket privé par CSE), journal, rubrique suspendue, CSE supprimé.

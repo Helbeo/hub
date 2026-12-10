@@ -9,7 +9,7 @@ Statut : **réalisé sur la branche, en attente de relecture de Lucas (PR)**. Le
 > - Comptes rendus / PV des réunions…
 > - FAQ droits salariés : mutuelle, congés, accords d'entreprise… avec un assistant IA alimenté par les documents du CSE.
 
-Découpage proposé : **1. Vos élus** (migration 29) et **2. Élections et candidats** (migration 30), réunis dans la même PR (même rubrique, même page) après le « enchaîne » de Lucas ; 3. Comptes rendus et PV ; 4. Vos droits (Q&R + documents) ; 5. Assistant IA (fournisseur à valider avec Lucas).
+Découpage proposé : **1. Vos élus** (migration 31) et **2. Élections et candidats** (migration 32), réunis dans la même PR (même rubrique, même page) après le « enchaîne » de Lucas ; 3. Comptes rendus et PV ; 4. Vos droits (Q&R + documents) ; 5. Assistant IA (fournisseur à valider avec Lucas).
 
 Décision de Lucas (09/12/2026) : **rubrique par rubrique** — chaque partie est une brique activable séparément, réunies sur l'accueil sous une section « Votre CSE ».
 
@@ -22,7 +22,7 @@ Décision de Lucas (09/12/2026) : **rubrique par rubrique** — chaque partie es
 - **Contact du CSE** : e-mail, téléphone, local, permanences ; tout vide = bloc absent.
 - Visible par les **membres connectés** du CSE seulement, rubrique active.
 
-## 3. Modèle de données (migration 29 : `20261229000029_elus.sql`)
+## 3. Modèle de données (migration 31 : `20261231000031_elus.sql`)
 
 Module du catalogue (`platform.modules` : `elus`, « Élus ») ; rubrique (`MODULES_RUBRIQUES`) et rubrique officielle (`RUBRIQUES_OFFICIELLES`), pas de tuile.
 
@@ -68,7 +68,7 @@ Module du catalogue (`platform.modules` : `elus`, « Élus ») ; rubrique (`MODU
 
 - `supabase/tests/83_elus.test.sql` (92 contrôles) : listes fermées (tables, droits, fonctions), RLS, lecture A/B, super-admin, compte sans CSE, anon, élus (création, nettoyage, refus, modification, photo d'un autre CSE refusée, ancienne photo renvoyée, suppression), commissions (membres du même CSE, président parmi les membres, nom unique, remplacement des membres, clé composite), contact (enregistré, vidé), photos (bucket privé, dossier du CSE), départ d'un membre, rubrique suspendue ou absente, CSE supprimé.
 - `tests/unit/elus.test.ts` (règles, liens de contact, initiales, ordre), `modules.test.ts` (rubrique officielle, pas de tuile, charte), `design-tokens.test.ts` (contrastes de l'ardoise).
-- `tests/e2e/21-elus.spec.ts` : contact, deux élus dont un avec photo, commission présidée, accueil, page, modification, retrait ; demo-b et visiteur sans accès.
+- `tests/e2e/22-elus.spec.ts` : contact, deux élus dont un avec photo, commission présidée, accueil, page, modification, retrait ; demo-b et visiteur sans accès.
 
 ## 9. Vérification manuelle (Lucas, sur hub-dev, après fusion)
 
@@ -81,7 +81,7 @@ Module du catalogue (`platform.modules` : `elus`, « Élus ») ; rubrique (`MODU
 7. Côté admin, retirer le 2ᵉ élu : il disparaît de la page et de la commission.
 8. Sur demo-b (rubrique non activée) : aucune section « Votre CSE », `/elus` affiche « introuvable ».
 
-## 10. Élections et candidats (migration 30 : `20261230000030_elections.sql`)
+## 10. Élections et candidats (migration 32 : `20261231000032_elections.sql`)
 
 Demande : « date des élections, liste des candidats aux élections ». Même rubrique (`elus`), même page `/elus`, mêmes droits.
 
@@ -93,7 +93,7 @@ Demande : « date des élections, liste des candidats aux élections ». Même r
 
 **Base** : `elus.elections`, `elus.candidate_lists` (FK composite vers l'élection du même CSE), `elus.candidates` (FK composite vers la liste du même CSE, rang par candidature) ; bucket privé **`elus-documents`** (PDF, un dossier par CSE ; servira aussi aux comptes rendus). Fonctions (exceptions advisor 0029, liste fermée dans `83_elus.test.sql`) : `elus.save_election`, `elus.delete_election`, `elus.save_candidate_list`, `elus.delete_candidate_list` (admin, rubrique active, journalisées). Suppression d'un client : documents retirés du stockage.
 
-**Tests** : `supabase/tests/84_elections.test.sql` (51 contrôles), `tests/unit/elections.test.ts`, e2e `21-elus.spec.ts` (élection, liste et PDF, accueil, page, suppression).
+**Tests** : `supabase/tests/84_elections.test.sql` (51 contrôles), `tests/unit/elections.test.ts`, e2e `22-elus.spec.ts` (élection, liste et PDF, accueil, page, suppression).
 
 **Vérification manuelle (hub-dev, après fusion)**
 1. SQL Editor de **hub-dev** : coller `migrations-hub-dev/7-migration-30-elections.sql` → **Run** (après le fichier 6). Pas de nouveau schéma à exposer.

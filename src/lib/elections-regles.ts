@@ -1,4 +1,4 @@
-// Élections et candidats (migration 30, rubrique « Vos élus ») : règles pures (sans base ni
+// Élections et candidats (migration 32, rubrique « Vos élus ») : règles pures (sans base ni
 // Next.js), testées par tests/unit/elections.test.ts. La base revérifie tout
 // (elus.save_election, elus.save_candidate_list).
 
@@ -16,7 +16,7 @@ export const CANDIDATS_MAX = 100;
  */
 export const DOCUMENT_MAX_OCTETS = 3.5 * 1024 * 1024;
 export const DOCUMENT_MAX_LIBELLE = "3,5 Mo";
-/** Bucket privé des documents de la rubrique (migration 30), un dossier par CSE. */
+/** Bucket privé des documents de la rubrique (migration 32), un dossier par CSE. */
 export const BUCKET_DOCUMENTS = "elus-documents";
 /** Une élection reste affichée aux salariés jusqu'à 30 jours après son dernier tour. */
 export const AFFICHAGE_APRES_JOURS = 30;

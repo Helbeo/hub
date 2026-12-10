@@ -1,4 +1,4 @@
-// /admin/elus/elections/[id] (migration 30) : modifier une élection du CSE, voir et ajouter
+// /admin/elus/elections/[id] (migration 32) : modifier une élection du CSE, voir et ajouter
 // ses listes de candidats, la supprimer (avec confirmation). Élection inconnue, d'un autre
 // CSE, identifiant mal formé ou rubrique non activée → introuvable.
 // Tout le contenu est produit après exigerAdmin().

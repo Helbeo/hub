@@ -1,4 +1,4 @@
-// /elus (migrations 29 et 30) : « Vos élus » — contact du CSE, élections à venir ou récentes
+// /elus (migrations 31 et 32) : « Vos élus » — contact du CSE, élections à venir ou récentes
 // (dates, listes de candidats, professions de foi), trombinoscope par mandat (titulaires,
 // suppléants, représentants syndicaux ; fonction d'abord) et commissions. Lecture sous RLS,
 // filtrée sur le CSE ; tout le contenu est produit après exigerModule("elus").

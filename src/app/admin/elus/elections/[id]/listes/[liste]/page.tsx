@@ -1,4 +1,4 @@
-// /admin/elus/elections/[id]/listes/[liste] (migration 30) : modifier une liste de candidats
+// /admin/elus/elections/[id]/listes/[liste] (migration 32) : modifier une liste de candidats
 // (nom, collège, candidats, profession de foi), la supprimer (avec confirmation). Liste ou
 // élection inconnue, d'un autre CSE, identifiant mal formé ou rubrique non activée →
 // introuvable. Tout le contenu est produit après exigerAdmin().

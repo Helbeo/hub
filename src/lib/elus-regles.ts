@@ -1,4 +1,4 @@
-// Rubrique « Vos élus » (migration 29) : règles pures (sans base ni Next.js), testées par
+// Rubrique « Vos élus » (migration 31) : règles pures (sans base ni Next.js), testées par
 // tests/unit/elus.test.ts. La base revérifie tout (elus.save_representative,
 // elus.save_commission, elus.save_contact).
 
@@ -12,7 +12,7 @@ export const COMMISSION_DESCRIPTION_MAX = 1000;
 export const COMMISSION_MEMBRES_MAX = 50;
 export const LIEU_MAX = 120;
 export const PERMANENCES_MAX = 300;
-/** Bucket privé des photos (migration 29), un dossier par CSE. */
+/** Bucket privé des photos (migration 31), un dossier par CSE. */
 export const BUCKET_PHOTOS = "elus-photos";
 
 /** Mandats, dans l'ordre de la page (mêmes codes que la contrainte de la base). */

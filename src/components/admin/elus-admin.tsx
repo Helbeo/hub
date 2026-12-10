@@ -1,6 +1,6 @@
 "use client";
 
-// Rubrique « Vos élus » (migration 29) : formulaires de l'admin (élu avec photo réduite
+// Rubrique « Vos élus » (migration 31) : formulaires de l'admin (élu avec photo réduite
 // dans le navigateur, commission avec ses membres et sa présidence, contact du CSE) et
 // suppressions avec confirmation.
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from "react";

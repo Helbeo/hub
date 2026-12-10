@@ -27,7 +27,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 async function Garde({ children }: { children: React.ReactNode }) {
   const session = await exigerAdmin();
   // Liens vers les concours PRONOS (P5a), les avantages (migration 26), les sondages (migration 28) et les élus
-  // (migration 29) si le module est actif pour ce CSE.
+  // (migration 31) si le module est actif pour ce CSE.
   const [pronos, avantages, sondages, elus, aFaire] = await Promise.all([
     getModuleSession("pronos"),
     getModuleSession("avantages"),

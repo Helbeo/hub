@@ -1,4 +1,4 @@
-// /admin/elus (migrations 29 et 30) : élus du CSE (par mandat), commissions, élections et
+// /admin/elus (migrations 31 et 32) : élus du CSE (par mandat), commissions, élections et
 // contact du CSE.
 // Rubrique non activée → introuvable. Lecture sous RLS, filtrée sur le CSE ; tout le
 // contenu est produit après exigerAdmin().

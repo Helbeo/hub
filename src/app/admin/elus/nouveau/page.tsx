@@ -1,4 +1,4 @@
-// /admin/elus/nouveau (migration 29) : ajouter un élu du CSE.
+// /admin/elus/nouveau (migration 31) : ajouter un élu du CSE.
 // Rubrique non activée → introuvable. Tout le contenu est produit après exigerAdmin().
 import { Suspense } from "react";
 import Link from "next/link";

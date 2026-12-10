@@ -9,7 +9,7 @@ const ETATS = {
 } as const;
 
 /**
- * Bloc d'une élection (migration 30) sur « Vos élus » : état, dates des tours, modalités,
+ * Bloc d'une élection (migration 32) sur « Vos élus » : état, dates des tours, modalités,
  * lien de vote (https, nouvel onglet, sans opener ni referrer), listes de candidats et
  * professions de foi (URL signées du bucket privé, valables une heure).
  */

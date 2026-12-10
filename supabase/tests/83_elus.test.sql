@@ -1,5 +1,5 @@
 -- =============================================================================
--- Rubrique « Vos élus » (migration 29) : droits (listes fermées), lecture par les
+-- Rubrique « Vos élus » (migration 31) : droits (listes fermées), lecture par les
 -- membres de leur CSE quand la rubrique est active, écritures par les fonctions
 -- (admin de son CSE, rubrique active), commissions (membres du même CSE, un seul
 -- président), contact du CSE, photos (bucket privé par CSE), journal, rubrique

@@ -6,11 +6,11 @@
  * Un module du catalogue (platform.modules) absent d'ici et de MODULES_EXTERNES n'a
  * pas de tuile, même s'il est activé pour le CSE.
  */
-export const MODULES_DISPONIBLES = ["pronos", "jargo", "idees", "sondages"] as const;
+export const MODULES_DISPONIBLES = ["pronos", "jargo", "idees", "sondages", "annonces"] as const;
 export type CodeApplication = (typeof MODULES_DISPONIBLES)[number];
 
 /**
- * Rubriques du CSE (migration 26 : « Mes avantages » ; migration 29 : « Vos élus ») : modules
+ * Rubriques du CSE (migration 26 : « Mes avantages » ; migration 31 : « Vos élus ») : modules
  * du catalogue, activés CSE par CSE comme les applications, qui ont une page dans l'application
  * mais PAS de tuile parmi « Vos applications » (les jeux) : l'accueil leur donne leur propre section.
  */

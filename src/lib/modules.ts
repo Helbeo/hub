@@ -44,7 +44,7 @@ export async function tuilesDuCse() {
   return tuilesModules(await modulesDuCse(), session.subdomain);
 }
 
-/** Rubriques actives de l'espace « Votre CSE » (migration 29), pour l'accueil ; aucune hors session « ok ». */
+/** Rubriques actives de l'espace « Votre CSE » (migration 31), pour l'accueil ; aucune hors session « ok ». */
 export async function rubriquesOfficiellesDuCse() {
   const session = await getSession();
   if (session?.kind !== "ok") return [];

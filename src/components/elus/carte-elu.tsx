@@ -4,7 +4,7 @@ import { initiales, lienEmail, lienTelephone, libelleMandat, type Commission, ty
 import { cn } from "@/lib/utils";
 
 /**
- * Icône de la rubrique « Vos élus » (migration 29) : même gabarit que les applications
+ * Icône de la rubrique « Vos élus » (migration 31) : même gabarit que les applications
  * (icône carrée arrondie en dégradé), à la couleur ardoise de l'espace « Votre CSE »
  * (tokens --mod-cse*).
  */

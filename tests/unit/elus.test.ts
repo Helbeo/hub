@@ -1,4 +1,4 @@
-// Rubrique « Vos élus » (migration 29) : règles du formulaire (mêmes que la base), liens de
+// Rubrique « Vos élus » (migration 31) : règles du formulaire (mêmes que la base), liens de
 // contact sûrs, initiales, ordre du trombinoscope.
 import { test } from "node:test";
 import assert from "node:assert/strict";

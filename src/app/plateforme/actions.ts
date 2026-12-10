@@ -10,6 +10,7 @@ import { lienCse } from "@/lib/liens-cse";
 import { messageBienvenueAdmin, parametresClient, typeClient, type TypeClient } from "@/lib/clients-regles";
 import { demandeKollex, messageSuppressionKollex, type ResultatKollex } from "@/lib/kollex-regles";
 import { getSuperAdminSession } from "@/lib/super-admin";
+import { BUCKET_PHOTOS as BUCKET_PHOTOS_ANNONCES } from "@/lib/annonces-regles";
 import { BUCKET_DOCUMENTS } from "@/lib/elections-regles";
 import { BUCKET_PHOTOS } from "@/lib/elus-regles";
 import { creerCseKollex, supprimerCseKollex } from "@/lib/supabase/kollex";
@@ -119,8 +120,8 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
   if (error) return { ok: false, erreur: messageErreurBase(error), sousDomaine };
   const r = data as { org_id: string; subdomain: string; members: number; accounts_deleted: number };
 
-  // Images des événements (migration 20), photos des élus (migration 29) et documents des élus
-  // (professions de foi, migration 30) : dossier du client.
+  // Images des événements (migration 20), photos des élus (migration 31) et documents des élus
+  // (professions de foi, migration 32) : dossier du client.
   for (const bucket of [BUCKET_IMAGES, BUCKET_PHOTOS, BUCKET_DOCUMENTS]) {
     try {
       const stockage = supabase.storage.from(bucket);
@@ -134,6 +135,26 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
     } catch (e) {
       console.error(`Suppression d'un client, fichiers de ${bucket} : ${e instanceof Error ? e.message : "erreur"}`);
     }
+  }
+
+  // Photos des petites annonces (migration 29) : un sous-dossier par membre.
+  try {
+    const stockage = supabase.storage.from(BUCKET_PHOTOS_ANNONCES);
+    for (let tour = 0; tour < 50; tour++) {
+      const { data: dossiers, error: e } = await stockage.list(r.org_id, { limit: 100 });
+      if (e) throw new Error(e.message);
+      if (!dossiers || dossiers.length === 0) break;
+      for (const dossier of dossiers) {
+        const { data: fichiers, error: e2 } = await stockage.list(`${r.org_id}/${dossier.name}`, { limit: 1000 });
+        if (e2) throw new Error(e2.message);
+        if (fichiers?.length) {
+          const { error: e3 } = await stockage.remove(fichiers.map((f) => `${r.org_id}/${dossier.name}/${f.name}`));
+          if (e3) throw new Error(e3.message);
+        }
+      }
+    }
+  } catch (e) {
+    console.error(`Suppression d'un client, photos des annonces : ${e instanceof Error ? e.message : "erreur"}`);
   }
 
   // Kollex (base séparée) : son CSE de même sous-domaine est supprimé aussi (décision du 09/12/2026).

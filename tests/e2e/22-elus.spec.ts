@@ -1,4 +1,4 @@
-// Rubrique « Vos élus » (migration 29) : l'admin renseigne le contact du CSE, ajoute deux
+// Rubrique « Vos élus » (migration 31) : l'admin renseigne le contact du CSE, ajoute deux
 // élus (dont un avec photo et une fonction) et une commission présidée par l'un d'eux ; un
 // membre voit la section « Votre CSE » sur l'accueil (à part des applications, jamais une
 // tuile), puis la page /elus (contact, trombinoscope, commission) ; l'admin modifie puis
@@ -41,7 +41,7 @@ test("l'admin publie les élus, une commission et le contact ; un membre les ret
   const secretaire = `Chloé Durand ${n}`;
   const suppleant = `Marc Petit ${n}`;
   const commission = `Restauration ${n}`;
-  await depuisIp(page, "10.21.0.1");
+  await depuisIp(page, "10.22.0.1");
   await seConnecter(page, A, "admin@demo-a.test");
 
   // Contact du CSE.
@@ -92,11 +92,11 @@ test("l'admin publie les élus, une commission et le contact ; un membre les ret
   // Un membre : section « Votre CSE » sous les applications, jamais une tuile.
   const membre = await browser.newContext({ locale: "fr-FR", timezoneId: "Europe/Paris" });
   const pm = await membre.newPage();
-  await depuisIp(pm, "10.21.0.2");
+  await depuisIp(pm, "10.22.0.2");
   await seConnecter(pm, A, "membre@demo-a.test");
   const section = pm.getByTestId("section-votre-cse");
   await expect(section.getByRole("heading", { name: "Votre CSE" })).toBeVisible();
-  await expect(pm.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées", "Sondages"]);
+  await expect(pm.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées", "Sondages", "Petites annonces"]);
   const yApplications = (await pm.getByRole("heading", { name: "Vos applications" }).boundingBox())!.y;
   const yCse = (await section.getByRole("heading", { name: "Votre CSE" }).boundingBox())!.y;
   expect(yApplications).toBeLessThan(yCse);
@@ -158,10 +158,10 @@ test("l'admin publie les élus, une commission et le contact ; un membre les ret
   await membre.close();
 });
 
-test("élections (migration 30) : l'admin publie une élection et une liste avec sa profession de foi, un membre les voit", async ({ page, browser }) => {
+test("élections (migration 32) : l'admin publie une élection et une liste avec sa profession de foi, un membre les voit", async ({ page, browser }) => {
   const titre = `Élections du CSE ${n}`;
   const liste = `Liste unie ${n}`;
-  await depuisIp(page, "10.21.0.5");
+  await depuisIp(page, "10.22.0.5");
   await seConnecter(page, A, "admin@demo-a.test");
 
   await page.goto(`${A}/admin/elus`);
@@ -190,7 +190,7 @@ test("élections (migration 30) : l'admin publie une élection et une liste avec
   // Un membre : date sur la carte de l'accueil, puis le bloc de l'élection.
   const membre = await browser.newContext({ locale: "fr-FR", timezoneId: "Europe/Paris" });
   const pm = await membre.newPage();
-  await depuisIp(pm, "10.21.0.6");
+  await depuisIp(pm, "10.22.0.6");
   await seConnecter(pm, A, "membre@demo-a.test");
   await expect(pm.getByTestId("section-votre-cse").getByTestId("note-rubrique")).toContainText("Élections le");
   await pm.goto(`${A}/elus`);
@@ -216,7 +216,7 @@ test("élections (migration 30) : l'admin publie une élection et une liste avec
 });
 
 test("demo-b (rubrique non activée) : ni section « Votre CSE », ni page /elus", async ({ page }) => {
-  await depuisIp(page, "10.21.0.3");
+  await depuisIp(page, "10.22.0.3");
   await seConnecter(page, B, "membre@demo-b.test");
   await expect(page.getByRole("heading", { name: "Vos applications" })).toBeVisible();
   await expect(page.getByTestId("section-votre-cse")).toHaveCount(0);
@@ -226,7 +226,7 @@ test("demo-b (rubrique non activée) : ni section « Votre CSE », ni page /elus
 });
 
 test("visiteur : /elus introuvable, sans contenu de la rubrique", async ({ page }) => {
-  await depuisIp(page, "10.21.0.4");
+  await depuisIp(page, "10.22.0.4");
   await page.goto(`${A}/elus`);
   await expect(page.getByRole("heading", { name: "Vos élus" })).toHaveCount(0);
   await expect(page.getByTestId("section-votre-cse")).toHaveCount(0);

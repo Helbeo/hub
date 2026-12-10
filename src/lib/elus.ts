@@ -1,4 +1,4 @@
-// Rubrique « Vos élus » (migration 29) : lectures côté serveur. Tout est lu sous RLS
+// Rubrique « Vos élus » (migration 31) : lectures côté serveur. Tout est lu sous RLS
 // (membres du CSE, rubrique active) et filtré en plus sur le CSE de la session (règle de
 // CLAUDE.md : un super-admin voit tous les CSE). Les appelants ont déjà vérifié la session
 // (exigerModule, getModuleSession ou exigerAdmin + rubrique active).
@@ -135,7 +135,7 @@ export async function rubriqueActive(): Promise<boolean> {
 }
 
 // -----------------------------------------------------------------------------
-// Élections et candidats (migration 30)
+// Élections et candidats (migration 32)
 // -----------------------------------------------------------------------------
 type LigneListe = Omit<ListeCandidats, "candidats">;
 type LigneCandidat = Candidat & { list_id: string };

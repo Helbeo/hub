@@ -1,6 +1,6 @@
 "use server";
 
-// Rubrique « Vos élus » (migration 29) : élus, commissions et contact du CSE, enregistrés
+// Rubrique « Vos élus » (migration 31) : élus, commissions et contact du CSE, enregistrés
 // par la base (elus.save_representative, delete_representative, save_commission,
 // delete_commission, save_contact : admin de son CSE, rubrique active, journalisé).
 // La photo d'un élu est déposée dans le bucket privé elus-photos, dans le dossier du CSE

@@ -1,4 +1,4 @@
-// /admin/elus/[id] (migration 29) : modifier un élu du CSE, le retirer (avec confirmation).
+// /admin/elus/[id] (migration 31) : modifier un élu du CSE, le retirer (avec confirmation).
 // Élu inconnu, d'un autre CSE, identifiant mal formé ou rubrique non activée → introuvable.
 // Tout le contenu est produit après exigerAdmin().
 import { Suspense } from "react";

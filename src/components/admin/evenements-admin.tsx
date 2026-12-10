@@ -29,7 +29,7 @@ const classeZone =
 
 /**
  * Réduit une photo (1600 px au plus par défaut, JPEG) : les photos de téléphone dépassent
- * souvent 3 Mo. Aussi utilisée pour les photos des élus (migration 29, 800 px).
+ * souvent 3 Mo. Aussi utilisée pour les photos des élus (migration 31, 800 px).
  */
 export async function reduireImage(fichier: File, coteMax: number = IMAGE_COTE_MAX): Promise<Blob | null> {
   try {

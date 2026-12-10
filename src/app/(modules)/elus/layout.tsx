@@ -1,4 +1,4 @@
-// Rubrique « Vos élus » (migration 29) : réservée aux membres d'un CSE qui a la rubrique
+// Rubrique « Vos élus » (migration 31) : réservée aux membres d'un CSE qui a la rubrique
 // active. Tout autre cas (visiteur, compte sans CSE ou d'un autre CSE, rubrique non activée ou
 // suspendue) → page « introuvable », sans redirection et sans contenu de la rubrique.
 // La page appelle aussi exigerModule : un layout n'empêche pas la page de s'exécuter.

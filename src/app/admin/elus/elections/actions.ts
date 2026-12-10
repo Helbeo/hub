@@ -1,6 +1,6 @@
 "use server";
 
-// Élections et candidats (migration 30, rubrique « Vos élus ») : enregistrés par la base
+// Élections et candidats (migration 32, rubrique « Vos élus ») : enregistrés par la base
 // (elus.save_election, delete_election, save_candidate_list, delete_candidate_list : admin
 // de son CSE, rubrique active, journalisé). La profession de foi (PDF) d'une liste est
 // déposée dans le bucket privé elus-documents, dans le dossier du CSE, avant

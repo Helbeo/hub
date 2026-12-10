@@ -17,10 +17,10 @@ const classeCarte =
   "group flex items-center gap-4 rounded-hub-card border border-hub-line bg-hub-surface p-4 shadow-hub transition-[transform,box-shadow,border-color] duration-200 outline-none hover:-translate-y-0.5 hover:border-hub-line-strong hover:shadow-hub-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kl-focus sm:p-5";
 
 /**
- * Section « Votre CSE » de l'accueil (migration 29) : l'espace officiel du CSE (élus, puis
+ * Section « Votre CSE » de l'accueil (migration 31) : l'espace officiel du CSE (élus, puis
  * comptes rendus et droits des salariés), à part des jeux et de « Mes avantages ».
  * Seulement si au moins une rubrique officielle est activée pour le CSE. Une rubrique peut
- * afficher une information du moment (« Élections le 10 mars 2027 », migration 30).
+ * afficher une information du moment (« Élections le 10 mars 2027 », migration 32).
  */
 export function VotreCse({
   rubriques,

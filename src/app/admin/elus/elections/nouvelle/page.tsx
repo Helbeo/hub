@@ -1,4 +1,4 @@
-// /admin/elus/elections/nouvelle (migration 30) : créer une élection du CSE.
+// /admin/elus/elections/nouvelle (migration 32) : créer une élection du CSE.
 // Rubrique non activée → introuvable. Tout le contenu est produit après exigerAdmin().
 import { Suspense } from "react";
 import Link from "next/link";

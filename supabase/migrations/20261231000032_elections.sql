@@ -3,7 +3,7 @@
 -- -----------------------------------------------------------------------------
 -- Demande de Lucas (09/12/2026) : dans l'espace officiel, « date des élections, liste
 -- des candidats aux élections ». Deuxième partie de la rubrique « Vos élus »
--- (migration 29) : mêmes droits, même module (« elus »), même page /elus.
+-- (migration 31) : mêmes droits, même module (« elus »), même page /elus.
 --
 --   • elus.elections          un scrutin : titre, date du 1er tour, date du 2nd tour
 --                             (facultative), modalités, lien de vote (https)
@@ -20,7 +20,7 @@
 --   Admin de son CSE, rubrique active ; journalisées.
 --
 -- Professions de foi : bucket privé « elus-documents » (PDF, 10 Mo), un dossier par
--- CSE, mêmes politiques que les photos des élus (migration 29). Il servira aussi aux
+-- CSE, mêmes politiques que les photos des élus (migration 31). Il servira aussi aux
 -- comptes rendus et aux documents des droits (migrations suivantes).
 --
 -- Isolation (CLAUDE.md) : org_id sur toutes les tables, RLS en double verrou, FK
@@ -351,7 +351,7 @@ create policy candidates_select on elus.candidates for select to authenticated
 
 -- -----------------------------------------------------------------------------
 -- 5. Documents : bucket privé « elus-documents » (PDF, 10 Mo), un dossier par CSE
---    Mêmes règles que elus-photos (migration 29).
+--    Mêmes règles que elus-photos (migration 31).
 -- -----------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('elus-documents', 'elus-documents', false, 10485760, array['application/pdf']);

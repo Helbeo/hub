@@ -29,7 +29,7 @@ import { etapesVisite } from "@/lib/visite-admin-regles";
 // Page d'accueil d'un CSE (T6a, refonte D1) : la porte d'entrée de l'écosystème. Nom du CSE,
 // qui est connecté, le message du CSE s'il y en a un, une carte par application active,
 // ouverte en un clic, puis les avantages du CSE (migration 26, section à part des jeux, si la
-// brique est activée), l'espace officiel « Votre CSE » (migration 29 : élus ; rubriques activées)
+// brique est activée), l'espace officiel « Votre CSE » (migration 31 : élus ; rubriques activées)
 // et les événements à venir du CSE (migration 20).
 // Le proxy a déjà vérifié que le CSE existe (sinon : 404 « CSE introuvable »).
 export default function Accueil() {
@@ -79,7 +79,7 @@ async function Contenu() {
   const [tuiles, rubriques, election, annonce, avantages, evenements, plateforme, aFaire] = await Promise.all([
     tuilesDuCse(),
     rubriquesOfficiellesDuCse(),
-    // Prochaines élections (migration 30) : sur la carte « Vos élus », si la rubrique est active.
+    // Prochaines élections (migration 32) : sur la carte « Vos élus », si la rubrique est active.
     getModuleSession("elus").then((s) => (s ? prochaineElectionDuCse(s) : null)),
     annonceDuCse(),
     getModuleSession("avantages").then((s) => (s ? avantagesAccueil(s) : null)),

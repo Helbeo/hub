@@ -1,4 +1,4 @@
-// /admin/elus/commissions/[id] (migration 29) : modifier une commission du CSE (nom, rôle,
+// /admin/elus/commissions/[id] (migration 31) : modifier une commission du CSE (nom, rôle,
 // membres, présidence), la supprimer (avec confirmation). Commission inconnue, d'un autre
 // CSE, identifiant mal formé ou rubrique non activée → introuvable.
 // Tout le contenu est produit après exigerAdmin().
