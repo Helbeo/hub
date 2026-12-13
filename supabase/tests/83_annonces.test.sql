@@ -345,6 +345,14 @@ select throws_ok(format($$insert into storage.objects (bucket_id, name) values (
 select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('annonces-photos', %L)$$,
                         tests.id('b.org')::text || '/' || tests.id('a.m1')::text || '/x.jpg'),
   '42501', null, 'membre : dépôt dans le dossier du CSE B refusé');
+-- Quota (migration 36) : 60 photos par membre en 24 h. a.m1 en a déjà 3 (p1, p2, ci-dessus).
+select lives_ok(format($$insert into storage.objects (bucket_id, name)
+                         select 'annonces-photos', %L || '/' || gen_random_uuid()::text || '.jpg' from generate_series(1, 57)$$,
+                       tests.id('a.org')::text || '/' || tests.id('a.m1')::text),
+  'membre : 60 photos en 24 h acceptées');
+select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('annonces-photos', %L)$$,
+                        tests.id('a.org')::text || '/' || tests.id('a.m1')::text || '/' || gen_random_uuid()::text || '.jpg'),
+  '42501', null, 'membre : 61e photo en 24 h refusée (quota)');
 delete from storage.objects where bucket_id = 'annonces-photos' and name = tests.chemin('a.org', 'a.m2', 'p3');
 select tests.logout();
 select is((select count(*)::int from storage.objects where name = tests.chemin('a.org', 'a.m2', 'p3')), 1,
