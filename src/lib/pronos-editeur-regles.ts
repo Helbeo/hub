@@ -2,6 +2,7 @@
 // match du catalogue. Pures (testées dans tests/unit/pronos-editeur.test.ts) ; la base
 // a le dernier mot (fonctions de la migration 15, réservées aux super-admins).
 import { parisVersIso } from "./pronos-admin-regles.ts";
+import { UUID } from "./commun-regles.ts";
 
 export type StatutMatch = "prevu" | "en_cours" | "termine" | "reporte" | "annule";
 
@@ -14,7 +15,6 @@ export const LIBELLE_STATUT_MATCH: Record<StatutMatch, string> = {
 };
 
 const STATUTS = Object.keys(LIBELLE_STATUT_MATCH) as StatutMatch[];
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Ok<T> = { ok: true; valeur: T };
 type Ko = { ok: false; erreur: string };

@@ -1,12 +1,13 @@
 // Règles de l'administration des invitations (T5c), sans dépendance à Next ni à
 // Supabase : testées seules (tests/unit/invitations.test.ts).
 
+import { FUSEAU } from "./commun-regles.ts";
+
 /** Expiration proposée par défaut : dans 30 jours. */
 export const EXPIRATION_PAR_DEFAUT_JOURS = 30;
 /** Expiration la plus lointaine permise par l'application (la base, elle, accepte un an : T5a). */
 export const EXPIRATION_MAX_JOURS = 90;
 /** Fuseau des dates d'expiration : valables jusqu'à 23 h 59 heure de Paris (comme Kollex). */
-export const FUSEAU = "Europe/Paris";
 
 /** Invitation telle que lue sous RLS. */
 export type InvitationLue = {

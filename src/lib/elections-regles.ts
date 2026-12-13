@@ -2,9 +2,12 @@
 // Next.js), testées par tests/unit/elections.test.ts. La base revérifie tout
 // (elus.save_election, elus.save_candidate_list).
 
+import { lienSur } from "./commun-regles.ts";
+
+export { LIEN_MAX, lienSur } from "./commun-regles.ts";
+
 export const TITRE_MAX = 120;
 export const MODALITES_MAX = 2000;
-export const LIEN_MAX = 500;
 export const LISTE_NOM_MAX = 80;
 export const COLLEGE_MAX = 60;
 export const CANDIDAT_NOM_MAX = 80;
@@ -47,15 +50,9 @@ const texte = (v: unknown) => (typeof v === "string" ? v : "");
 const ligne = (v: unknown) => texte(v).trim();
 const zone = (v: unknown) => texte(v).replace(/\r\n/g, "\n").trim();
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const LIEN_RE = /^https:\/\/[^\s/?#]+\.[^\s]*$/;
 
 function dateValide(d: string): boolean {
   return DATE_RE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
-}
-
-/** Lien sûr à mettre dans un href (https seulement) ; null sinon. */
-export function lienSur(url: string | null | undefined): string | null {
-  return url && url.length <= LIEN_MAX && LIEN_RE.test(url) ? url : null;
 }
 
 export type SaisieElection = { titre: string; premierTour: string; secondTour: string | null; modalites: string | null; lien: string | null };

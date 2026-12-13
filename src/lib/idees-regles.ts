@@ -2,6 +2,8 @@
 // testées seules (tests/unit/idees.test.ts). La base reste seule juge (idees.*) : ces
 // contrôles évitent seulement un aller-retour pour une saisie manifestement invalide.
 
+import { UUID } from "./commun-regles.ts";
+
 export const TITRE_MIN = 3;
 export const TITRE_MAX = 120;
 export const DESCRIPTION_MAX = 1000;
@@ -39,8 +41,6 @@ export type Idee = {
 };
 
 export type ListeIdees = { estAdmin: boolean; idees: Idee[] };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function estUuid(v: unknown): v is string {
   return typeof v === "string" && UUID.test(v);

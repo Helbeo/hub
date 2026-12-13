@@ -3,7 +3,8 @@
 // ne servent qu'à présenter l'écran (saisie ouverte ou close) ; save_prediction
 // refuse de toute façon une saisie après le verrouillage (horloge du serveur).
 
-export const FUSEAU = "Europe/Paris";
+import { FUSEAU } from "./commun-regles.ts";
+import { UUID } from "./commun-regles.ts";
 
 export type TypeQuestion = "score" | "choix" | "oui_non" | "nombre";
 
@@ -175,8 +176,6 @@ export type EntreeProno =
   | { questionId: string; type: "choix"; choix: string; reglement?: number }
   | { questionId: string; type: "oui_non"; valeur: boolean; reglement?: number }
   | { questionId: string; type: "nombre"; valeur: number; reglement?: number };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type ParametresSaisie = {
   p_question_id: string;

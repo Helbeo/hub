@@ -3,8 +3,9 @@
 // de P3 : admin du CSE, barème figé dès l'ouverture, dates, bornes) ; ces contrôles ne
 // servent qu'à refuser tôt une saisie mal formée avec un message clair.
 
-export const FUSEAU = "Europe/Paris";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { FUSEAU } from "./commun-regles.ts";
+import { UUID } from "./commun-regles.ts";
+
 const LOCAL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 export type Statut = "brouillon" | "ouvert" | "termine";

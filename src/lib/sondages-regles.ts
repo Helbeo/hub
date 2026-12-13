@@ -1,7 +1,8 @@
 // Sondages et votes (migration 28) : règles pures (sans base ni Next.js), testées par
 // tests/unit/sondages.test.ts. La base revérifie tout (save_poll, vote, get_polls).
 
-export const FUSEAU = "Europe/Paris";
+import { FUSEAU } from "./commun-regles.ts";
+
 export const QUESTION_MAX = 200;
 export const DESCRIPTION_MAX = 1000;
 export const CHOIX_MAX = 120;
