@@ -69,4 +69,5 @@ test("message de suppression côté Kollex", () => {
   assert.equal(messageSuppressionKollex({ statut: "absent" }, "acme"), " Kollex : aucun CSE à ce sous-domaine.");
   assert.match(messageSuppressionKollex({ statut: "erreur" }, "acme"), /à supprimer à part/);
   assert.equal(messageSuppressionKollex({ statut: "non_configure" }, "acme"), "");
+  assert.match(messageSuppressionKollex({ statut: "non_relie" }, "acme"), /rien n.a été supprimé côté Kollex/);
 });

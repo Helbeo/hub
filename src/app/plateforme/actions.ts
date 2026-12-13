@@ -16,7 +16,7 @@ import { BUCKET_DOCUMENTS } from "@/lib/elections-regles";
 import { BUCKET_PHOTOS } from "@/lib/elus-regles";
 import { BUCKET_COMPTES_RENDUS } from "@/lib/reunions-regles";
 import { BUCKET_DROITS } from "@/lib/droits-regles";
-import { creerCseKollex, supprimerCseKollex } from "@/lib/supabase/kollex";
+import { creerCseKollex, kollexConfigure, supprimerCseKollex } from "@/lib/supabase/kollex";
 import { BUCKET_IMAGES } from "@/lib/evenements-regles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -121,6 +121,8 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
   const confirmation = String(formData.get("confirmation") ?? "");
 
   const supabase = await createClient();
+  // Kollex actif pour ce client ? Lu AVANT la suppression (ensuite le client n'existe plus).
+  const kollexActif = await kollexActifPour(supabase, sousDomaine);
   const { data, error } = await supabase.rpc("delete_client", { p_subdomain: sousDomaine, p_confirmation: confirmation });
   if (error) return { ok: false, erreur: messageErreurBase(error), sousDomaine };
   const r = data as { org_id: string; subdomain: string; members: number; accounts_deleted: number };
@@ -162,8 +164,13 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
     console.error(`Suppression d'un client, photos des annonces : ${e instanceof Error ? e.message : "erreur"}`);
   }
 
-  // Kollex (base séparée) : son CSE de même sous-domaine est supprimé aussi (décision du 09/12/2026).
-  const kollex = messageSuppressionKollex(await supprimerCseKollex(r.subdomain), r.subdomain);
+  // Kollex (base séparée) : son CSE de même sous-domaine est supprimé aussi (décision du 09/12/2026),
+  // seulement si le module Kollex était actif pour ce client (audit du 13/12/2026) : un CSE
+  // Kollex qui porte la même adresse sans être relié au HUB n'est jamais touché.
+  const suppressionKollex = kollexActif
+    ? await supprimerCseKollex(r.subdomain)
+    : { statut: kollexConfigure() ? ("non_relie" as const) : ("non_configure" as const) };
+  const kollex = messageSuppressionKollex(suppressionKollex, r.subdomain);
 
   refresh();
   const comptes = r.accounts_deleted;
@@ -171,4 +178,13 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
     ok: true,
     message: `Client « ${r.subdomain} » supprimé, avec ${comptes} compte${comptes > 1 ? "s" : ""} de salarié${comptes > 1 ? "s" : ""}.${kollex}`,
   };
+}
+
+/** Vrai si le module Kollex est actif pour ce client (list_clients, super-admins). Doute → faux : rien n'est supprimé dans Kollex. */
+async function kollexActifPour(supabase: Awaited<ReturnType<typeof createClient>>, sousDomaine: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("list_clients");
+  if (error) return false;
+  const sd = sousDomaine.trim().toLowerCase();
+  const client = (data as { subdomain: string; modules: string[] | null }[] | null)?.find((c) => c.subdomain === sd);
+  return client?.modules?.includes("kollex") ?? false;
 }
