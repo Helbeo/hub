@@ -55,7 +55,7 @@ Vue `drawable_cards` : recréée dans `kollex_private` (`security_invoker`), uti
 ### 2.3 Clés étrangères
 
 - Tout lien vers `profiles (id, org_id)` devient `(org_id, user_id) → platform.memberships (org_id, user_id)`.
-- Départ d'un salarié (`remove_member` du HUB, ou suppression du compte) : **mêmes effets qu'aujourd'hui dans Kollex** (règle validée « compte et cartes supprimés ») : `on delete cascade` pour ce qui lui appartient (exemplaires, paquets, quêtes, jetons, badges, notifications, points), `set null` pour les traces partagées (historique des exemplaires, échanges, auteur d'une carte ou d'un ticket d'or, gagnant d'un lot). C'est différent de JARGO (parties gardées anonymes) : signalé, à confirmer en question 1.
+- Départ d'un salarié (`remove_member` du HUB, ou suppression du compte) : **mêmes effets qu'aujourd'hui dans Kollex** (règle validée « compte et cartes supprimés ») : `on delete cascade` pour ce qui lui appartient (exemplaires, paquets, quêtes, jetons, badges, notifications, points), `set null` pour les traces partagées (historique des exemplaires, échanges, auteur d'une carte ou d'un ticket d'or, gagnant d'un lot). C'est différent de JARGO (parties gardées anonymes) : confirmé par Lucas le 13/12 (question 1).
 - Suppression d'un client : tout part par la cascade depuis `platform.organizations` ; le pont `KOLLEX_SECRET_KEY` sera retiré en K6.
 - Liens vers `auth.users` (`created_by` de cartes) : gardés, `on delete set null`.
 
@@ -98,7 +98,7 @@ Raretés (codes `common`, `uncommon`, `rare`, `epic`, `legendary`, taux et barè
 
 ## 8. Questions (Lucas)
 
-1. **Départ d'un salarié** : on garde la règle Kollex (ses cartes, paquets, jetons et badges sont supprimés ; il disparaît du classement) ? Je recommande oui (règle validée du cahier des charges). L'autre choix serait de garder ses données anonymes, comme JARGO.
+1. **Départ d'un salarié** — décidé par Lucas le 13/12/2026 : on garde la règle Kollex (ses cartes, paquets, jetons et badges sont supprimés ; il disparaît du classement).
 2. **Réglages cachés** : `game_config` passe en interne (aucun réglage lisible directement), les écrans lisant ce qui leur faut par une fonction. D'accord ?
 
 ## 9. Vérification manuelle (Lucas, après fusion)
