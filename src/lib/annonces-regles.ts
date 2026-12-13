@@ -19,9 +19,6 @@ export const PHOTO_MAX_OCTETS = 5 * 1024 * 1024;
 export const PHOTO_COTE_MAX = 1600;
 export const BUCKET_PHOTOS = "annonces-photos";
 
-/** Nom de la vitrine d'un membre : toutes ses annonces, à partager. */
-export const NOM_VITRINE = "vitrine";
-
 export const CATEGORIES = {
   maison: "Maison et jardin",
   mode: "Mode",
