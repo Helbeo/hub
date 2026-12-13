@@ -14,6 +14,7 @@ import { LOGIN_EMAIL_COOKIE, OTP_TTL_SECONDS, normalizeEmail, normalizeOtpCode, 
 import { canAccessPlatform, recordJoinAttempt } from "@/lib/supabase/admin";
 import { sessionCookieOptions } from "@/lib/supabase/cookies";
 import { sendLoginEmail } from "@/lib/supabase/otp";
+import { essaiPermis, noterEchec } from "@/lib/essais-code";
 import { createClient } from "@/lib/supabase/server";
 import { lireSuperAdmin, surPlateforme } from "@/lib/super-admin";
 import { PLATEFORME_SUBDOMAIN } from "@/lib/tenant";
@@ -21,6 +22,7 @@ import { getRequestOrigin } from "@/lib/tenant-server";
 
 const REFUS_CODE = "/connexion?etape=code&erreur=code";
 const REFUS_LIEN = "/auth/confirmer?erreur=lien";
+const TROP_ESSAIS = "/connexion?etape=code&erreur=essais";
 
 /** Étape 1 : e-mail (lien + code) pour un super-admin seulement ; même suite pour toute adresse. */
 export async function demanderConnexionPlateforme(formData: FormData) {
@@ -70,9 +72,15 @@ export async function validerCodePlateforme(formData: FormData) {
   const code = normalizeOtpCode(formData.get("code"));
   if (!code) redirect(REFUS_CODE);
 
+  // Codes faux limités par IP et par adresse, avant tout appel à Supabase (audit du 13/12/2026).
+  if (!(await essaiPermis(PLATEFORME_SUBDOMAIN, email))) redirect(TROP_ESSAIS);
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
-  if (error || !data.user) redirect(REFUS_CODE);
+  if (error || !data.user) {
+    await noterEchec(PLATEFORME_SUBDOMAIN, email);
+    redirect(REFUS_CODE);
+  }
   await terminer(supabase, data.user.id, REFUS_CODE);
   store.delete(LOGIN_EMAIL_COOKIE);
   redirect("/");
@@ -83,9 +91,14 @@ export async function confirmerConnexionPlateforme(formData: FormData) {
   if (!(await surPlateforme())) redirect("/");
   const tokenHash = normalizeTokenHash(formData.get("token_hash"));
   if (!tokenHash) redirect(REFUS_LIEN);
+  if (!(await essaiPermis(PLATEFORME_SUBDOMAIN, null))) redirect("/connexion?erreur=essais");
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
-  if (error || !data.user) redirect(REFUS_LIEN);
+  if (error || !data.user) {
+    await noterEchec(PLATEFORME_SUBDOMAIN, null);
+    redirect(REFUS_LIEN);
+  }
   await terminer(supabase, data.user.id, REFUS_LIEN);
   redirect("/");
 }

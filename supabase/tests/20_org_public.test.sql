@@ -123,15 +123,15 @@ select is(
     where n.nspname = 'platform' and has_function_privilege('service_role', p.oid, 'EXECUTE')
       and not has_function_privilege('anon', p.oid, 'EXECUTE')
       and not has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  array['can_access_platform', 'can_join', 'invite_admin', 'record_join_attempt', 'set_org_module']::text[],
-  'fonctions de platform réservées à service_role : exactement can_join, record_join_attempt, set_org_module (T6a), invite_admin (T6b) et can_access_platform (migration 23)');
+  array['can_access_platform', 'can_join', 'count_join_attempts', 'invite_admin', 'record_join_attempt', 'set_org_module']::text[],
+  'fonctions de platform réservées à service_role : exactement can_join, record_join_attempt, set_org_module (T6a), invite_admin (T6b), can_access_platform (migration 23) et count_join_attempts (migration 35)');
 select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'platform' and p.proname in ('can_join', 'record_join_attempt', 'set_org_module', 'invite_admin')
+    where n.nspname = 'platform' and p.proname in ('can_join', 'record_join_attempt', 'set_org_module', 'invite_admin', 'count_join_attempts')
       and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))),
   '{}'::text[],
-  'can_join, record_join_attempt, set_org_module et invite_admin : ni anon ni authenticated');
+  'can_join, record_join_attempt, set_org_module, invite_admin et count_join_attempts : ni anon ni authenticated');
 
 -- Le contrôle détecte une ouverture (objet créé ici, annulé au rollback).
 create table platform.t3_essai (id int);

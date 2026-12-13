@@ -18,6 +18,7 @@ const erreurs = (m: Mots): Record<string, string> => ({
   email: "Adresse e-mail invalide.",
   code: "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu.",
   expire: "La demande a expiré. Saisissez à nouveau votre adresse.",
+  essais: "Trop de codes ou de liens incorrects. Réessayez dans une heure avec le dernier e-mail reçu.",
   "sans-cse": `Connexion impossible avec ce compte. Contactez ${m.votre}.`,
   invitation: `Lien d'invitation invalide. Vérifiez le lien reçu de ${m.votre}.`,
   ...textesAdhesion(m),

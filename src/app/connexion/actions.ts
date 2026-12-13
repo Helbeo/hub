@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { INVITATION_COOKIE, JOIN_ATTEMPT_LIMIT, attenteRestante, clientIp, decideEnvoi, ipFingerprint, normalizeInvitationCode } from "@/lib/adhesion";
 import { LOGIN_EMAIL_COOKIE, OTP_TTL_SECONDS, normalizeEmail, normalizeOtpCode } from "@/lib/auth-rules";
 import { terminerConnexion } from "@/lib/connexion";
+import { essaiPermis, noterEchec } from "@/lib/essais-code";
 import { canJoin, createPendingAccount, recordJoinAttempt } from "@/lib/supabase/admin";
 import { sessionCookieOptions } from "@/lib/supabase/cookies";
 import { sendLoginEmail } from "@/lib/supabase/otp";
@@ -77,9 +78,15 @@ export async function validerCode(formData: FormData) {
   const subdomain = await getTenantSubdomain();
   if (!subdomain) redirect("/");
 
+  // Codes faux limités par IP et par adresse, avant tout appel à Supabase (audit du 13/12/2026).
+  if (!(await essaiPermis(subdomain, email))) redirect(TROP_ESSAIS);
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
-  if (error || !data.user) redirect(REFUS_CODE);
+  if (error || !data.user) {
+    await noterEchec(subdomain, email);
+    redirect(REFUS_CODE);
+  }
   // Code d'un compte d'un autre CSE (T6d) : même réponse qu'un code faux, adresse gardée.
   await terminerConnexion(supabase, data.user.id, subdomain, {
     refus: REFUS_CODE,
@@ -90,6 +97,7 @@ export async function validerCode(formData: FormData) {
 }
 
 const REFUS_CODE = "/connexion?etape=code&erreur=code";
+const TROP_ESSAIS = "/connexion?etape=code&erreur=essais";
 
 /** Revenir à l'étape 1 avec une autre adresse. */
 export async function changerAdresse() {
