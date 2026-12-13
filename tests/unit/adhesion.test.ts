@@ -124,10 +124,29 @@ test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"serve
   assert.match(texte, /createUser\(\{ email, email_confirm: true, app_metadata: \{ created_by: "hub_join" \} \}\)/);
   assert.ok(!/user_metadata/.test(texte.replace(/^\s*(\/\/|\*).*$/gm, "")), "aucune marque dans user_metadata");
   assert.match(texte, /error\.code !== "email_exists"/);
-  // Importé seulement par les actions de connexion (serveur) : d'un CSE et de la plateforme.
+  // Importé seulement par les actions de connexion (serveur) : d'un CSE et de la plateforme ;
+  // exception nommée : l'e-mail envoyé à la création d'une invitation (src/lib/email-invitation.ts).
+  const emailInvitation = join("src", "lib", "email-invitation.ts");
   const importeurs = fichiers("src").filter((f) => f !== admin && readFileSync(f, "utf8").includes("@/lib/supabase/admin"));
-  assert.deepEqual(importeurs.sort(), [join("src", "app", "connexion", "actions.ts"), join("src", "app", "plateforme", "connexion", "actions.ts")].sort());
-  for (const f of importeurs) assert.match(readFileSync(f, "utf8"), /^"use server";/, f);
+  assert.deepEqual(
+    importeurs.sort(),
+    [join("src", "app", "connexion", "actions.ts"), join("src", "app", "plateforme", "connexion", "actions.ts"), emailInvitation].sort(),
+  );
+  for (const f of importeurs.filter((f) => f !== emailInvitation)) assert.match(readFileSync(f, "utf8"), /^"use server";/, f);
+});
+
+test("e-mail d'invitation : serveur seulement, après un « oui » de can_join, appelé par les seules actions d'invitation", () => {
+  const fichiers = (dir: string): string[] =>
+    readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? fichiers(join(dir, f)) : [join(dir, f)]));
+  const source = join("src", "lib", "email-invitation.ts");
+  const texte = readFileSync(source, "utf8");
+  assert.match(texte, /^import "server-only";$/m);
+  // Même ordre que /connexion : can_join refuse → rien (ni compte ni e-mail) ; envoi après la réponse.
+  const code = texte.replace(/^\s*\/\/.*$/gm, "");
+  assert.match(code, /after\(async \(\) => \{[\s\S]*if \(!\(await canJoin\(subdomain, email, null\)\)\) return;\s*await createPendingAccount\(email\);\s*await sendLoginEmail\(email, origin\);/);
+  const appelants = fichiers("src").filter((f) => f !== source && readFileSync(f, "utf8").includes("@/lib/email-invitation"));
+  assert.deepEqual(appelants.sort(), [join("src", "app", "admin", "invitations", "actions.ts"), join("src", "app", "plateforme", "actions.ts")].sort());
+  for (const f of appelants) assert.match(readFileSync(f, "utf8"), /^"use server";/, f);
 });
 
 // Contrôle au build (scripts/check-server-secrets.mjs), lancé avec un environnement choisi.

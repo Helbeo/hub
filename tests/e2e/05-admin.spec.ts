@@ -133,13 +133,18 @@ test("invitation nominative : créée par l'admin, puis utilisée par la personn
 
   const bloc = await creer(page, email.toUpperCase());
   await expect(bloc).toContainText(`Invitation créée pour ${email}`);
-  await expect(bloc).toContainText("Envoyez-lui le lien de connexion de votre CSE");
+  await expect(bloc).toContainText("Un e-mail de connexion (lien et code, valables 15 minutes) lui est envoyé");
   await expect(bloc.getByTestId("lien")).toHaveText(`${B}/connexion`);
   await expect(ligne(page, email)).toHaveAttribute("data-statut", "active");
   await expect(ligne(page, email)).toContainText("Nominative");
 
+  // E-mail envoyé dès la création (décision du 10/12/2026) : son lien mène au CSE et connecte.
+  const { lien, sujet } = await dernierEmail(email);
+  expect(sujet).toBe("Votre lien de connexion");
+  expect(lien.startsWith(`${B}/auth/confirmer?token_hash=`)).toBe(true);
   const invite = await autrePersonne(browser, "10.6.0.6");
-  await seConnecter(invite.page, B, email);
+  await invite.page.goto(lien);
+  await invite.page.getByRole("button", { name: "Me connecter" }).click();
   await expect(invite.page).toHaveURL(`${B}/bienvenue`);
   await invite.page.getByLabel("Nom affiché").fill(`Invité Nominatif ${n}`);
   await invite.page.getByRole("button", { name: "Rejoindre CSE Démo B" }).click();
