@@ -1,6 +1,6 @@
 # Plan — K1 : schéma du module Kollex dans le HUB
 
-Statut : **plan proposé, en attente de relecture de Lucas (PR)**. Aucune migration écrite, rien sur hub-dev. Une fois ce plan validé, la migration 35 et ses tests sont écrits sur la même branche.
+Statut : **plan validé par Lucas le 13/12/2026 (questions 1 et 2) ; migration 35 et tests écrits sur la même branche, en attente de relecture (PR)**. Rien sur hub-dev avant fusion.
 
 Demande : [demande-k1.md](demande-k1.md). Plan d'ensemble (K0 à K9) : https://claude.ai/artifact/9t2N545tsaWBhJt5YHgVd8
 
@@ -30,7 +30,7 @@ Source : les 42 migrations de `Helbeo/kollek` (6 453 lignes) et la base kollek-d
 |---|---|---|---|
 | rarities | kollex | oui (5 raretés, taux) | tout membre d'un CSE qui a le module |
 | quests | kollex | oui (3 quêtes) | idem |
-| cards | kollex | catalogue (`org_id` vide) + cartes du CSE | catalogue publié + cartes de son CSE ; cartes retirées : admin |
+| cards | kollex | catalogue (`org_id` vide) + cartes du CSE | catalogue publié ou retiré + cartes validées ou retirées de son CSE (règle Kollex : une carte retirée reste dans les collections) ; brouillons : admin |
 | sets | kollex | non | son CSE |
 | card_exclusions | kollex | non | son CSE |
 | generations, credit_ledger | kollex | non | admin de son CSE |
@@ -44,9 +44,9 @@ Source : les 42 migrations de `Helbeo/kollek` (6 453 lignes) et la base kollek-d
 | quest_progress, token_ledger, bonus_points, first_acquisitions | kollex | non | les siens ; classement par fonction (K2) |
 | badges | kollex | oui (badges de la plateforme) + badges du CSE | badges secrets : contenu caché tant que non obtenu (règle Kollex) |
 | user_badges | kollex | non | tout le CSE (profil public) |
-| notifications | kollex | non | les siennes (le HUB n'a pas encore de notifications communes) |
-| feedback | kollex | non | admin de son CSE ; super-admin |
-| **game_config** | **kollex_private** | oui (12 réglages) | personne en direct ; les valeurs utiles aux écrans passent par une fonction (K2). Kollex cachait déjà `gold_ticket_rate` |
+| notifications | kollex | non | les siennes seulement, super-admin compris (le HUB n'a pas encore de notifications communes) |
+| feedback | kollex | non | l'auteur ; admin de son CSE ; super-admin |
+| **game_config** | **kollex_private** | oui (11 réglages) | personne en direct ; les valeurs utiles aux écrans passent par une fonction (K2). Kollex cachait déjà `gold_ticket_rate` |
 | **players** (nouvelle) | kollex | non | `org_id`, `user_id`, `streak_days`, `last_login_day` ; tout le CSE |
 | **org_state** (nouvelle) | kollex | non | `org_id` (clé), `launched_at` (définitif, déclencheur repris de Kollex), `trades_enabled` ; son CSE |
 
@@ -58,23 +58,25 @@ Vue `drawable_cards` : recréée dans `kollex_private` (`security_invoker`), uti
 - Départ d'un salarié (`remove_member` du HUB, ou suppression du compte) : **mêmes effets qu'aujourd'hui dans Kollex** (règle validée « compte et cartes supprimés ») : `on delete cascade` pour ce qui lui appartient (exemplaires, paquets, quêtes, jetons, badges, notifications, points), `set null` pour les traces partagées (historique des exemplaires, échanges, auteur d'une carte ou d'un ticket d'or, gagnant d'un lot). C'est différent de JARGO (parties gardées anonymes) : confirmé par Lucas le 13/12 (question 1).
 - Suppression d'un client : tout part par la cascade depuis `platform.organizations` ; le pont `KOLLEX_SECRET_KEY` sera retiré en K6.
 - Liens vers `auth.users` (`created_by` de cartes) : gardés, `on delete set null`.
+- Liens entre tables de Kollex (paquet ↔ paquet bonus, contenu d'un paquet ↔ exemplaire ou ticket d'or, gain ↔ paquet, pioche ↔ paquet ou exemplaire, historique ↔ échange) : simples dans Kollex, **composites `(id, org_id)`** dans le HUB, pour que la base refuse tout mélange entre CSE.
 
 ### 2.4 Déclencheurs
 
-Repris : contrôle des taux des raretés (total 100 %), garde des cartes (catalogue en lecture seule pour les CSE, carte figée après validation), exclusion réservée au catalogue, même CSE pour carte et exemplaire / pioche / paquet / génération, même CSE pour badge obtenu, lancement définitif, arrivée d'une carte (premières acquisitions, badges).
+Repris : contrôle des taux des raretés (total 100 %), garde des cartes (catalogue en lecture seule pour les CSE, carte figée après validation), exclusion réservée au catalogue, même CSE pour carte et exemplaire / pioche / paquet / génération / première acquisition, même CSE pour badge obtenu, lancement définitif.
+Reporté en K2 : arrivée d'une carte (premières acquisitions, rareté complétée), car il appelle des fonctions de jeu (`_check_rarity_completion`) écrites en K2.
 Supprimés : `require_player` (13 tables : l'admin joue), `profiles_org_immutable` et `profiles_role_change` (gérés par le socle), `admin_player_links_roles`.
 
 ## 3. Droits et sécurité
 
 - `anon` : rien. `service_role` : rien en direct (comme JARGO).
 - `authenticated` : `select` sur les tables de `kollex` seulement, sous RLS ; aucune écriture directe pour personne, super-admin compris (Kollex permettait au super-admin d'écrire directement dans `cards`, `rarities`, `quests`, `sets`, `badges`, `game_config` : remplacé par des fonctions en K2).
-- Aides RLS dans `kollex_private` (USAGE + EXECUTE pour `authenticated`, liste fermée) : `in_my_org(org_id)`, `is_admin_of(org_id)`, `can_see_instance_history(…)`. Toutes vérifient `platform_private.module_enabled('kollex')` : module suspendu ou non activé → plus rien de visible.
+- Aides RLS dans `kollex_private` (USAGE + EXECUTE pour `authenticated`, liste fermée de 7) : `in_my_org(org_id)`, `is_admin_of(org_id)`, `is_mine(org_id, user_id)`, `can_play()` (contenu commun), `is_my_pack(pack)`, `won_ticket(lot)`, `has_badge(badge)`. Visibilité soumise à `platform_private.module_enabled('kollex')` : module suspendu ou non activé → plus rien de visible, pas même les raretés ou le catalogue.
 - Super-admin : voit tous les CSE par la RLS (comme le socle) ; toute lecture applicative filtrera sur l'`org_id` du CSE résolu (`tests/unit/lectures-cse.test.ts`).
 - Exceptions advisor « security definer function executable » : seulement les aides RLS ci-dessus en K1 ; la liste des fonctions de jeu viendra avec K2.
 
 ## 4. Données de référence (dans la migration)
 
-Raretés (codes `common`, `uncommon`, `rare`, `epic`, `legendary`, taux et barème 1/2/4/8/15), 3 quêtes, 4 badges de la plateforme, 12 réglages de `game_config` (dont `gold_ticket_rate` = 0,1), copiés de kollek-dev. **Le catalogue de cartes n'est pas dans la migration** : il est copié en K3 avec ses images.
+Raretés (codes `common`, `uncommon`, `rare`, `epic`, `legendary`, taux et barème 1/2/4/8/15), 3 quêtes, 4 badges de la plateforme, 11 réglages de `game_config` (dont `gold_ticket_rate` = 0,1 ; `active_player_days`, inutilisé, n'est pas repris), copiés de kollek-dev. **Le catalogue de cartes n'est pas dans la migration** : il est copié en K3 avec ses images.
 
 ## 5. Images (Storage)
 
@@ -99,7 +101,7 @@ Raretés (codes `common`, `uncommon`, `rare`, `epic`, `legendary`, taux et barè
 ## 8. Questions (Lucas)
 
 1. **Départ d'un salarié** — décidé par Lucas le 13/12/2026 : on garde la règle Kollex (ses cartes, paquets, jetons et badges sont supprimés ; il disparaît du classement).
-2. **Réglages cachés** : `game_config` passe en interne (aucun réglage lisible directement), les écrans lisant ce qui leur faut par une fonction. D'accord ?
+2. **Réglages cachés** — décidé par Lucas le 13/12/2026 : `game_config` passe en interne (aucun réglage lisible directement) ; les écrans liront ce qui leur faut par une fonction (K2).
 
 ## 9. Vérification manuelle (Lucas, après fusion)
 
