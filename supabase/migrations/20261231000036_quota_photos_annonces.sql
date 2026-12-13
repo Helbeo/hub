@@ -8,11 +8,33 @@
 -- (8 photos, 20 annonces par 24 h : save_listing) ; seul le dépôt ne l'était pas.
 --
 -- Correctif : au plus 60 photos déposées par membre en 24 heures glissantes (soit plus
--- de 7 annonces complètes par jour, retouches comprises). Le compte se fait dans le
--- dossier <org_id>/<user_id>/ du membre ; la sous-requête lit storage.objects avec les
--- politiques de lecture (dossier du CSE), qui ne relisent pas storage.objects : pas de
--- récursion. Aucun autre changement : mêmes conditions de dossier, de CSE et de module.
+-- de 7 annonces complètes par jour, retouches comprises), dans son dossier
+-- <org_id>/<user_id>/. Le compte est fait par une fonction d'aide RLS security definer :
+-- une politique de storage.objects ne peut pas relire storage.objects elle-même
+-- (« infinite recursion detected in policy »). Aucun autre changement : mêmes
+-- conditions de dossier, de CSE et de module.
 -- =============================================================================
+
+create function platform_private.annonces_photos_quota_ok()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select auth.uid() is not null
+     and (select count(*)
+            from storage.objects o
+           where o.bucket_id = 'annonces-photos'
+             and o.name like platform_private.current_org_id()::text || '/' || auth.uid()::text || '/%'
+             and o.created_at > now() - interval '24 hours') < 60
+$$;
+
+comment on function platform_private.annonces_photos_quota_ok() is
+  'Aide RLS (migration 36) : vrai si le membre a déposé moins de 60 photos d''annonces en 24 h dans son dossier.';
+
+revoke execute on function platform_private.annonces_photos_quota_ok() from public, anon, service_role;
+grant execute on function platform_private.annonces_photos_quota_ok() to authenticated;
 
 drop policy if exists annonces_photos_insert on storage.objects;
 
@@ -23,11 +45,7 @@ create policy annonces_photos_insert on storage.objects for insert to authentica
     and (storage.foldername(name))[1] = (select platform_private.current_org_id())::text
     and (storage.foldername(name))[2] = (select auth.uid())::text
     and (select platform_private.module_enabled('annonces'))
-    and (select count(*)
-           from storage.objects o
-          where o.bucket_id = 'annonces-photos'
-            and o.name like (select platform_private.current_org_id())::text || '/' || (select auth.uid())::text || '/%'
-            and o.created_at > now() - interval '24 hours') < 60
+    and (select platform_private.annonces_photos_quota_ok())
   );
 
 comment on policy annonces_photos_insert on storage.objects is
