@@ -1,6 +1,6 @@
 # Plan — K2 : fonctions du jeu Kollex dans le HUB
 
-Statut : **plan écrit le 14/12/2026 ; les 4 lots sont écrits et en relecture : K2a (migration 36, tests 91, PR 45), K2b (migration 37, tests 92, PR 46), K2c (migration 38, tests 93, PR 47), K2d (migration 39, tests 94)**. Rien sur hub-dev avant fusion.
+Statut : **les 4 lots sont écrits (14/12/2026) : K2a (migration 38, tests 91, PR 45), K2b (migration 39, tests 92, PR 46), K2c (migration 40, tests 93, PR 47), K2d (migration 41, tests 94, PR 48). Migrations renumérotées après la PR 44 (K1 passée en 36)**. Rien sur hub-dev avant fusion.
 
 Demande : suite de [K1](demande-k1.md) (« go » de Lucas du 14/12/2026 après la fusion de K1). Plan d'ensemble : https://claude.ai/artifact/9t2N545tsaWBhJt5YHgVd8
 
