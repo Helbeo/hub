@@ -8,9 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import { estAdminDuCse } from "@/lib/session-state";
 import { lireSondages, type Sondage } from "@/lib/sondages-regles";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { estUuid } from "@/lib/commun-regles";
 
-export const estUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+export { estUuid } from "@/lib/commun-regles";
 
 /** Session admin du CSE, ou page « introuvable » (même réponse qu'un module inactif). */
 export function exigerAdminSondages<S>(session: S): S {

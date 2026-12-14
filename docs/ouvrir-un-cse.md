@@ -1,6 +1,6 @@
 # Ouvrir un nouveau CSE client
 
-Procédure d'ouverture d'un CSE (T6b). Tant que l'espace super-admin n'existe pas, elle passe par un script lancé contre la base, avec le garde-fou de cible : aujourd'hui **hub-dev seulement**, et seulement pour les deux CSE de démo (`npm run demo:dev`). Les étapes, elles, sont celles de tout futur CSE ; chacune est faite par une fonction de la base réservée au serveur et journalisée.
+Procédure d'ouverture d'un CSE (T6b). Depuis les migrations 22 et 23, le plus simple est l'espace de la plateforme `admin.<domaine>` (« Nouveau client » : création, domaines, modules, premier admin ; voir [`docs/phases/plan-clients.md`](phases/plan-clients.md)). Ce document décrit les étapes faites par cet écran, et la voie de secours par script lancé contre la base, avec le garde-fou de cible : aujourd'hui **hub-dev seulement**, et seulement pour les deux CSE de démo (`npm run demo:dev`). Les étapes, elles, sont celles de tout futur CSE ; chacune est faite par une fonction de la base réservée au serveur et journalisée.
 
 ## Les quatre étapes
 

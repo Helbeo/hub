@@ -2,6 +2,8 @@
 // tests/unit/elus.test.ts. La base revérifie tout (elus.save_representative,
 // elus.save_commission, elus.save_contact).
 
+import { UUID as UUID_RE } from "./commun-regles.ts";
+
 export const NOM_MAX = 80;
 export const FONCTION_MAX = 80;
 export const COLLEGE_MAX = 60;
@@ -72,7 +74,6 @@ const telephone = (v: unknown) => texte(v).trim().replace(/\s+/g, " ");
 /** Mêmes règles que la base. */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TEL_RE = /^\+?[0-9][0-9 .]{5,24}$/;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type SaisieElu = {
   nom: string;

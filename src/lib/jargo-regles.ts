@@ -18,7 +18,6 @@ export type EtatJargo = {
   solution: string | null;
 };
 
-export const LONGUEUR = 5;
 export const ESSAIS_MAX = 6;
 
 /** Clavier AZERTY français ; « Entrée » et « Effacer » encadrent la dernière rangée. */

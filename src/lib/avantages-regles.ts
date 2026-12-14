@@ -1,11 +1,13 @@
 // Brique « Mes avantages » (migration 26) : règles pures (sans base ni Next.js), testées par
 // tests/unit/avantages.test.ts. La base revérifie tout (avantages.save_offer).
 
-export const FUSEAU = "Europe/Paris";
+import { lienSur } from "./commun-regles.ts";
+
+export { LIEN_MAX, lienSur } from "./commun-regles.ts";
+
 export const TITRE_MAX = 120;
 export const DESCRIPTION_MAX = 2000;
 export const CODE_MAX = 60;
-export const LIEN_MAX = 500;
 /** Nombre d'avantages montrés sur l'accueil (les plus récents) ; la page /avantages les montre tous. */
 export const AVANTAGES_ACCUEIL = 3;
 
@@ -51,14 +53,6 @@ type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
 
 const texte = (v: unknown) => (typeof v === "string" ? v : "");
 const nettoyer = (v: unknown) => texte(v).replace(/\r\n/g, "\n").trim();
-
-/** Même règle que la base : https, un nom d'hôte avec un point, aucun espace. */
-const LIEN_RE = /^https:\/\/[^\s/?#]+\.[^\s]*$/;
-
-/** Lien sûr à mettre dans un href (https seulement) ; null sinon. */
-export function lienSur(url: string | null | undefined): string | null {
-  return url && url.length <= LIEN_MAX && LIEN_RE.test(url) ? url : null;
-}
 
 /** Champs du formulaire de l'admin → saisie validée (mêmes règles que save_offer). */
 export function validerAvantage(champs: {
