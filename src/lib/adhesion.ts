@@ -42,6 +42,25 @@ export function ipFingerprint(ip: string, secret: string): string {
 }
 
 /**
+ * Codes de connexion (6 chiffres) et liens faux (audit du 13/12/2026) : Supabase ne voit que
+ * l'IP du serveur, sa limite est partagée par tous. Le serveur compte donc lui-même les
+ * échecs de l'heure, par IP et par adresse e-mail, et refuse un nouvel essai au-delà, sans
+ * interroger Supabase.
+ */
+export const CODE_ECHECS_PAR_IP = 20;
+export const CODE_ECHECS_PAR_EMAIL = 5;
+
+/** Empreintes des compteurs d'échecs (préfixes distincts des essais de l'étape 1). */
+export function empreintesEchecsCode(ip: string, email: string | null, secret: string): { ip: string; email: string | null } {
+  return { ip: ipFingerprint(`code-ip:${ip}`, secret), email: email ? ipFingerprint(`code-email:${email}`, secret) : null };
+}
+
+/** Vrai si un nouvel essai de code ou de lien est permis (échecs de l'heure sous les deux seuils). */
+export function essaiCodePermis(echecs: { ip: number; email: number | null }): boolean {
+  return echecs.ip < CODE_ECHECS_PAR_IP && (echecs.email === null || echecs.email < CODE_ECHECS_PAR_EMAIL);
+}
+
+/**
  * Étape 1 de /connexion : faut-il envoyer l'e-mail, et créer le compte d'abord ?
  *  - essais au-delà de la limite (ou inconnus) → rien ;
  *  - adresse qui a sa place sur CE CSE (can_join : membre de ce CSE, invitation en cours,

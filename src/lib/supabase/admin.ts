@@ -2,9 +2,10 @@
 // Marqueur MODULE (chaîne utilisée par le code, donc conservée à la minification) :
 // check-client-bundle vérifie qu'il n'apparaît dans aucun fichier envoyé au navigateur.
 //
-// Quatre usages, et seulement ceux-là (T5b, migration 23) :
+// Cinq usages, et seulement ceux-là (T5b, migrations 23 et 35) :
 //   • canJoin            → platform.can_join (cette adresse peut-elle rejoindre ce CSE ?)
-//   • recordJoinAttempt  → platform.record_join_attempt (essais avant connexion)
+//   • recordJoinAttempt  → platform.record_join_attempt (essais avant connexion, codes faux)
+//   • countJoinAttempts  → platform.count_join_attempts (codes faux de l'heure, sans rien enregistrer)
 //   • createPendingAccount → auth.admin.createUser, seulement après un « oui » de canJoin
 //     (les inscriptions publiques restent fermées) ;
 //   • canAccessPlatform  → platform.can_access_platform (connexion à admin.<domaine> :
@@ -37,6 +38,13 @@ export async function canJoin(subdomain: string, email: string, code: string | n
 export async function recordJoinAttempt(ipHash: string, subdomain: string): Promise<number> {
   const { data, error } = await adminClient().rpc("record_join_attempt", { p_ip_hash: ipHash, p_subdomain: subdomain });
   if (error) throw new Error(`record_join_attempt : ${error.message}`);
+  return Number(data);
+}
+
+/** Nombre d'essais enregistrés pour cette empreinte et ce CSE dans l'heure (n'enregistre rien). */
+export async function countJoinAttempts(ipHash: string, subdomain: string): Promise<number> {
+  const { data, error } = await adminClient().rpc("count_join_attempts", { p_ip_hash: ipHash, p_subdomain: subdomain });
+  if (error) throw new Error(`count_join_attempts : ${error.message}`);
   return Number(data);
 }
 

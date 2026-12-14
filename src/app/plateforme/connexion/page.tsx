@@ -14,6 +14,7 @@ const ERREURS: Record<string, string> = {
   email: "Adresse e-mail invalide.",
   code: "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu.",
   expire: "La demande a expiré. Saisissez à nouveau votre adresse.",
+  essais: "Trop de codes ou de liens incorrects. Réessayez dans une heure avec le dernier e-mail reçu.",
 };
 
 // Connexion à l'espace de la plateforme (admin.<domaine>) : réservée aux super-admins,
