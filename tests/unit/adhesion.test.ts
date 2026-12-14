@@ -7,6 +7,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
+  CODE_ECHECS_PAR_EMAIL,
+  CODE_ECHECS_PAR_IP,
   INVITATION_COOKIE,
   INVITATION_TTL_SECONDS,
   JOIN_ATTEMPT_LIMIT,
@@ -16,6 +18,8 @@ import {
   clientIp,
   decideEnvoi,
   defaultDisplayName,
+  empreintesEchecsCode,
+  essaiCodePermis,
   erreurAdhesion,
   ipFingerprint,
   normalizeDisplayName,
@@ -105,7 +109,7 @@ test("erreurs de join_org : clés fixes, jamais le texte dans l'URL", () => {
   for (const texte of Object.values(TEXTES_ADHESION)) assert.ok(!/\btu\b|\bton\b|\bta\b/i.test(texte), `vouvoiement : ${texte}`);
 });
 
-test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"server-only\", pour quatre usages", () => {
+test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"server-only\", pour cinq usages", () => {
   const fichiers = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? fichiers(join(dir, f)) : [join(dir, f)]));
   const admin = join("src", "lib", "supabase", "admin.ts");
@@ -116,8 +120,8 @@ test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"serve
   assert.deepEqual(lecteurs, [admin]);
   const texte = readFileSync(admin, "utf8");
   assert.match(texte, /^import "server-only";$/m);
-  assert.deepEqual([...texte.matchAll(/^export (?:async )?function (\w+)/gm)].map((m) => m[1]), ["canJoin", "recordJoinAttempt", "createPendingAccount", "canAccessPlatform"]);
-  assert.deepEqual([...texte.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]), ["can_join", "record_join_attempt", "can_access_platform"]);
+  assert.deepEqual([...texte.matchAll(/^export (?:async )?function (\w+)/gm)].map((m) => m[1]), ["canJoin", "recordJoinAttempt", "countJoinAttempts", "createPendingAccount", "canAccessPlatform"]);
+  assert.deepEqual([...texte.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]), ["can_join", "record_join_attempt", "count_join_attempts", "can_access_platform"]);
   // Compte créé confirmé (sinon Supabase refuse l'e-mail : inscriptions fermées) ;
   // la session n'existe qu'après le lien ou le code reçu à cette adresse.
   // Marque dans app_metadata (jamais user_metadata) : seuls ces comptes sont purgés (T6a).
@@ -125,14 +129,17 @@ test("clé secrète : seul src/lib/supabase/admin.ts la lit, avec import \"serve
   assert.ok(!/user_metadata/.test(texte.replace(/^\s*(\/\/|\*).*$/gm, "")), "aucune marque dans user_metadata");
   assert.match(texte, /error\.code !== "email_exists"/);
   // Importé seulement par les actions de connexion (serveur) : d'un CSE et de la plateforme ;
-  // exception nommée : l'e-mail envoyé à la création d'une invitation (src/lib/email-invitation.ts).
+  // exceptions nommées : l'e-mail envoyé à la création d'une invitation (src/lib/email-invitation.ts)
+  // et le compteur de codes faux (src/lib/essais-code.ts, audit du 13/12/2026).
   const emailInvitation = join("src", "lib", "email-invitation.ts");
+  const essaisCode = join("src", "lib", "essais-code.ts");
   const importeurs = fichiers("src").filter((f) => f !== admin && readFileSync(f, "utf8").includes("@/lib/supabase/admin"));
   assert.deepEqual(
     importeurs.sort(),
-    [join("src", "app", "connexion", "actions.ts"), join("src", "app", "plateforme", "connexion", "actions.ts"), emailInvitation].sort(),
+    [join("src", "app", "connexion", "actions.ts"), join("src", "app", "plateforme", "connexion", "actions.ts"), emailInvitation, essaisCode].sort(),
   );
-  for (const f of importeurs.filter((f) => f !== emailInvitation)) assert.match(readFileSync(f, "utf8"), /^"use server";/, f);
+  assert.match(readFileSync(essaisCode, "utf8"), /^import "server-only";$/m);
+  for (const f of importeurs.filter((f) => f !== emailInvitation && f !== essaisCode)) assert.match(readFileSync(f, "utf8"), /^"use server";/, f);
 });
 
 test("e-mail d'invitation : serveur seulement, après un « oui » de can_join, appelé par les seules actions d'invitation", () => {
@@ -186,5 +193,26 @@ test("build hors production (préversion, local, CI) : avertissement seulement",
     const r = controle(env);
     assert.equal(r.ok, true, JSON.stringify(env));
     assert.match(r.sortie, /aucun e-mail/);
+  }
+});
+
+test("codes et liens faux : seuils par IP et par adresse, empreintes distinctes (audit du 13/12/2026)", () => {
+  const e = empreintesEchecsCode("203.0.113.7", "marie@acme.test", "s".repeat(32));
+  assert.match(e.ip, /^[0-9a-f]{64}$/);
+  assert.match(e.email ?? "", /^[0-9a-f]{64}$/);
+  assert.notEqual(e.ip, ipFingerprint("203.0.113.7", "s".repeat(32)), "compteur des codes distinct de celui de l'étape 1");
+  assert.equal(empreintesEchecsCode("203.0.113.7", null, "s".repeat(32)).email, null);
+  assert.equal(essaiCodePermis({ ip: 0, email: 0 }), true);
+  assert.equal(essaiCodePermis({ ip: CODE_ECHECS_PAR_IP - 1, email: CODE_ECHECS_PAR_EMAIL - 1 }), true);
+  assert.equal(essaiCodePermis({ ip: CODE_ECHECS_PAR_IP, email: 0 }), false);
+  assert.equal(essaiCodePermis({ ip: 0, email: CODE_ECHECS_PAR_EMAIL }), false);
+  assert.equal(essaiCodePermis({ ip: 0, email: null }), true);
+  // Chaque vérification (code ou lien) passe par le compteur, avant Supabase.
+  for (const f of ["src/app/connexion/actions.ts", "src/app/auth/confirmer/actions.ts", "src/app/plateforme/connexion/actions.ts"]) {
+    const t = readFileSync(f, "utf8");
+    const verifs = t.split("verifyOtp(").length - 1;
+    assert.ok(verifs >= 1, f);
+    assert.equal(t.split("essaiPermis(").length - 1, verifs, `${f} : un contrôle par vérification`);
+    assert.equal(t.split("noterEchec(").length - 1, verifs, `${f} : un échec noté par vérification`);
   }
 });

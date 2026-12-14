@@ -186,10 +186,12 @@ reset role;
 select tests.login_anon();
 select throws_ok($$select platform.can_join('cse-a', 'x@a.test')$$, '42501', null, 'visiteur : can_join refusée');
 select throws_ok($$select platform.record_join_attempt(repeat('a', 64), 'cse-a')$$, '42501', null, 'visiteur : record_join_attempt refusée');
+select throws_ok($$select platform.count_join_attempts(repeat('a', 64), 'cse-a')$$, '42501', null, 'visiteur : count_join_attempts refusée');
 select tests.logout();
 select tests.login_as('a.admin');
 select throws_ok($$select platform.can_join('cse-a', 'x@a.test')$$, '42501', null, 'compte connecté (admin) : can_join refusée');
 select throws_ok($$select platform.record_join_attempt(repeat('a', 64), 'cse-a')$$, '42501', null, 'compte connecté : record_join_attempt refusée');
+select throws_ok($$select platform.count_join_attempts(repeat('a', 64), 'cse-a')$$, '42501', null, 'compte connecté : count_join_attempts refusée');
 select throws_ok($$select platform_private.join_right(gen_random_uuid(), 'x@a.test', null, null)$$, '42501', null, 'compte connecté : join_right (interne) refusée');
 select throws_ok($$select platform_private.new_invitation_code()$$, '42501', null, 'compte connecté : new_invitation_code (interne) refusée');
 select tests.logout();
@@ -418,6 +420,17 @@ insert into platform_private.join_attempts (ip_hash, subdomain, created_at) valu
 select lives_ok(format('select tests.as_service(%L)', format('platform.record_join_attempt(%L, %L)', repeat('d', 64), 'cse-a')), 'nouvel essai');
 select is((select count(*)::int from platform_private.join_attempts where created_at < now() - interval '24 hours'), 0,
   'essais de plus de 24 h purgés');
+
+-- =============================================================================
+-- 8. count_join_attempts (serveur, migration 35) : compte sans rien enregistrer
+-- =============================================================================
+select is(tests.as_service(format('platform.count_join_attempts(%L, %L)', repeat('e', 64), 'cse-a')), '0'::jsonb, 'aucun essai : 0');
+select lives_ok(format('select tests.as_service(%L)', format('platform.record_join_attempt(%L, %L)', repeat('e', 64), 'cse-a')), 'un échec enregistré');
+select is(tests.as_service(format('platform.count_join_attempts(%L, %L)', repeat('e', 64), ' CSE-A ')), '1'::jsonb, 'lecture : 1 (sous-domaine normalisé)');
+select is(tests.as_service(format('platform.count_join_attempts(%L, %L)', repeat('e', 64), 'cse-a')), '1'::jsonb, 'relecture : toujours 1 (la lecture n''enregistre rien)');
+select is(tests.as_service(format('platform.count_join_attempts(%L, %L)', repeat('e', 64), 'cse-b')), '0'::jsonb, 'autre sous-domaine : 0');
+select throws_ok(format('select tests.as_service(%L)', format('platform.count_join_attempts(%L, %L, %L)', repeat('e', 64), 'cse-a', '25 hours')),
+  'P0001', 'Fenêtre invalide : entre 0 et 24 heures.', 'count_join_attempts : fenêtre de plus de 24 h refusée');
 
 select * from finish();
 rollback;
