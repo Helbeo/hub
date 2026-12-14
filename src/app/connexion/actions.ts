@@ -67,7 +67,7 @@ async function deciderEnvoi(email: string, subdomain: string): Promise<{ envoyer
   return decideEnvoi({ essais, peutRejoindre });
 }
 
-/** Étape 2 : vérifie le code à 6 chiffres reçu par e-mail. */
+/** Étape 2 : vérifie le code à 8 chiffres reçu par e-mail. */
 export async function validerCode(formData: FormData) {
   const store = await cookies();
   const email = normalizeEmail(store.get(LOGIN_EMAIL_COOKIE)?.value);

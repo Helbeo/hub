@@ -247,7 +247,8 @@ secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 max_frequency = "1s"
 # Number of characters used in the email OTP.
-otp_length = 6
+# HUB : 8 chiffres (pentest du 13/12/2026 : 100 fois plus dur à deviner).
+otp_length = 8
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 # HUB : lien et code valables 15 minutes (T4).
 otp_expiry = 900

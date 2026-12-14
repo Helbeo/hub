@@ -14,7 +14,7 @@ test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 const depuisIp = (page: Page, ip: string) => page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
 const connecte = (page: Page) => page.getByTestId("connecte");
 
-/** Connexion complète (e-mail puis code à 6 chiffres). */
+/** Connexion complète (e-mail puis code à 8 chiffres). */
 async function seConnecter(page: Page, origine: string, email: string) {
   await demanderConnexion(page, origine, email);
   await page.getByLabel("Code reçu par e-mail").fill((await dernierEmail(email)).code);

@@ -31,7 +31,7 @@ test("lien de l'e-mail puis bouton « Me connecter »", async ({ page }) => {
   await capturer(page, "04-accueil-connecte");
 });
 
-test("code à 6 chiffres saisi sur /connexion", async ({ page }) => {
+test("code à 8 chiffres saisi sur /connexion", async ({ page }) => {
   await demanderConnexion(page, B, ADMIN_B);
   const { code } = await dernierEmail(ADMIN_B);
   await page.getByLabel("Code reçu par e-mail").fill(code);
@@ -41,7 +41,7 @@ test("code à 6 chiffres saisi sur /connexion", async ({ page }) => {
 
 test("code faux : refusé, toujours déconnecté", async ({ page }) => {
   await demanderConnexion(page, A, MEMBRE_A);
-  await page.getByLabel("Code reçu par e-mail").fill("000000");
+  await page.getByLabel("Code reçu par e-mail").fill("00000000");
   await page.getByRole("button", { name: "Me connecter" }).click();
   await expect(alerte(page)).toContainText("Code incorrect ou expiré");
   expect(await sessionCookies(page.context())).toHaveLength(0);
