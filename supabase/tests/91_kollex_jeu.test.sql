@@ -26,11 +26,15 @@ select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'kollex' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  array['cancel_trade', 'create_trade', 'get_collection', 'get_cse_activity', 'get_leaderboard', 'get_locked_cards',
+  array['award_badge', 'cancel_trade', 'claim_gold_ticket', 'create_gold_ticket', 'create_org_badge', 'create_trade',
+        'extend_gold_ticket', 'get_admin_badges', 'get_admin_gifts', 'get_admin_gold_ticket', 'get_admin_gold_tickets',
+        'get_badge_holders', 'get_collection', 'get_cse_activity', 'get_leaderboard', 'get_locked_cards',
         'get_monthly_leaderboard', 'get_pack', 'get_presence', 'get_settings', 'get_today', 'get_trade_options',
-        'get_trade_status', 'get_trades', 'mark_badge_seen', 'mark_notifications_read', 'miracle_offer', 'miracle_pick',
-        'open_pack', 'record_login', 'redeem_tokens', 'respond_trade', 'secret_badges_remaining', 'submit_feedback'],
-  'authenticated : les fonctions de jeu de K2a à K2c (liste fermée, complétée à chaque lot), rien d''autre');
+        'get_trade_status', 'get_trades', 'give_card', 'grant_pack', 'launch_game', 'mark_badge_seen', 'mark_gold_delivered',
+        'mark_notifications_read', 'miracle_offer', 'miracle_pick', 'open_pack', 'platform_set_rarities', 'record_login',
+        'redeem_tokens', 'respond_trade', 'secret_badges_remaining', 'set_badge_active', 'set_card_exclusion',
+        'submit_feedback', 'update_settings'],
+  'authenticated : les fonctions de K2 (jeu, échanges, lectures, administration), liste fermée, rien d''autre');
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('kollex', 'kollex_private')

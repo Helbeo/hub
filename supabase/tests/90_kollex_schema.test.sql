@@ -181,8 +181,8 @@ select is(tests.kollex_tables('service_role', true), '{}'::text[], 'service_role
 select is(tests.kollex_functions('anon'), '{}'::text[], 'anon : aucune fonction de kollex');
 select is((select array_agg(f order by f) from unnest(tests.kollex_functions('authenticated')) f where f like 'kollex\_private.%'),
   array['kollex_private.can_play', 'kollex_private.has_badge', 'kollex_private.in_my_org', 'kollex_private.is_admin_of',
-        'kollex_private.is_mine', 'kollex_private.is_my_pack', 'kollex_private.won_ticket'],
-  'authenticated : dans kollex_private, les 7 aides RLS seulement (ni déclencheurs, ni fonctions internes) ; fonctions de kollex : listes des tests 91 et suivants');
+        'kollex_private.is_mine', 'kollex_private.is_my_pack', 'kollex_private.ticket_image_visible', 'kollex_private.won_ticket'],
+  'authenticated : dans kollex_private, les 8 aides RLS seulement (ni déclencheurs, ni fonctions internes) ; fonctions de kollex : listes des tests 91 et suivants');
 select is(tests.kollex_functions('service_role'), '{}'::text[], 'service_role : aucune fonction de kollex');
 
 select is(
