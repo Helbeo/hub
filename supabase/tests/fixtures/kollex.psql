@@ -1,0 +1,63 @@
+-- =============================================================================
+-- Jeu d'essai Kollex (adapté de supabase/tests/fixtures/world.psql de Kollex).
+-- Inclus APRÈS fixtures/platform.psql : \ir fixtures/kollex.psql
+--
+-- Catalogue commun (cat.common, cat.rare, cat.epic, cat.legendary publiées ;
+-- cat.draft, cat.retired), badges de la plateforme (plat.public, plat.collector,
+-- plat.secret_won = Week-end, plat.secret_hidden = Lève-tôt).
+-- tests.make_game_org(p, lancé) : CSE « de jeu » vierge, Kollex actif, 1 admin
+-- (p.admin) et 4 membres (p.p1 à p.p4), extension de base, jeu lancé la veille.
+-- tests.give(membre, carte, clé) : donne un exemplaire (en postgres).
+-- Bonus « rareté complétée » coupé (une seule carte tirable par rareté : la
+-- moindre carte reçue compléterait sa rareté) ; les tests du bonus le remettent à 10.
+-- =============================================================================
+
+insert into kollex.cards (id, org_id, number, name, category, abilities, rarity_id, status) values
+  (tests.new_id('cat.common'),    null, 'T001', 'Commune du catalogue',    'Outil',    '[{},{}]', 1, 'published'),
+  (tests.new_id('cat.rare'),      null, 'T002', 'Rare du catalogue',       'Lieu',     '[{},{}]', 3, 'published'),
+  (tests.new_id('cat.epic'),      null, 'T003', 'Épique du catalogue',     'Anecdote', '[{},{}]', 4, 'published'),
+  (tests.new_id('cat.legendary'), null, 'T004', 'Légendaire du catalogue', 'Anecdote', '[{},{}]', 5, 'published'),
+  (tests.new_id('cat.draft'),     null, 'T005', 'Brouillon du catalogue',  'Outil',    '[{},{}]', 1, 'draft'),
+  (tests.new_id('cat.retired'),   null, 'T006', 'Retirée du catalogue',    'Outil',    '[{},{}]', 1, 'retired');
+
+insert into tests.ids (key, id)
+select k, (select id from kollex.badges where org_id is null and name = n)
+  from (values ('plat.public', 'Premier paquet'), ('plat.collector', 'Collectionneur'),
+               ('plat.secret_won', 'Week-end'), ('plat.secret_hidden', 'Lève-tôt')) as x(k, n);
+
+update kollex_private.game_config set value = '0' where key = 'rarity_complete_bonus_points';
+
+create function tests.make_game_org(p text, p_launched boolean default true) returns void
+language plpgsql as $$
+declare
+  o   uuid := tests.new_id(p || '.org');
+  adm uuid := tests.new_id(p || '.admin');
+  k   text;
+begin
+  insert into platform.organizations (id, name, subdomain) values (o, 'CSE ' || p, 'game-' || p);
+  insert into platform.org_modules (org_id, module) values (o, 'kollex');
+  insert into kollex.org_state (org_id, launched_at, trades_enabled)
+    values (o, case when p_launched then kollex_private.now() - interval '1 day' end, true);
+  insert into kollex.sets (id, org_id, name, is_base) values (tests.new_id(p || '.set'), o, 'Collection de base', true);
+  insert into auth.users (id, email) values (adm, p || '-admin@test.local');
+  insert into platform.memberships (user_id, org_id, role, display_name) values (adm, o, 'admin', 'Admin ' || p);
+  foreach k in array array['p1', 'p2', 'p3', 'p4'] loop
+    insert into auth.users (id, email) values (tests.new_id(p || '.' || k), p || '-' || k || '@test.local');
+    insert into platform.memberships (user_id, org_id, role, display_name)
+      values (tests.id(p || '.' || k), o, 'member', initcap(k) || ' ' || p);
+  end loop;
+end $$;
+
+-- Donne directement un exemplaire, avec son historique (comme un cadeau de l'admin).
+create function tests.give(p_user_key text, p_card_key text, p_inst_key text) returns uuid
+language plpgsql as $$
+declare v uuid := tests.new_id(p_inst_key);
+begin
+  insert into kollex.card_instances (id, org_id, card_id, owner_id, origin)
+  select v, m.org_id, tests.id(p_card_key), m.user_id, 'admin' from platform.memberships m where m.user_id = tests.id(p_user_key);
+  insert into kollex.instance_history (org_id, instance_id, from_owner, to_owner, reason, created_at)
+  select m.org_id, v, null, m.user_id, 'admin', kollex_private.now() from platform.memberships m where m.user_id = tests.id(p_user_key);
+  return v;
+end $$;
+
+grant execute on all functions in schema tests to anon, authenticated;
