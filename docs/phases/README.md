@@ -20,6 +20,10 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | T6a | Modules par CSE (catalogue, activation et suspension, garde, tuiles) et purges planifiées (pg_cron) | [demande](demande-t6a.md) | [plan](plan-t6a.md) |
 | T6b | Mise en ligne de dev sur Vercel (hub.bressia.fr), rôle admin sur les invitations, script de démo, filtre `org_id` explicite | [demande](demande-t6b.md) | [plan](plan-t6b.md) |
 | T6c | Config Auth de hub-dev par script (`auth:config:dev`) : modèle d'e-mail en français, adresses de retour | [demande](demande-t6c.md) | [plan](plan-t6c.md) |
+| T6d | Aucun e-mail de connexion pour une adresse qui n'a rien à faire sur ce CSE (`platform.can_join`, même réponse et même délai) | [demande](demande-t6d.md) | [plan](plan-t6d.md) |
+| T6e | Direction artistique de Kollex (« L'écrin ») dans le HUB : tokens, boutons, contrôle des couleurs écrites en dur | [demande](demande-t6e.md) | [plan](plan-t6e.md) |
+| D1 | Accueil du HUB en thème clair « menthe » (cartes par application, couleur par brique) | [demande](demande-d1.md) | [plan](plan-d1.md) |
+| Tuile Kollex | Tuile Kollex sur l'accueil (lien vers le Kollex du CSE, nouvel onglet) | demande dans le plan | [plan](plan-kollex-tuile.md) |
 | P1 | PRONOS : schéma `pronos` (catalogue, concours, questions, pronostics), verrouillage côté serveur, isolation | [demande](demande-p1.md) | [plan](plan-p1.md) |
 | P2 | PRONOS : moteur de calcul des points, classement en cache, recalcul en file (pg_cron) | [demande](demande-p2.md) | [plan](plan-p2.md) |
 | P3 | PRONOS : fonctions admin du concours (création depuis le catalogue, barème, règlement, questions, résolution, exclusion) | [demande](demande-p3.md) | [plan](plan-p3.md) |
@@ -30,6 +34,16 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | P6 | PRONOS : écran Éditeur des scores (super-admins) : résultat et statut des matchs du catalogue, affiche des phases finales, coup d'envoi (migration 15) | [demande](demande-p6.md) | [plan](plan-p6.md) |
 | P7 | PRONOS : concours des CSE : matchs personnalisés, concours internes sur n'importe quel sujet, score d'un match saisi par l'admin pour son concours (migration 16) | [demande](demande-p7.md) | [plan](plan-p7.md) |
 | P8 | PRONOS : mini-ligues gérées par l'admin du CSE (membres choisis, classement limité aux membres, remise à zéro des points ; migration 17) | [demande](demande-p8.md) | [plan](plan-p8.md) |
+| P9 | PRONOS sur ordinateur (à l'instar de JARGO), sans migration | demande dans le plan | [plan](plan-p9.md) |
+| J1 (écran) | JARGO : écran de jeu (grille, clavier) | demande dans [J1](demande-j1.md) | [plan](plan-j1-ecran.md) |
+| J2 | JARGO : ordinateur, résumé du CSE, comparaison, badges (migration 18) | [demande](demande-j2.md) | [plan](plan-j2.md) |
+| J3 | JARGO : badges, déblocage mis en avant et nouveau design (sans migration) | demande dans le plan | [plan](plan-j3-badges.md) |
+| Événements | Événements du CSE : section de l'accueil, inscriptions, `/admin/evenements` (migration 20) | demande dans le plan | [plan](plan-evenements.md) |
+| Annonce du CSE | Bandeau « Message du CSE » au-dessus de « Vos applications », `/admin/annonce` (migration 21) | demande dans le plan | [plan](plan-annonce.md) |
+| Visite guidée | Visite guidée de l'administration à la première connexion d'un admin (migration 24) | demande dans le plan | [plan](plan-visite-admin.md) |
+| Mes avantages | Rubrique `avantages` : avantages et bons plans du CSE, `/avantages` et `/admin/avantages` (migration 26) | demande dans le plan | [plan](plan-avantages.md) |
+| Boîte à idées | Module `idees` : idées des salariés et soutiens, `/idees` (migration 27) | demande dans le plan | [plan](plan-idees.md) |
+| E-mail d'invitation | E-mail de connexion envoyé dès la création d'une invitation nominative | demande dans le plan | [plan](plan-email-invitation.md) |
 | Clients | Espace super-admin : créer un CSE ou une société (`admin.<domaine>` depuis Plateforme), lui ouvrir le HUB (premier admin), textes « entreprise » (migration 22) | demande dans le plan | [plan](plan-clients.md) |
 | Plateforme | Espace super-admin au-dessus de tous les clients : `admin.<domaine>`, connexion réservée aux super-admins (migration 23) | demande dans le plan | [plan](plan-plateforme.md) |
 | Suppression d'un client | Supprimer un client, ses données et les comptes de ses salariés, depuis `admin.<domaine>` (migration 25) | demande dans le plan | [plan](plan-suppression-client.md) |
@@ -39,5 +53,7 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | Comptes rendus | Espace « Votre CSE » : rubrique `reunions` (bibliothèque des PV et comptes rendus, recherche, filtres, PDF privés), `/reunions` et `/admin/reunions` (migration 33) | demande dans le plan | [plan](plan-reunions.md) |
 | Vos droits | Espace « Votre CSE » : rubrique `droits` (questions-réponses et documents par thème, recherche, PDF privés), `/droits` et `/admin/droits` (migration 34) | demande dans le plan | [plan](plan-droits.md) |
 | J1 | JARGO : socle du module (mot du jour par CSE, parties, essais, solution cachée), page protégée | [demande](demande-j1.md) | [plan](plan-j1.md) |
+
+Numéros de migration : 19 et 30 n'ont jamais été utilisés (trous voulus, sans conséquence : Supabase applique les migrations dans l'ordre de leur numéro complet). Ne pas les reprendre.
 
 Besoins de PRONOS envers le socle : [besoins-socle-pronos.md](besoins-socle-pronos.md).

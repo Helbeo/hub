@@ -1,12 +1,15 @@
 // Petites annonces (migration 29) : règles pures (sans base ni Next.js), testées par
 // tests/unit/annonces.test.ts. La base revérifie tout (annonces.save_listing…).
 
+import { TYPE_MIME, LIEN_MAX, estUuid } from "./commun-regles.ts";
+
+export { LIEN_MAX, estUuid, typeImage, TYPE_MIME } from "./commun-regles.ts";
+
 export const TITRE_MIN = 3;
 export const TITRE_MAX = 100;
 export const DESCRIPTION_MAX = 4000;
 export const LIEU_MAX = 100;
 export const CONTACT_MAX = 200;
-export const LIEN_MAX = 500;
 /** 100 000 € au plus, en centimes (même borne que la base). */
 export const PRIX_MAX_CENTIMES = 10_000_000;
 export const PHOTOS_MAX = 8;
@@ -15,9 +18,6 @@ export const PHOTO_MAX_OCTETS = 5 * 1024 * 1024;
 /** Plus grand côté d'une photo réduite dans le navigateur avant l'envoi. */
 export const PHOTO_COTE_MAX = 1600;
 export const BUCKET_PHOTOS = "annonces-photos";
-
-/** Nom de la vitrine d'un membre : toutes ses annonces, à partager. */
-export const NOM_VITRINE = "vitrine";
 
 export const CATEGORIES = {
   maison: "Maison et jardin",
@@ -34,9 +34,6 @@ export const estCategorie = (v: unknown): v is Categorie => typeof v === "string
 export const ETATS = { disponible: "Disponible", reserve: "Réservée", vendu: "Vendue" } as const;
 export type Etat = keyof typeof ETATS;
 export const estEtat = (v: unknown): v is Etat => typeof v === "string" && Object.hasOwn(ETATS, v);
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const estUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 
 type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
 
@@ -157,19 +154,6 @@ export function validerAnnonce(champs: {
 // -----------------------------------------------------------------------------
 // Photos (bucket annonces-photos : <org_id>/<user_id>/<uuid>.<jpg|png|webp>)
 // -----------------------------------------------------------------------------
-
-/** Type réel d'une image d'après ses premiers octets (on ne croit pas le nom ni le type annoncé). */
-export function typeImage(octets: Uint8Array): "jpg" | "png" | "webp" | null {
-  const b = octets;
-  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
-  if (b.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((x, i) => b[i] === x)) return "png";
-  if (b.length >= 12 && String.fromCharCode(b[0], b[1], b[2], b[3]) === "RIFF" && String.fromCharCode(b[8], b[9], b[10], b[11]) === "WEBP") {
-    return "webp";
-  }
-  return null;
-}
-
-export const TYPE_MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 
 /** Chemin d'une photo : dossier du CSE puis du membre, nom aléatoire (même règle que la base). */
 export function cheminPhoto(orgId: string, userId: string, nom: string, type: keyof typeof TYPE_MIME): string {

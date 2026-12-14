@@ -1,7 +1,10 @@
 // Événements du CSE (migration 20) : règles pures (sans base ni Next.js), testées par
 // tests/unit/evenements.test.ts. La base revérifie tout (save_event, set_registration).
 
-export const FUSEAU = "Europe/Paris";
+import { FUSEAU, TYPE_MIME } from "./commun-regles.ts";
+
+export { typeImage, TYPE_MIME } from "./commun-regles.ts";
+
 export const TITRE_MAX = 120;
 export const LIEU_MAX = 200;
 export const DESCRIPTION_MAX = 2000;
@@ -52,23 +55,6 @@ export function validerEvenement(champs: {
   const inscriptions = champs.inscriptions === "on" || champs.inscriptions === "true" || champs.inscriptions === true;
   return { ok: true, valeur: { titre, date, heure, lieu, description: description || null, inscriptions } };
 }
-
-/** Type réel d'une image d'après ses premiers octets (on ne croit pas le nom ni le type annoncé). */
-export function typeImage(octets: Uint8Array): "jpg" | "png" | "webp" | null {
-  const b = octets;
-  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
-  if (b.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((x, i) => b[i] === x)) return "png";
-  if (
-    b.length >= 12 &&
-    String.fromCharCode(b[0], b[1], b[2], b[3]) === "RIFF" &&
-    String.fromCharCode(b[8], b[9], b[10], b[11]) === "WEBP"
-  ) {
-    return "webp";
-  }
-  return null;
-}
-
-export const TYPE_MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 
 /** Chemin d'une image dans le bucket : dossier du CSE, nom aléatoire (même règle que la base). */
 export function cheminImage(orgId: string, nom: string, type: keyof typeof TYPE_MIME): string {

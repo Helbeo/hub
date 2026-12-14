@@ -1,11 +1,11 @@
 // Règles pures des mini-ligues PRONOS (P8), testées par tests/unit/pronos-ligues.test.ts.
 // La base a le dernier mot (migration 17) : ces règles servent aux messages et à l'affichage.
 
+import { UUID } from "./commun-regles.ts";
+
 export const MAX_MEMBRES_LIGUE = 200;
 
 type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreur: string };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Nom d'une ligue : espaces de bord retirés, 1 à 60 caractères (comme la base). */
 export function nomLigue(brut: unknown): Resultat<string> {
