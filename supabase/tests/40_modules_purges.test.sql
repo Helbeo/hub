@@ -274,7 +274,7 @@ select is(
   'pg_cron : les 3 tâches de purge, la nuit (01:10–01:30 UTC = 02 h–03 h 30 à Paris), sous postgres');
 -- Tâches des modules, préfixées par module (P2 : pronos_recompute, contrôlée dans 61_pronos_points ; K2b : kollex_expire_trades, dans 92_kollex_echanges).
 select is((select coalesce(array_agg(jobname::text order by jobname), '{}') from cron.job where jobname not like 'platform\_%'),
-  array['kollex_expire_trades', 'pronos_recompute'], 'pg_cron : en dehors du socle, seulement pronos_recompute (P2) et kollex_expire_trades (K2b), et aucune autre tâche');
+  array['kollex_close_gold_tickets', 'kollex_expire_trades', 'pronos_recompute'], 'pg_cron : en dehors du socle, seulement pronos_recompute (P2) et kollex_expire_trades (K2b), et aucune autre tâche');
 
 select * from finish();
 rollback;
