@@ -58,10 +58,11 @@ test("e-mail : normalisé, invalide → null", () => {
   }
 });
 
-test("code : 6 chiffres, espaces tolérés", () => {
+test("code : 8 chiffres (6 encore acceptés), espaces tolérés", () => {
+  assert.equal(normalizeOtpCode("12345678"), "12345678");
+  assert.equal(normalizeOtpCode(" 1234 5678 "), "12345678");
   assert.equal(normalizeOtpCode("123456"), "123456");
-  assert.equal(normalizeOtpCode(" 123 456 "), "123456");
-  for (const bad of ["12345", "1234567", "12345a", "", null]) assert.equal(normalizeOtpCode(bad), null, String(bad));
+  for (const bad of ["12345", "1234567", "123456789", "1234567a", "", null]) assert.equal(normalizeOtpCode(bad), null, String(bad));
 });
 
 test("token_hash : format strict", () => {

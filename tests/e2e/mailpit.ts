@@ -20,13 +20,13 @@ export async function nombreEmails(email: string) {
   return (await chercher(email)).length;
 }
 
-/** Dernier e-mail de connexion reçu : lien (vers /auth/confirmer) et code à 6 chiffres. */
+/** Dernier e-mail de connexion reçu : lien (vers /auth/confirmer) et code à 8 chiffres. */
 export async function dernierEmail(email: string): Promise<{ lien: string; code: string; sujet: string }> {
   let msg: Resume | undefined;
   await expect.poll(async () => (msg = (await chercher(email))[0]) !== undefined, { timeout: 15_000 }).toBe(true);
   const d = (await (await fetch(`${MAILPIT}/api/v1/message/${msg!.ID}`)).json()) as { HTML: string; Subject: string };
   const lien = d.HTML.match(/href="([^"]*\/auth\/confirmer\?[^"]+)"/)?.[1]?.replaceAll("&amp;", "&");
-  const code = d.HTML.match(/letter-spacing:6px">(\d{6})</)?.[1];
+  const code = d.HTML.match(/letter-spacing:6px">(\d{8})</)?.[1];
   if (!lien || !code) throw new Error(`E-mail sans lien ni code : ${d.Subject}`);
   return { lien, code, sujet: d.Subject };
 }

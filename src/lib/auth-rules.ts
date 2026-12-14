@@ -14,10 +14,14 @@ export function normalizeEmail(value: unknown): string | null {
   return /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/.test(v) ? v : null;
 }
 
-/** Code à 6 chiffres de l'e-mail (espaces tolérés à la saisie), ou null. */
+/**
+ * Code de l'e-mail (espaces tolérés à la saisie), ou null. 8 chiffres depuis le pentest
+ * du 13/12/2026 (100 fois plus dur à deviner) ; 6 chiffres encore acceptés pour les codes
+ * envoyés avant le changement du réglage de Supabase (c'est Supabase qui vérifie le code).
+ */
 export function normalizeOtpCode(value: unknown): string | null {
   const v = String(value ?? "").replace(/\s+/g, "");
-  return /^\d{6}$/.test(v) ? v : null;
+  return /^(\d{6}|\d{8})$/.test(v) ? v : null;
 }
 
 /** Jeton du lien de l'e-mail (token_hash), ou null s'il n'a pas le bon format. */

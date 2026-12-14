@@ -48,7 +48,7 @@ En local et dans la CI, ces réglages sont dans `supabase/config.toml` (section 
 | même page, **Body** | le fichier `supabase/templates/connexion.html`, tel quel | même section, `content_path` |
 | **Authentication → Sign In / Providers**, section *User Signups* → **Allow new users to sign up** | **désactivé** (`disable_signup = true`) | `scripts/lib/auth-config.mjs` (`APPLIQUES`), = `enable_signup = false` de `config.toml` |
 | même page, fournisseur **Email** → **Email OTP Expiration** | `900` secondes (15 minutes) | même source, = `[auth.email] otp_expiry` |
-| même page, fournisseur **Email** → **Email OTP Length** | `6` | même source, = `[auth.email] otp_length` |
+| même page, fournisseur **Email** → **Email OTP Length** | `8` | même source, = `[auth.email] otp_length` |
 
 Jeton : `SUPABASE_ACCESS_TOKEN` (dans `.env.local`, ou injecté par le proxy dans une session Claude), jeton Supabase à droits limités sur hub-dev, avec au moins **auth config** en lecture-écriture et **project settings** en lecture-écriture. Sans ces droits, l'API répond `HTTP 403 … Missing required permission(s)` et rien n'est modifié.
 
@@ -60,7 +60,7 @@ Pourquoi : sans ces réglages, Supabase envoie son modèle par défaut (anglais,
 
 Un seul modèle suffit (T5b) : quand un salarié rejoint son CSE pour la première fois, le serveur crée son compte déjà confirmé, et il reçoit donc ce même modèle « Magic Link ». Les modèles « Confirm signup » et « Invite user » ne sont pas utilisés.
 
-Vérification : le script affiche « ✅ tous conformes. » ; puis demander un lien sur `https://demo-a.hub.bressia.fr/connexion` : l'e-mail est en français, avec un code à 6 chiffres, et le bouton mène à `https://demo-a.hub.bressia.fr/auth/confirmer?token_hash=…`.
+Vérification : le script affiche « ✅ tous conformes. » ; puis demander un lien sur `https://demo-a.hub.bressia.fr/connexion` : l'e-mail est en français, avec un code à 8 chiffres, et le bouton mène à `https://demo-a.hub.bressia.fr/auth/confirmer?token_hash=…`.
 
 ### Réglés à la main (vérifiés par le script, non modifiés)
 

@@ -21,7 +21,7 @@ insert into kollex.cards (id, org_id, number, name, category, abilities, rarity_
   (tests.new_id('cat.1'), null, '001', 'Carte du catalogue', 'Bureau', '["a", "b"]', 1, 'published'),
   (tests.new_id('cat.2'), null, '002', 'Carte retirée',      'Bureau', '["a", "b"]', 2, 'retired');
 
--- Secret de la plateforme : badge « Week-end » (fixe, migration 35).
+-- Secret de la plateforme : badge « Week-end » (fixe, migration 36).
 insert into tests.ids (key, id) values ('badge.secret', '5a8ff1bc-5acc-49db-b9da-2abfdb739c4a');
 
 create function tests.make_kollex(p text) returns void
@@ -192,7 +192,7 @@ select is(
 
 -- Le socle n'a pas bougé.
 select is(tests.executable_functions('service_role'),
-  array['platform.can_access_platform', 'platform.can_join', 'platform.invite_admin', 'platform.record_join_attempt', 'platform.set_org_module'],
+  array['platform.can_access_platform', 'platform.can_join', 'platform.count_join_attempts', 'platform.invite_admin', 'platform.record_join_attempt', 'platform.set_org_module'],
   'socle : fonctions du rôle serveur inchangées');
 
 -- Données de référence.

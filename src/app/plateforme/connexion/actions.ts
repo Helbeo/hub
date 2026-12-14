@@ -63,7 +63,7 @@ async function peutRecevoir(email: string): Promise<boolean> {
   return essais <= JOIN_ATTEMPT_LIMIT && (await canAccessPlatform(email));
 }
 
-/** Étape 2 : code à 6 chiffres. */
+/** Étape 2 : code à 8 chiffres. */
 export async function validerCodePlateforme(formData: FormData) {
   if (!(await surPlateforme())) redirect("/");
   const store = await cookies();

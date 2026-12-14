@@ -19,7 +19,7 @@ export const URI_ALLOW_LIST = ["https://*.hub.bressia.fr/**", "http://*.localhos
 export const APPLIQUES = {
   disable_signup: true,
   mailer_otp_exp: 900,
-  mailer_otp_length: 6,
+  mailer_otp_length: 8,
 };
 
 /** Service d'envoi Brevo, réglé à la main (mot de passe SMTP : docs/supabase-setup.md). */

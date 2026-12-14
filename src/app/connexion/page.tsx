@@ -54,12 +54,12 @@ async function Connexion({ searchParams }: PageProps<"/connexion">) {
             <>
               <Message>
                 Si un compte existe pour cette adresse, un e-mail vient d&apos;être envoyé. Ouvrez le lien qu&apos;il
-                contient, ou saisissez le code à 6 chiffres ci-dessous.
+                contient, ou saisissez le code à 8 chiffres ci-dessous.
               </Message>
               <form action={validerCode} className="flex flex-col gap-2.5">
                 <label htmlFor="code" className={classeLibelle}>Code reçu par e-mail</label>
                 <input id="code" name="code" className={`${classeChamp} text-center text-xl tracking-[0.4em]`}
-                  inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required autoFocus />
+                  inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,9}" maxLength={9} required autoFocus />
                 <button type="submit" className={classeBouton}>Me connecter</button>
               </form>
               <form action={changerAdresse}>

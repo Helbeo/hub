@@ -23,7 +23,7 @@ test("config attendue : construite depuis config.toml et le modèle du dépôt",
   assert.ok(a.mailer_templates_magic_link_content.includes(`href="${LIEN_MODELE}"`));
   assert.equal(a.disable_signup, true);
   assert.equal(a.mailer_otp_exp, 900);
-  assert.equal(a.mailer_otp_length, 6);
+  assert.equal(a.mailer_otp_length, 8);
   // Seuls ces réglages sont modifiés : rien sur les fournisseurs ni sur le SMTP (vérifiés seulement).
   assert.deepEqual(Object.keys(a).sort(), [
     "disable_signup", "mailer_otp_exp", "mailer_otp_length", "mailer_subjects_magic_link",
