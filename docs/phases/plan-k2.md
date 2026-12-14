@@ -1,6 +1,6 @@
 # Plan — K2 : fonctions du jeu Kollex dans le HUB
 
-Statut : **plan écrit le 14/12/2026 ; K2a (migration 36, tests 91, PR 45) et K2b (migration 37, tests 92, branche `kollex-k2b`) écrits, en relecture**. Rien sur hub-dev avant fusion.
+Statut : **plan écrit le 14/12/2026 ; K2a (migration 36, tests 91, PR 45), K2b (migration 37, tests 92, PR 46) et K2c (migration 38, tests 93) écrits, en relecture**. Rien sur hub-dev avant fusion.
 
 Demande : suite de [K1](demande-k1.md) (« go » de Lucas du 14/12/2026 après la fusion de K1). Plan d'ensemble : https://claude.ai/artifact/9t2N545tsaWBhJt5YHgVd8
 

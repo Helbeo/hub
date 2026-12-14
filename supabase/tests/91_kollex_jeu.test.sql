@@ -26,10 +26,11 @@ select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'kollex' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  array['cancel_trade', 'create_trade', 'get_locked_cards', 'get_pack', 'get_settings', 'get_today', 'get_trade_options',
-        'get_trade_status', 'get_trades', 'miracle_offer', 'miracle_pick', 'open_pack', 'record_login', 'redeem_tokens',
-        'respond_trade'],
-  'authenticated : les fonctions de jeu de K2a et K2b (liste fermée, complétée à chaque lot), rien d''autre');
+  array['cancel_trade', 'create_trade', 'get_collection', 'get_cse_activity', 'get_leaderboard', 'get_locked_cards',
+        'get_monthly_leaderboard', 'get_pack', 'get_presence', 'get_settings', 'get_today', 'get_trade_options',
+        'get_trade_status', 'get_trades', 'mark_badge_seen', 'mark_notifications_read', 'miracle_offer', 'miracle_pick',
+        'open_pack', 'record_login', 'redeem_tokens', 'respond_trade', 'secret_badges_remaining', 'submit_feedback'],
+  'authenticated : les fonctions de jeu de K2a à K2c (liste fermée, complétée à chaque lot), rien d''autre');
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('kollex', 'kollex_private')
