@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 36 — Petites annonces : quota de dépôt des photos (pentest du 13/12/2026)
+-- Migration 37 — Petites annonces : quota de dépôt des photos (pentest du 13/12/2026)
 --
 -- Constat : un membre peut déposer des photos directement par l'API Storage (avec sa
 -- session et la clé publique), sans passer par l'application. Rien ne limitait le
@@ -31,7 +31,7 @@ as $$
 $$;
 
 comment on function platform_private.annonces_photos_quota_ok() is
-  'Aide RLS (migration 36) : vrai si le membre a déposé moins de 60 photos d''annonces en 24 h dans son dossier.';
+  'Aide RLS (migration 37) : vrai si le membre a déposé moins de 60 photos d''annonces en 24 h dans son dossier.';
 
 revoke execute on function platform_private.annonces_photos_quota_ok() from public, anon, service_role;
 grant execute on function platform_private.annonces_photos_quota_ok() to authenticated;
@@ -49,4 +49,4 @@ create policy annonces_photos_insert on storage.objects for insert to authentica
   );
 
 comment on policy annonces_photos_insert on storage.objects is
-  'Membre : dépôt dans son dossier <org_id>/<user_id>/, module actif, 60 photos au plus par 24 h (migration 36).';
+  'Membre : dépôt dans son dossier <org_id>/<user_id>/, module actif, 60 photos au plus par 24 h (migration 37).';

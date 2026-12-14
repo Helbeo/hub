@@ -21,7 +21,7 @@ insert into kollex.cards (id, org_id, number, name, category, abilities, rarity_
   (tests.new_id('cat.1'), null, '001', 'Carte du catalogue', 'Bureau', '["a", "b"]', 1, 'published'),
   (tests.new_id('cat.2'), null, '002', 'Carte retirée',      'Bureau', '["a", "b"]', 2, 'retired');
 
--- Secret de la plateforme : badge « Week-end » (fixe, migration 35).
+-- Secret de la plateforme : badge « Week-end » (fixe, migration 36).
 insert into tests.ids (key, id) values ('badge.secret', '5a8ff1bc-5acc-49db-b9da-2abfdb739c4a');
 
 create function tests.make_kollex(p text) returns void

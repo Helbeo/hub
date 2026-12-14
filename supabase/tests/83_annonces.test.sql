@@ -345,7 +345,7 @@ select throws_ok(format($$insert into storage.objects (bucket_id, name) values (
 select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('annonces-photos', %L)$$,
                         tests.id('b.org')::text || '/' || tests.id('a.m1')::text || '/x.jpg'),
   '42501', null, 'membre : dépôt dans le dossier du CSE B refusé');
--- Quota (migration 36) : 60 photos par membre en 24 h. a.m1 en a déjà 3 (p1, p2, ci-dessus).
+-- Quota (migration 37) : 60 photos par membre en 24 h. a.m1 en a déjà 3 (p1, p2, ci-dessus).
 select lives_ok(format($$insert into storage.objects (bucket_id, name)
                          select 'annonces-photos', %L || '/' || gen_random_uuid()::text || '.jpg' from generate_series(1, 57)$$,
                        tests.id('a.org')::text || '/' || tests.id('a.m1')::text),

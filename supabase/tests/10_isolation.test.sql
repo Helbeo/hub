@@ -167,7 +167,7 @@ select is(tests.executable_functions('authenticated'),
         'platform.revoke_invitation', 'platform.save_event', 'platform.set_announcement', 'platform.set_registration',
         'platform_private.annonces_photos_quota_ok', 'platform_private.current_org_id', 'platform_private.is_org_admin', 'platform_private.is_platform_admin',
         'platform_private.module_enabled'],
-  'compte connecté : get_org_public, les 3 RPC de T5a, remove_member (T5d), save_event, delete_event et set_registration (événements), set_announcement (annonce), list_clients, create_client et invite_client_admin (super-admins, migration 22), finish_admin_tour (visite guidée, migration 24), delete_client (super-admins, migration 25), les 3 fonctions d''identité et module_enabled (T6a), annonces_photos_quota_ok (migration 36), et rien d''autre');
+  'compte connecté : get_org_public, les 3 RPC de T5a, remove_member (T5d), save_event, delete_event et set_registration (événements), set_announcement (annonce), list_clients, create_client et invite_client_admin (super-admins, migration 22), finish_admin_tour (visite guidée, migration 24), delete_client (super-admins, migration 25), les 3 fonctions d''identité et module_enabled (T6a), annonces_photos_quota_ok (migration 37), et rien d''autre');
 select is(tests.executable_functions('service_role'),
   array['platform.can_access_platform', 'platform.can_join', 'platform.count_join_attempts', 'platform.invite_admin', 'platform.record_join_attempt', 'platform.set_org_module'],
   'rôle serveur : exactement can_join, record_join_attempt (T5b), set_org_module (T6a), invite_admin (T6b), can_access_platform (migration 23) et count_join_attempts (migration 35), dans platform');

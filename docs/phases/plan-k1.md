@@ -1,6 +1,6 @@
 # Plan — K1 : schéma du module Kollex dans le HUB
 
-Statut : **plan validé par Lucas le 13/12/2026 (questions 1 et 2) ; migration 35 et tests écrits sur la même branche, en attente de relecture (PR)**. Rien sur hub-dev avant fusion.
+Statut : **plan validé par Lucas le 13/12/2026 (questions 1 et 2) ; migration 36 (renumérotée : la 35 est essais_code) et tests écrits sur la même branche, en attente de relecture (PR)**. Rien sur hub-dev avant fusion.
 
 Demande : [demande-k1.md](demande-k1.md). Plan d'ensemble (K0 à K9) : https://claude.ai/artifact/9t2N545tsaWBhJt5YHgVd8
 
@@ -93,7 +93,7 @@ Raretés (codes `common`, `uncommon`, `rare`, `epic`, `legendary`, taux et barè
 
 ## 7. Fichiers
 
-- `supabase/migrations/20261231000035_kollex_schema.sql` : schémas, tables, contraintes, déclencheurs, RLS, droits, données de référence, buckets.
+- `supabase/migrations/20261231000036_kollex_schema.sql` : schémas, tables, contraintes, déclencheurs, RLS, droits, données de référence, buckets.
 - `supabase/config.toml` : `kollex` dans les schémas exposés.
 - `supabase/tests/90_kollex_schema.test.sql` : liste fermée des tables et des droits, RLS partout, clés composites, déclencheurs repris, isolation A/B (membre, admin, super-admin), module suspendu ou non activé, cascade au départ d'un membre et à la suppression d'un client.
 - `tests/unit/lectures-cse.test.ts`, `scripts/check-exposed-schemas.mjs` : listes mises à jour si besoin.
