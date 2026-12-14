@@ -15,6 +15,8 @@ select no_plan();
 -- -----------------------------------------------------------------------------
 insert into platform.org_modules (org_id, module) values (tests.id('a.org'), 'kollex');
 update platform.org_modules set disabled_at = null where org_id = tests.id('b.org') and module = 'kollex';
+-- Bonus « rareté complétée » coupé : sinon l'arrivée des cartes d'essai crée des notifications (testé en 91).
+update kollex_private.game_config set value = '0' where key = 'rarity_complete_bonus_points';
 
 -- Catalogue commun : une carte publiée, une retirée.
 insert into kollex.cards (id, org_id, number, name, category, abilities, rarity_id, status) values
@@ -65,7 +67,7 @@ begin
   insert into kollex.quest_progress (org_id, user_id, quest_code, paris_day) values (o, m1, 'login', current_date);
   insert into kollex.token_ledger (org_id, user_id, delta, reason, paris_day) values (o, m1, 1, 'daily_quests', current_date);
   insert into kollex.bonus_points (org_id, user_id, points, reason) values (o, m1, 1, 'miracle_picked');
-  insert into kollex.first_acquisitions (org_id, user_id, card_id, first_at, reason) values (o, m1, tests.id('cat.1'), now(), 'pack');
+  insert into kollex.first_acquisitions (org_id, user_id, card_id, first_at, reason) values (o, m1, tests.id('cat.1'), now(), 'pack') on conflict do nothing;
   insert into kollex.badges (id, org_id, name, kind) values (tests.new_id(p || '.badge'), o, 'Badge du CSE ' || p, 'manual');
   insert into kollex.user_badges (org_id, user_id, badge_id) values
     (o, m1, tests.id(p || '.badge')), (o, m1, tests.id('badge.secret'));
@@ -177,10 +179,10 @@ select is(tests.kollex_tables('authenticated', true), '{}'::text[], 'authenticat
 select is(tests.kollex_tables('service_role', true), '{}'::text[], 'service_role : aucune écriture directe');
 
 select is(tests.kollex_functions('anon'), '{}'::text[], 'anon : aucune fonction de kollex');
-select is(tests.kollex_functions('authenticated'),
+select is((select array_agg(f order by f) from unnest(tests.kollex_functions('authenticated')) f where f like 'kollex\_private.%'),
   array['kollex_private.can_play', 'kollex_private.has_badge', 'kollex_private.in_my_org', 'kollex_private.is_admin_of',
         'kollex_private.is_mine', 'kollex_private.is_my_pack', 'kollex_private.won_ticket'],
-  'authenticated : les 7 aides RLS, rien d''autre (ni déclencheurs)');
+  'authenticated : dans kollex_private, les 7 aides RLS seulement (ni déclencheurs, ni fonctions internes) ; fonctions de kollex : listes des tests 91 et suivants');
 select is(tests.kollex_functions('service_role'), '{}'::text[], 'service_role : aucune fonction de kollex');
 
 select is(
