@@ -24,7 +24,27 @@ test("noms des tokens : ceux de Kollex (partie SOCLE), sans les tokens du jeu", 
     "--kl-radius-control", "--kl-radius-panel", "--kl-radius-pill", "--kl-touch-min", "--kl-button-h-mobile", "--kl-progress-h",
   ];
   assert.deepEqual(Object.keys(sombre).sort(), attendus.sort());
-  assert.ok(!/--kl-(rarity|chip|shadow|glow|radius-card)/.test(css), "tokens du jeu : arriveront avec le module Kollex");
+  // Tokens du jeu (K4a) : seulement sur le conteneur du module Kollex, jamais dans le socle.
+  const socle = css.slice(0, css.indexOf('[data-module="kollex"] {'));
+  assert.ok(!/--kl-(rarity|chip|shadow|glow|radius-card)/.test(socle), "tokens du jeu : sous [data-module=\"kollex\"] seulement");
+});
+
+// Kollex (K4a), DA « Écrin clair » : texte or et pastilles de rareté lisibles sur fond clair.
+test("Kollex : texte or ≥ 4,5:1, pastilles de rareté ≥ 5:1 (sur blanc et sur leur fond)", () => {
+  const debut = css.indexOf('[data-module="kollex"] {');
+  assert.ok(debut >= 0);
+  const corps = css.slice(debut, css.indexOf("}", debut));
+  const v = Object.fromEntries([...corps.matchAll(/(--k[lx]-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2].toLowerCase()]));
+  const hub = variables("[data-hub]", "hub");
+  for (const fond of ["#ffffff", hub["--hub-bg"], v["--kx-or-doux"], v["--kl-chip-legendary-bg"]]) {
+    assert.ok(contraste(v["--kx-or-texte"], fond) >= AA, `or sur ${fond}`);
+  }
+  assert.ok(contraste(v["--kx-sur-or"], v["--kx-or"]) >= AA, "texte sur or");
+  for (const r of ["common", "uncommon", "rare", "epic", "legendary"]) {
+    const fg = v[`--kl-chip-${r}-fg`];
+    assert.ok(contraste(fg, "#ffffff") >= 5, `${r} sur blanc`);
+    assert.ok(contraste(fg, v[`--kl-chip-${r}-bg`]) >= AA, `${r} sur sa pastille`);
+  }
 });
 
 test("fonds du calcul d'accent = tokens des deux thèmes", () => {

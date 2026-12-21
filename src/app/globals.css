@@ -88,6 +88,38 @@
   --color-mod-annonces-soft: var(--mod-annonces-soft);
   --color-mod-annonces-text: var(--mod-annonces-text);
 
+  /* Module KOLLEX (K4a) : or du jeu, raretés, pastilles, cartes, avatars (design-tokens.css). */
+  --color-kx-or: var(--kx-or);
+  --color-kx-or-clair: var(--kx-or-clair);
+  --color-kx-or-texte: var(--kx-or-texte);
+  --color-kx-sur-or: var(--kx-sur-or);
+  --color-kx-or-doux: var(--kx-or-doux);
+  --color-rarity-common: var(--kl-rarity-common);
+  --color-rarity-uncommon: var(--kl-rarity-uncommon);
+  --color-rarity-rare: var(--kl-rarity-rare);
+  --color-rarity-epic: var(--kl-rarity-epic);
+  --color-rarity-legendary: var(--kl-rarity-legendary);
+  --color-chip-common-bg: var(--kl-chip-common-bg);
+  --color-chip-common-fg: var(--kl-chip-common-fg);
+  --color-chip-uncommon-bg: var(--kl-chip-uncommon-bg);
+  --color-chip-uncommon-fg: var(--kl-chip-uncommon-fg);
+  --color-chip-rare-bg: var(--kl-chip-rare-bg);
+  --color-chip-rare-fg: var(--kl-chip-rare-fg);
+  --color-chip-epic-bg: var(--kl-chip-epic-bg);
+  --color-chip-epic-fg: var(--kl-chip-epic-fg);
+  --color-chip-legendary-bg: var(--kl-chip-legendary-bg);
+  --color-chip-legendary-fg: var(--kl-chip-legendary-fg);
+  --radius-kl-card-sm: var(--kl-radius-card-sm);
+  --radius-kl-card-lg: var(--kl-radius-card-lg);
+  --color-kl-avatar-1-bg: var(--kl-avatar-1-bg); --color-kl-avatar-1-fg: var(--kl-avatar-1-fg);
+  --color-kl-avatar-2-bg: var(--kl-avatar-2-bg); --color-kl-avatar-2-fg: var(--kl-avatar-2-fg);
+  --color-kl-avatar-3-bg: var(--kl-avatar-3-bg); --color-kl-avatar-3-fg: var(--kl-avatar-3-fg);
+  --color-kl-avatar-4-bg: var(--kl-avatar-4-bg); --color-kl-avatar-4-fg: var(--kl-avatar-4-fg);
+  --color-kl-avatar-5-bg: var(--kl-avatar-5-bg); --color-kl-avatar-5-fg: var(--kl-avatar-5-fg);
+  --color-kl-avatar-6-bg: var(--kl-avatar-6-bg); --color-kl-avatar-6-fg: var(--kl-avatar-6-fg);
+  --shadow-kl-card: var(--kl-shadow-card);
+  --shadow-kl-card-lg: var(--kl-shadow-card-lg);
+
   --radius-kl-control: var(--kl-radius-control);
   --radius-kl-panel: var(--kl-radius-panel);
   --radius-kl-pill: var(--kl-radius-pill);
@@ -247,4 +279,47 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .visite-lumiere { transition: none; }
+}
+
+/* Module KOLLEX (K4a), repris de src/app/globals.css de Kollex : « Écrin enrichi » (halo,
+   panneaux en avant, apparition en cascade) et boucles de l'ouverture du paquet. */
+@utility kl-ambient {
+  background-image: var(--kl-ambient);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+@utility kl-panel-feature {
+  background-image: var(--kl-panel-feature);
+  box-shadow: var(--kl-panel-edge), inset 0 0 0 1px var(--kl-line-feature);
+}
+@utility kl-panel-edge {
+  box-shadow: var(--kl-panel-edge);
+}
+/* Apparition en cascade : style={{ "--i": n }} pour décaler (50 ms par rang). */
+@keyframes kl-rise {
+  from { opacity: 0; transform: translateY(var(--kl-rise-distance)); }
+  to { opacity: 1; transform: none; }
+}
+@utility kl-rise {
+  animation: kl-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+@utility kl-lift {
+  transition: transform 200ms ease-out;
+  &:hover { transform: translateY(-4px); }
+}
+@keyframes kl-guide-sheen {
+  0% { transform: translateX(-120%); }
+  60%, 100% { transform: translateX(520%); }
+}
+@keyframes kl-start-pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  70%, 100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes kl-hint-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+@keyframes kl-rays-spin {
+  to { transform: rotate(360deg); }
 }
