@@ -57,10 +57,9 @@ test("admin.<domaine> : un compte qui n'est pas super-admin ne reçoit rien", as
 
 test("super-admin : son adresse n'ouvre aucun CSE (aucun e-mail)", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.17.0.5" });
-  const avant = await nombreEmails("super@hub.test");
   await demanderConnexion(page, A, "super@hub.test");
   await page.waitForTimeout(1_500);
-  expect(await nombreEmails("super@hub.test")).toBe(avant);
+  expect(await nombreEmails("super@hub.test")).toBe(0);
 });
 
 test("super-admin : crée une société, qui s'ouvre à son premier admin", async ({ page, browser }) => {
