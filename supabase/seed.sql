@@ -105,6 +105,32 @@ select platform.set_org_module('demo-a', 'reunions', true);
 select platform.set_org_module('demo-a', 'droits', true);
 
 -- -----------------------------------------------------------------------------
+-- KOLLEX (K4a) : jeu lancé sur demo-a, pour les écrans joueur et les tests de bout en bout
+-- (tests/e2e/25-kollex-accueil.spec.ts). Collection de base et 15 cartes « du CSE »
+-- (CSE-001 à CSE-015, toutes raretés, sans image : dos de carte à la place). Aucune carte du
+-- catalogue (org_id vide) : les tests pgTAP créent les leurs, et une carte du catalogue
+-- entrerait dans les tirages de leurs CSE. Le vrai catalogue est sur hub-dev (K3).
+-- -----------------------------------------------------------------------------
+insert into kollex.sets (org_id, name, is_base)
+select id, 'Collection de base', true from platform.organizations where subdomain = 'demo-a';
+
+insert into kollex.cards (org_id, number, name, category, abilities, rarity_id, status)
+select o.id, c.number, c.name, c.category, '[{"icon": null, "name": null, "text": null}, {"icon": null, "name": null, "text": null}]'::jsonb, c.rarity_id, 'validated'
+  from platform.organizations o,
+       (values ('CSE-001', 'La Machine à Café', 'Outil', 1), ('CSE-002', 'Le Badge Oublié', 'Anecdote', 1),
+               ('CSE-003', 'La Pause Méritée', 'Événement', 1), ('CSE-004', 'Le Parking du Matin', 'Lieu', 1),
+               ('CSE-005', 'La Réunion du Lundi', 'Événement', 1), ('CSE-006', 'Le Tableau Blanc', 'Outil', 2),
+               ('CSE-007', 'Le Pot de Départ', 'Événement', 2), ('CSE-008', 'La Salle Introuvable', 'Lieu', 2),
+               ('CSE-009', 'Le Plan de Table', 'Anecdote', 2), ('CSE-010', 'Le Séminaire au Vert', 'Événement', 3),
+               ('CSE-011', 'La Visite Surprise', 'Métier', 3), ('CSE-012', 'Le Karaoké du Service', 'Événement', 3),
+               ('CSE-013', 'Le Wi-Fi Capricieux', 'Outil', 4), ('CSE-014', 'Le Projet Enfin Livré', 'Événement', 4),
+               ('CSE-015', 'La Galette des Collègues', 'Événement', 5)) as c (number, name, category, rarity_id)
+ where o.subdomain = 'demo-a';
+
+insert into kollex.org_state (org_id, launched_at)
+select id, now() - interval '1 day' from platform.organizations where subdomain = 'demo-a';
+
+-- -----------------------------------------------------------------------------
 -- PRONOS (P4a) : catalogue fictif et un concours ouvert sur demo-a, pour les tests de
 -- bout en bout (dates relatives au moment du seed). Intitulés génériques seulement.
 -- Équipes absentes des jeux d'essai pgTAP (noms uniques par sport).
