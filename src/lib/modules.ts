@@ -7,7 +7,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { moduleActif, rubriquesOfficielles, tuilesModules, type CodeModule, type LigneModule } from "@/lib/modules-regles";
+import { briquesOuvertes, moduleActif, rubriquesOfficielles, tuilesModules, type CodeModule, type LigneModule } from "@/lib/modules-regles";
 
 /** Modules du CSE de la session « ok », lus sous RLS ; aucun sinon. Une lecture par requête. */
 const modulesDuCse = cache(async (): Promise<LigneModule[]> => {
@@ -16,7 +16,7 @@ const modulesDuCse = cache(async (): Promise<LigneModule[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("org_modules")
-    .select("module, disabled_at, modules(name)")
+    .select("module, disabled_at, hidden_at, modules(name)")
     .eq("org_id", session.membership.org_id)
     .returns<LigneModule[]>();
   if (error) throw new Error(error.message);
@@ -49,4 +49,9 @@ export async function rubriquesOfficiellesDuCse() {
   const session = await getSession();
   if (session?.kind !== "ok") return [];
   return rubriquesOfficielles(await modulesDuCse());
+}
+
+/** Briques ouvertes au CSE, masquées comprises (/admin/briques) ; la page vérifie d'abord le rôle admin. */
+export async function briquesDuCse() {
+  return briquesOuvertes(await modulesDuCse());
 }
