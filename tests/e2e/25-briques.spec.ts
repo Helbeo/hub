@@ -28,7 +28,7 @@ const brique = (page: Page, code: string) => page.locator(`[data-testid="brique"
 
 test("super-admin ouvre une brique, l'admin du client la masque et la réaffiche, le super-admin la retire", async ({ browser }) => {
   test.setTimeout(150_000);
-  const sup = await personne(browser, "10.25.0.1", PLATEFORME, "super@demo-a.test");
+  const sup = await personne(browser, "10.25.0.1", PLATEFORME, "super@hub.test");
   const admin = await personne(browser, "10.25.0.2", A, "admin@demo-a.test");
   const membre = await personne(browser, "10.25.0.3", A, "membre@demo-a.test");
   const noms = membre.getByTestId("nom-module");
