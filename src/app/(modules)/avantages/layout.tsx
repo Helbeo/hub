@@ -6,8 +6,6 @@
 import { Suspense } from "react";
 import { EcranHub } from "@/components/accueil/ecran-hub";
 import { exigerModule } from "@/lib/modules";
-import { sessionSuperAdmin } from "@/lib/super-admin";
-import { lienPlateforme } from "@/lib/liens-cse";
 import { EcranChargement } from "@/components/squelette";
 
 export default function AvantagesLayout({ children }: LayoutProps<"/avantages">) {
@@ -21,9 +19,8 @@ export default function AvantagesLayout({ children }: LayoutProps<"/avantages">)
 async function Garde({ children }: { children: React.ReactNode }) {
   const session = await exigerModule("avantages");
   const { display_name, role } = session.membership;
-  const plateforme = (await sessionSuperAdmin(session)) ? await lienPlateforme() : null;
   return (
-    <EcranHub branding={session.tenant.branding} type={session.tenant.kind} compte={{ nom: display_name, role, admin: role === "admin", lienPlateforme: plateforme }}>
+    <EcranHub branding={session.tenant.branding} type={session.tenant.kind} compte={{ nom: display_name, role, admin: role === "admin" }}>
       {children}
     </EcranHub>
   );

@@ -1,6 +1,6 @@
 // PRONOS (P8) : mini-ligues gérées par l'admin du CSE seul. Seed local : concours
 // « Coupe de démonstration » ouvert sur demo-a, avec deux participants (Admin Démo A,
-// Super Admin Démo A).
+// Second Admin Démo A).
 // Parcours : l'admin crée une ligue, y ajoute les deux participants, voit son classement ;
 // la ligue apparaît dans « Mes ligues » ; un membre du CSE hors ligue ne la trouve pas ;
 // remise à zéro des points, retrait d'un membre, suppression.
@@ -59,7 +59,7 @@ test("admin de demo-a : crée une ligue, choisit ses membres, remet à zéro, su
   await ajout.getByRole("button", { name: "Ajouter à la ligue" }).click();
   await expect(ajout.getByRole("alert")).toHaveText("Choisissez au moins un participant.");
   await ajout.getByLabel("Admin Démo A", { exact: true }).check();
-  await ajout.getByLabel("Super Admin Démo A", { exact: true }).check();
+  await ajout.getByLabel("Second Admin Démo A", { exact: true }).check();
   await ajout.getByRole("button", { name: "Ajouter à la ligue" }).click();
   await expect(ligue.locator("summary")).toHaveText(`${nom} · 2 membres`);
   await ouvrir(ligue);
@@ -74,7 +74,7 @@ test("admin de demo-a : crée une ligue, choisit ses membres, remet à zéro, su
   await expect(page.getByRole("heading", { name: nom })).toBeVisible();
   const classement = page.getByTestId("classement");
   await expect(classement).toContainText("Admin Démo A");
-  await expect(classement).toContainText("Super Admin Démo A");
+  await expect(classement).toContainText("Second Admin Démo A");
   await expect(page.getByTestId("page-ligue").getByTestId("periode-ligue")).toContainText("2 membres · Points comptés depuis le début du concours.");
   const urlLigue = page.url();
   problemes.push(...(await contraste(page)));
@@ -106,7 +106,7 @@ test("admin de demo-a : crée une ligue, choisit ses membres, remet à zéro, su
   await ouvrir(ligue);
   await expect(ligue.getByTestId("periode-ligue")).toContainText("Points remis à zéro le");
 
-  await ligue.getByTestId("membre-ligue").filter({ hasText: "Super Admin Démo A" }).getByRole("button", { name: "Retirer" }).click();
+  await ligue.getByTestId("membre-ligue").filter({ hasText: "Second Admin Démo A" }).getByRole("button", { name: "Retirer" }).click();
   await expect(ligue.locator("summary")).toHaveText(`${nom} · 1 membre`);
 
   await ouvrir(ligue);

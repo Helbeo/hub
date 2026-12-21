@@ -2,8 +2,8 @@
 -- T6b — Jeu de démonstration de hub-dev : le VRAI script (fixtures/demo-dev.psql,
 -- celui qu'envoie « npm run demo:dev ») est exécuté ici plusieurs fois.
 -- Vérifie : création des deux CSE, PRONOS sur demo-a seulement, invitation du
--- premier admin, membres fictifs inutilisables, idempotence, super-admin après la
--- première connexion, et aucun effet pour un compte déjà membre d'un autre CSE.
+-- premier admin, membres fictifs inutilisables, idempotence, aucun
+-- super-admin créé, et aucun effet pour un compte déjà membre d'un autre CSE.
 -- Tout se passe dans une transaction annulée à la fin : la base reste propre.
 -- =============================================================================
 begin;
@@ -45,7 +45,7 @@ select is(tests.compte($$select 1 from platform.audit_log where org_id = tests.o
   'invitation journalisée');
 select is(tests.compte($$select 1 from platform.invitations where org_id = tests.org('demo-b')$$), 0, 'aucune invitation sur demo-b');
 select is(tests.compte($$select 1 from platform.platform_admins pa join auth.users u on u.id = pa.user_id
-                          where u.email = 'premier.admin@exterieur.test'$$), 0, 'pas de super-admin tant que le compte n''existe pas');
+                          where u.email = 'premier.admin@exterieur.test'$$), 0, 'aucun super-admin');
 
 -- Membres fictifs de demo-b.
 select is((select string_agg(m.display_name || '|' || m.role, ',' order by m.display_name)
@@ -83,20 +83,19 @@ insert into auth.users (id, email, email_confirmed_at)
 select tests.login_as('pa');
 select is((platform.join_org('Premier Admin', 'demo-a', null)) ->> 'role', 'admin', 'première connexion : admin de demo-a');
 select is(platform_private.is_org_admin(), true, 'is_org_admin()');
-select is(platform_private.is_platform_admin(), false, 'pas encore super-admin');
+select is(platform_private.is_platform_admin(), false, 'pas super-admin');
 select tests.logout();
 
--- Troisième passage : super-admin ; aucune nouvelle invitation (déjà membre).
+-- Troisième passage : toujours pas super-admin ; aucune nouvelle invitation (déjà membre).
 \ir fixtures/demo-dev.psql
-select is(tests.compte($$select 1 from platform.platform_admins where user_id = tests.id('pa')$$), 1, 'relance : super-admin');
+select is(tests.compte($$select 1 from platform.platform_admins where user_id = tests.id('pa')$$), 0, 'relance : toujours pas super-admin');
 select is(tests.compte($$select 1 from platform.invitations where org_id = tests.org('demo-a')$$), 1, 'relance : pas d''invitation pour un membre');
 select tests.login_as('pa');
-select is(platform_private.is_platform_admin(), true, 'is_platform_admin()');
+select is(platform_private.is_platform_admin(), false, 'relance : is_platform_admin() faux');
 select tests.logout();
 
 -- Quatrième passage : toujours rien en double.
 \ir fixtures/demo-dev.psql
-select is(tests.compte($$select 1 from platform.platform_admins where user_id = tests.id('pa')$$), 1, 'relance : super-admin une seule fois');
 select is((select role from platform.memberships where user_id = tests.id('pa')), 'admin', 'relance : rôle inchangé');
 
 -- =============================================================================
