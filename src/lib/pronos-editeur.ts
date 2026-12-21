@@ -1,26 +1,11 @@
-// Lectures de l'écran Éditeur des scores (P6) : super-admins seulement (exigerEditeur,
-// en plus de la garde du module). Le catalogue (compétitions, matchs, équipes) est commun
+// Lectures de l'écran Éditeur des scores (P6) : super-admins seulement,
+// dans la console admin.<domaine>/pronos (exigerSuperAdmin). Le catalogue (compétitions, matchs, équipes) est commun
 // à tous les CSE et n'a pas d'org_id : exceptions nommées dans tests/unit/lectures-cse.test.ts,
 // comme la lecture du statut de super-admin (src/lib/super-admin.ts), qui porte sur le compte.
 import "server-only";
-import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { estSuperAdmin } from "@/lib/super-admin";
 import type { StatutMatch } from "@/lib/pronos-editeur-regles";
 import type { Equipe } from "@/lib/pronos-regles";
-
-type SessionOk = { membership: { user_id: string } };
-
-/** Vrai si la session est celle de l'Éditeur (super-admin) : liens et actions. */
-export async function estEditeur(session: SessionOk | null): Promise<boolean> {
-  return session ? estSuperAdmin(session.membership.user_id) : false;
-}
-
-/** Session de l'Éditeur, ou page « introuvable » (même réponse qu'un module inactif). */
-export async function exigerEditeur<S extends SessionOk>(session: S): Promise<S> {
-  if (!(await estEditeur(session))) notFound();
-  return session;
-}
 
 async function pronos() {
   return (await createClient()).schema("pronos");

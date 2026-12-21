@@ -7,7 +7,7 @@
 // supprime la société (migration 25) : elle disparaît de la liste.
 // Le premier admin suit la visite guidée de l'administration (migration 24) : les admins
 // du seed l'ont déjà faite (supabase/seed.sql).
-// Seed local : super@demo-a.test (admin de demo-a et super-admin), admin@demo-a.test,
+// Seed local : super@hub.test (super-admin, membre d'aucun CSE), admin@demo-a.test,
 // membre@demo-a.test. Le sous-domaine est unique à chaque exécution.
 import { expect, test, type Page } from "@playwright/test";
 import { ROOT_DOMAIN } from "../../playwright.config";
@@ -55,13 +55,18 @@ test("admin.<domaine> : un compte qui n'est pas super-admin ne reçoit rien", as
   }
 });
 
+test("super-admin : son adresse n'ouvre aucun CSE (aucun e-mail)", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.17.0.5" });
+  const avant = await nombreEmails("super@hub.test");
+  await demanderConnexion(page, A, "super@hub.test");
+  await page.waitForTimeout(1_500);
+  expect(await nombreEmails("super@hub.test")).toBe(avant);
+});
+
 test("super-admin : crée une société, qui s'ouvre à son premier admin", async ({ page, browser }) => {
   test.setTimeout(120_000);
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.17.0.2" });
-  // Depuis l'accueil de son CSE, le lien « Clients » mène à admin.<domaine>, où il se connecte.
-  await seConnecter(page, A, "super@demo-a.test");
-  await expect(page.getByRole("link", { name: "Clients" })).toHaveAttribute("href", `${PLATEFORME}/`);
-  await seConnecter(page, PLATEFORME, "super@demo-a.test");
+  await seConnecter(page, PLATEFORME, "super@hub.test");
   await expect(page).toHaveURL(`${PLATEFORME}/`);
   await expect(page.locator('[data-testid="client"][data-sous-domaine="demo-a"]')).toContainText("CSE Démo A");
   await expect(page.locator('[data-testid="client"][data-sous-domaine="demo-b"]')).toContainText("CSE Démo B");

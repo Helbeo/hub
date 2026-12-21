@@ -1,6 +1,6 @@
 // Message du CSE (migration 21) : l'admin publie, modifie et retire le bandeau de
 // l'accueil ; les membres du CSE le voient au-dessus de « Vos applications », jamais
-// ceux d'un autre CSE (super-admin compris : lecture filtrée sur le CSE de l'adresse).
+// ceux d'un autre CSE (lecture filtrée sur le CSE de l'adresse).
 // Chaque test simule sa propre IP (limite de 20 essais par heure : voir 04-adhesion).
 import { expect, test, type Page } from "@playwright/test";
 import { ROOT_DOMAIN } from "../../playwright.config";
@@ -77,7 +77,7 @@ test("l'admin publie un message : bandeau sur l'accueil du CSE, au-dessus des ap
   await membre.close();
 });
 
-test("message d'un CSE : invisible sur un autre CSE (super-admin compris) et pour un visiteur", async ({ page, browser }) => {
+test("message d'un CSE : invisible sur un autre CSE et pour un visiteur", async ({ page, browser }) => {
   await depuisIp(page, "10.14.0.3");
   await seConnecter(page, B, "admin@demo-b.test");
   await page.goto(`${B}/admin/annonce`);
@@ -87,11 +87,11 @@ test("message d'un CSE : invisible sur un autre CSE (super-admin compris) et pou
   await page.goto(B);
   await expect(page.getByTestId("annonce-message")).toHaveText(`Message de demo-b ${n}`);
 
-  // Super-admin, admin de demo-a : la RLS lui ouvre demo-b, l'accueil de demo-a ne montre rien de demo-b.
+  // Admin de demo-a : l'accueil de demo-a ne montre rien de demo-b.
   const autre = await browser.newContext({ locale: "fr-FR", timezoneId: "Europe/Paris" });
   const ps = await autre.newPage();
   await depuisIp(ps, "10.14.0.4");
-  await seConnecter(ps, A, "super@demo-a.test");
+  await seConnecter(ps, A, "admin2@demo-a.test");
   await expect(ps.getByRole("heading", { name: "Vos applications" })).toBeVisible();
   await expect(ps.getByText(`Message de demo-b ${n}`)).toHaveCount(0);
   await autre.close();

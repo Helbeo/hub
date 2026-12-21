@@ -1,7 +1,8 @@
 // Super-admins du HUB (éditeur de la plateforme) : statut du compte, garde de l'espace de
 // la plateforme (admin.<domaine>, src/app/plateforme : création des clients, migration 22)
 // et lectures de cet espace. Cet espace n'est rattaché à aucun CSE : la session est celle
-// de admin.<domaine> (cookie limité à ce sous-domaine), sans adhésion exigée.
+// de admin.<domaine> (cookie limité à ce sous-domaine), sans adhésion. Un super-admin n'est
+// membre d'aucun client (migration 42), et rien côté client ne mène ici.
 // Le statut se lit sur platform.platform_admins (sous RLS : chacun ne voit que sa ligne) ;
 // la base revérifie tout (list_clients, create_client, invite_client_admin refusent
 // tout compte qui n'est pas super-admin).
@@ -15,8 +16,6 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { typeClient, type TypeClient } from "@/lib/clients-regles";
 import { PLATEFORME_HEADER } from "@/lib/tenant";
-
-type SessionOk = { membership: { user_id: string } };
 
 type ClientSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -68,11 +67,6 @@ export async function exigerSuperAdmin(): Promise<{ userId: string }> {
   const session = await getSuperAdminSession();
   if (!session) redirect("/connexion");
   return session;
-}
-
-/** Vrai si la session est celle d'un super-admin (liens). */
-export async function sessionSuperAdmin(session: SessionOk | null): Promise<boolean> {
-  return session ? estSuperAdmin(session.membership.user_id) : false;
 }
 
 export type Client = {

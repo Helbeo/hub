@@ -266,14 +266,14 @@ test("admin de demo-a : questions (ajout, modification, suppression, annulation,
   await page.getByRole("link", { name: "Retour au concours" }).click();
   await page.getByRole("link", { name: "Participants" }).click();
   await expect(page.getByRole("heading", { name: "Participants" })).toBeVisible();
-  const superAdmin = page.getByTestId("participant-admin").filter({ hasText: "Super Admin Démo A" });
-  await superAdmin.getByRole("button", { name: "Exclure" }).click();
+  const secondAdmin = page.getByTestId("participant-admin").filter({ hasText: "Second Admin Démo A" });
+  await secondAdmin.getByRole("button", { name: "Exclure" }).click();
   await page.getByTestId("confirmation").getByRole("button", { name: "Exclure" }).click();
-  await expect(superAdmin).toContainText("exclu");
+  await expect(secondAdmin).toContainText("exclu");
   problemes.push(...(await contraste(page)));
   await capturer(page, "29-pronos-admin-participants");
-  await superAdmin.getByRole("button", { name: "Réintégrer" }).click();
-  await expect(superAdmin.getByRole("button", { name: "Exclure" })).toBeVisible();
+  await secondAdmin.getByRole("button", { name: "Réintégrer" }).click();
+  await expect(secondAdmin.getByRole("button", { name: "Exclure" })).toBeVisible();
 
   expect(problemes).toEqual([]);
 });
