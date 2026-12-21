@@ -1,7 +1,7 @@
 // PRONOS (P4a, P4b) : écrans salarié. Seed local : concours « Coupe de démonstration » sur
 // demo-a (2 matchs à venir, 1 terminé, 1 finale à l'affiche inconnue, 1 question oui/non),
 // règlement version 1. membre@demo-a.test n'a aucun pronostic ; admin (2-1 sur le match
-// terminé, 0-0 sur Portugal – Italie) et super-admin (1-0) participent, classement calculé.
+// terminé, 0-0 sur Portugal – Italie) et second admin (1-0) participent, classement calculé.
 // P4a : à faire, saisie − / +, fenêtre « Je participe », modification, question close.
 // P4b : classement, pronos des autres une fois révélés (jamais avant), fiche participant.
 import AxeBuilder from "@axe-core/playwright";
@@ -128,7 +128,7 @@ test("admin de demo-a (participant) : rang, classement, pronos révélés des au
   await page.getByTestId("concours").click();
   const bloc = page.getByTestId("bloc-classement");
   await expect(bloc.getByTestId("ma-ligne")).toContainText("Admin Démo A (moi)");
-  await expect(bloc.getByTestId("ligne-classement")).toContainText("Super Admin Démo A");
+  await expect(bloc.getByTestId("ligne-classement")).toContainText("Second Admin Démo A");
   await expect(bloc).toContainText("2 participants");
   problemes.push(...(await contraste(page)));
   await capturer(page, "23-pronos-concours-classement");
@@ -148,7 +148,7 @@ test("admin de demo-a (participant) : rang, classement, pronos révélés des au
   await expect(autres.nth(0)).toContainText("Admin Démo A (moi)");
   await expect(autres.nth(0)).toContainText("2 – 1");
   await expect(autres.nth(0)).toContainText("3 pts");
-  await expect(autres.nth(1)).toContainText("Super Admin Démo A");
+  await expect(autres.nth(1)).toContainText("Second Admin Démo A");
   await expect(autres.nth(1)).toContainText("1 – 0");
   await expect(autres.nth(1)).toContainText("1 pt");
   problemes.push(...(await contraste(page)));
@@ -165,8 +165,8 @@ test("admin de demo-a (participant) : rang, classement, pronos révélés des au
   await expect(page.getByRole("heading", { name: "Classement" })).toBeVisible();
   await expect(page.getByTestId("classement").getByRole("row")).toHaveCount(3);
   problemes.push(...(await contraste(page)));
-  await page.getByRole("link", { name: "Super Admin Démo A" }).click();
-  await expect(page.getByRole("heading", { name: "Super Admin Démo A" })).toBeVisible();
+  await page.getByRole("link", { name: "Second Admin Démo A" }).click();
+  await expect(page.getByRole("heading", { name: "Second Admin Démo A" })).toBeVisible();
   await expect(page.getByTestId("resume-participant")).toContainText("2e");
   const lignes = page.getByTestId("ligne-historique");
   await expect(lignes).toHaveCount(1);

@@ -10,7 +10,6 @@ import { classeBoutonSecondaire, classeSection, classeTitre } from "@/components
 import { exigerModule } from "@/lib/modules";
 import { estAdminDuCse } from "@/lib/session-state";
 import { majuscule, motsClient } from "@/lib/clients-regles";
-import { estEditeur } from "@/lib/pronos-editeur";
 import { lireConcours, lireMesRangs, lireParticipations, lirePronos, lireQuestions } from "@/lib/pronos";
 import { aFaire, dateCoupEnvoi, etatSaisie, instantVerrouillage, intitule, rangCourt, resumeProno, trierQuestions } from "@/lib/pronos-regles";
 import { Chiffres, Colonnes, Encart, EnTetePage, Lateral, Principal } from "@/components/pronos/mise-en-page";
@@ -27,7 +26,7 @@ export default function PagePronos() {
 
 async function Contenu() {
   const session = await exigerModule("pronos");
-  const [concours, editeur] = await Promise.all([lireConcours(session), estEditeur(session)]);
+  const concours = await lireConcours(session);
   const ids = concours.map((c) => c.id);
   const [questions, participations] = await Promise.all([lireQuestions(session, ids), lireParticipations(session, ids)]);
   const [pronos, rangs] = await Promise.all([
@@ -178,9 +177,6 @@ async function Contenu() {
         <div className="flex flex-col gap-6 max-lg:order-5 lg:gap-2">
           {estAdminDuCse(session) ? (
             <Link href="/pronos/admin" className={classeBoutonSecondaire} data-testid="lien-admin-pronos">Gérer les concours</Link>
-          ) : null}
-          {editeur ? (
-            <Link href="/pronos/editeur" className={classeBoutonSecondaire} data-testid="lien-editeur">Saisir les scores (Éditeur)</Link>
           ) : null}
           <Link href="/" className={classeBoutonSecondaire}>Retour à l&apos;accueil</Link>
         </div>
