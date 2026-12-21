@@ -1,14 +1,14 @@
-// /pronos/editeur/[competition] (P6) : matchs d'une compétition du catalogue ; résultat
+// admin.<domaine>/pronos/[competition] (P6) : matchs d'une compétition du catalogue ; résultat
 // et statut, coup d'envoi (tant qu'il n'est pas passé), affiche des phases finales.
-// Super-admins seulement (sinon « introuvable ») ; la base revérifie chaque action.
+// Super-admins seulement ; la base revérifie chaque action.
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { classeBoutonSecondaire, classeTitre } from "@/components/ecran-cse";
 import { FormulaireAffiche, FormulaireCoupEnvoi, FormulaireResultat } from "@/components/pronos-editeur/formulaires";
-import { exigerModule } from "@/lib/modules";
+import { exigerSuperAdmin } from "@/lib/super-admin";
 import { isoVersParis } from "@/lib/pronos-admin-regles";
-import { exigerEditeur, lireCompetitionsEditeur, lireEquipes, lireMatchsEditeur } from "@/lib/pronos-editeur";
+import { lireCompetitionsEditeur, lireEquipes, lireMatchsEditeur } from "@/lib/pronos-editeur";
 import { LIBELLE_STATUT_MATCH, etatMatchEditeur } from "@/lib/pronos-editeur-regles";
 import { dateCoupEnvoi, drapeau, nomEquipe } from "@/lib/pronos-regles";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ import { Squelette } from "@/components/squelette";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default function PageEditeurCompetition({ params }: PageProps<"/pronos/editeur/[competition]">) {
+export default function PageEditeurCompetition({ params }: PageProps<"/plateforme/pronos/[competition]">) {
   return (
     <Suspense fallback={<Squelette />}>
       <Contenu params={params} />
@@ -25,7 +25,7 @@ export default function PageEditeurCompetition({ params }: PageProps<"/pronos/ed
 }
 
 async function Contenu({ params }: { params: Promise<{ competition: string }> }) {
-  await exigerEditeur(await exigerModule("pronos"));
+  await exigerSuperAdmin();
   const { competition: id } = await params;
   if (!UUID.test(id)) notFound();
   const c = (await lireCompetitionsEditeur()).find((x) => x.id === id);
@@ -105,7 +105,7 @@ async function Contenu({ params }: { params: Promise<{ competition: string }> })
         })}
       </ul>
 
-      <Link href="/pronos/editeur" className={classeBoutonSecondaire}>Toutes les compétitions</Link>
+      <Link href="/pronos" className={classeBoutonSecondaire}>Toutes les compétitions</Link>
     </section>
   );
 }

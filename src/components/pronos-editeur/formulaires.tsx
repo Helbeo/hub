@@ -2,7 +2,7 @@
 
 // Formulaires de l'Éditeur des scores (P6). Les actions revérifient tout et la base a le
 // dernier mot (migration 15) : ces formulaires affichent son verdict, sans perdre la saisie.
-import { deplacerMatch, enregistrerAffiche, enregistrerResultat } from "@/app/(modules)/pronos/editeur/actions";
+import { deplacerMatch, enregistrerAffiche, enregistrerResultat } from "@/app/plateforme/(espace)/pronos/actions";
 import type { ResultatAdmin } from "@/app/(modules)/pronos/admin/actions";
 import { classePetitBouton } from "@/components/admin/commun";
 import { Message, classeChamp, classeLibelle } from "@/components/ecran-cse";

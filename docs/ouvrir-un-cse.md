@@ -58,7 +58,7 @@ Le script (`scripts/demo-dev.mjs`, SQL dans `supabase/tests/fixtures/demo-dev.ps
 - invitation du premier admin de demo-a pour l'adresse donnée ;
 - 5 membres fictifs sur demo-b, qui ne peuvent pas se connecter.
 
-Il donne aussi le rôle de super-admin à cette adresse, si le compte existe déjà : le relancer après la première connexion.
+Il ne donne jamais le rôle de super-admin, et refuse l'adresse d'un super-admin : un super-admin n'est membre d'aucun client (migration 42, [`plan-superadmin-separe.md`](phases/plan-superadmin-separe.md)).
 
 Il est relançable sans doublon, et le même SQL est testé par pgTAP (`supabase/tests/50_demo_dev.test.sql`).
 
