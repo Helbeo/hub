@@ -196,3 +196,92 @@
   --mod-annonces-soft: #EEF7E1;
   --mod-annonces-text: #3D6B12;
 }
+
+/* Module KOLLEX (K4a) : tokens propres au jeu, repris de src/styles/design-tokens.css de Kollex,
+ * en DA « Écrin clair » (validée par Lucas le 13/12/2026, docs/phases/plan-k4.md). Posés sur le
+ * conteneur du jeu ([data-module="kollex"]), dans le cadre clair du HUB.
+ * - Le bouton principal reste à la couleur du CSE (--kl-accent, injecté par l'écran).
+ * - L'or (--kx-or*) sert aux éléments du jeu : onglet actif, jauges, jetons, dos de carte,
+ *   paquet. Texte or foncé #8A6514 (≥ 4,5:1 sur blanc, testé).
+ * - Pastilles de rareté : texte foncé (≥ 5:1 sur blanc et sur leur fond, testé).
+ * L'ouverture du paquet garde la scène sombre de Kollex : [data-scene="sombre"], plus bas. */
+[data-module="kollex"] {
+  --kx-or: #E9B949;
+  --kx-or-clair: #F5D27E;
+  --kx-or-texte: #8A6514;
+  --kx-sur-or: #10131B;
+  --kx-or-doux: #FFF6DF;
+
+  --kl-rarity-common: #A9B0BE;
+  --kl-rarity-uncommon: #4CC38A;
+  --kl-rarity-rare: #4D8EF7;
+  --kl-rarity-epic: #B07AF5;
+  --kl-rarity-legendary: #E9B949;
+
+  --kl-chip-common-bg: #EEF3F1;    --kl-chip-common-fg: #5B6170;
+  --kl-chip-uncommon-bg: #E3F6EC;  --kl-chip-uncommon-fg: #14774A;
+  --kl-chip-rare-bg: #E6F0FE;      --kl-chip-rare-fg: #2357C8;
+  --kl-chip-epic-bg: #F2EAFE;      --kl-chip-epic-fg: #7A3FD1;
+  --kl-chip-legendary-bg: #FFF3D6; --kl-chip-legendary-fg: #8A6514;
+
+  --kl-radius-card-sm: 10px;
+  --kl-radius-card-lg: 14px;
+
+  /* Ombres des images de cartes : plus douces sur fond clair (maquettes du 13/12). */
+  --kl-shadow-card: 0 10px 24px rgba(16, 19, 27, 0.22);
+  --kl-shadow-card-lg: 0 16px 36px rgba(16, 19, 27, 0.26);
+  --kl-glow-pack: radial-gradient(circle, rgba(233, 185, 73, 0.28), rgba(233, 185, 73, 0) 70%);
+
+  /* Halo or très léger en haut des écrans joueur ; panneaux « en avant » blancs à reflet or. */
+  --kl-ambient: radial-gradient(ellipse 90% 40% at 50% -8%, rgba(242, 199, 92, 0.22), rgba(242, 199, 92, 0) 65%);
+  --kl-panel-feature: linear-gradient(160deg, #FFFFFF 0%, #FFF9EC 100%);
+  --kl-panel-edge: 0 1px 2px rgba(16, 19, 27, 0.04), 0 6px 20px rgba(16, 19, 27, 0.05);
+  --kl-line-feature: #F1E3BC;
+  --kl-rise-distance: 8px;
+
+  /* Avatars : teintes du thème clair de Kollex. */
+  --kl-avatar-1-bg: rgba(94, 178, 168, 0.18);  --kl-avatar-1-fg: #1F5E57;
+  --kl-avatar-2-bg: rgba(226, 132, 108, 0.18); --kl-avatar-2-fg: #8A3A25;
+  --kl-avatar-3-bg: rgba(204, 172, 120, 0.22); --kl-avatar-3-fg: #6B5222;
+  --kl-avatar-4-bg: rgba(120, 140, 200, 0.18); --kl-avatar-4-fg: #2F427F;
+  --kl-avatar-5-bg: rgba(210, 120, 160, 0.18); --kl-avatar-5-fg: #7F2D52;
+  --kl-avatar-6-bg: rgba(150, 175, 110, 0.20); --kl-avatar-6-fg: #46592A;
+
+  --kl-touch-min: 44px;
+  --kl-button-h-mobile: 52px;
+  --kl-progress-h: 8px;
+}
+
+/* Ouverture du paquet : scène sombre de Kollex (« L'écrin »), inchangée. Le bouton de la scène
+ * reprend l'or de Kollex (accent du thème sombre de Kollex). */
+[data-module="kollex"] [data-scene="sombre"] {
+  --kl-bg: #10131B;
+  --kl-surface: #1A1E29;
+  --kl-surface-2: #242938;
+  --kl-nav: #141720;
+  --kl-line: #2E3445;
+  --kl-line-strong: #3A4155;
+  --kl-text: #F2EFE8;
+  --kl-text-2: #C9CDD8;
+  --kl-muted: #9CA3B4;
+  --kl-danger: #F08A7E;
+
+  --kl-accent: #E9B949;
+  --kl-accent-hover: #F5D27E;
+  --kl-accent-text: #E9B949;
+  --kl-on-accent: #10131B;
+  --kl-focus: #E9B949;
+
+  --kx-or-texte: #E9B949;
+
+  --kl-chip-common-bg: #242938;            --kl-chip-common-fg: #C9CDD8;
+  --kl-chip-uncommon-bg: rgba(76, 195, 138, 0.14); --kl-chip-uncommon-fg: #7FD9AE;
+  --kl-chip-rare-bg: rgba(77, 142, 247, 0.14);     --kl-chip-rare-fg: #8DB6FA;
+  --kl-chip-epic-bg: rgba(176, 122, 245, 0.16);    --kl-chip-epic-fg: #CBA6FA;
+  --kl-chip-legendary-bg: rgba(233, 185, 73, 0.16); --kl-chip-legendary-fg: #F5D27E;
+
+  --kl-shadow-card: 0 14px 30px rgba(0, 0, 0, 0.55);
+  --kl-shadow-card-lg: 0 20px 44px rgba(0, 0, 0, 0.6);
+  --kl-glow-pack: radial-gradient(circle, rgba(233, 185, 73, 0.22), rgba(233, 185, 73, 0) 70%);
+  --kl-panel-edge: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
