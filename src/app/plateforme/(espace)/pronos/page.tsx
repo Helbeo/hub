@@ -1,12 +1,12 @@
-// /pronos/editeur (P6) : catalogue des compétitions, avec le nombre de matchs dont le
-// résultat est attendu. Super-admins seulement (sinon « introuvable »).
+// admin.<domaine>/pronos (P6, déplacé dans la console le 21/12/2026) : catalogue des
+// compétitions, avec le nombre de matchs dont le résultat est attendu. Super-admins seulement.
 import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { classeTitre } from "@/components/ecran-cse";
 import { dateLongue } from "@/lib/invitations";
-import { exigerModule } from "@/lib/modules";
-import { exigerEditeur, lireCompetitionsEditeur, lireNombresASaisir } from "@/lib/pronos-editeur";
+import { exigerSuperAdmin } from "@/lib/super-admin";
+import { lireCompetitionsEditeur, lireNombresASaisir } from "@/lib/pronos-editeur";
 import { Squelette } from "@/components/squelette";
 
 export default function PageEditeur() {
@@ -18,7 +18,7 @@ export default function PageEditeur() {
 }
 
 async function Contenu() {
-  await exigerEditeur(await exigerModule("pronos"));
+  await exigerSuperAdmin();
   const [competitions, aSaisir] = await Promise.all([lireCompetitionsEditeur(), lireNombresASaisir()]);
   return (
     <section className="flex flex-col gap-6" data-testid="editeur">
@@ -36,7 +36,7 @@ async function Contenu() {
             const n = aSaisir.get(c.id) ?? 0;
             return (
               <li key={c.id}>
-                <Link href={`/pronos/editeur/${c.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-kl-surface-2" data-testid="competition-editeur">
+                <Link href={`/pronos/${c.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-kl-surface-2" data-testid="competition-editeur">
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{c.name} {c.season}</span>
                     <span className="text-xs text-kl-muted">

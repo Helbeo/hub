@@ -35,8 +35,8 @@ select functions_are('platform_private', array['current_org_id', 'is_org_admin',
                                                'audit', 'new_invitation_code', 'join_right', 'module_enabled',
                                                'purge_join_attempts', 'purge_unused_accounts', 'purge_audit_log',
                                                'subdomain_reserved', 'email_domain_public', 'require_platform_admin',
-                                               'check_client_admin_email', 'annonces_photos_quota_ok']::name[],
-  'platform_private : identité (T2), fonctions internes (T5a), aide RLS des modules et purges (T6a), règles des clients (migration 22), quota de photos d''annonces (migration 37), jamais appelées par l''API, et aucune autre');
+                                               'check_client_admin_email', 'annonces_photos_quota_ok', 'separate_platform_admin']::name[],
+  'platform_private : identité (T2), fonctions internes (T5a), aide RLS des modules et purges (T6a), règles des clients (migration 22), quota de photos d''annonces (migration 37), super-admin séparé (migration 42), jamais appelées par l''API, et aucune autre');
 select schema_privs_are('platform_private', 'service_role', array[]::text[],
   'service_role : aucun accès à platform_private (T5b : ses fonctions sont dans platform)');
 select schema_privs_are('platform_private', 'anon', array[]::text[],

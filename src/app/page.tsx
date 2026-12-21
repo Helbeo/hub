@@ -18,8 +18,6 @@ import { evenementsAccueil } from "@/lib/evenements";
 import { getModuleSession, rubriquesOfficiellesDuCse, tuilesDuCse } from "@/lib/modules";
 import { getSession } from "@/lib/session";
 import { majuscule, motsClient } from "@/lib/clients-regles";
-import { sessionSuperAdmin } from "@/lib/super-admin";
-import { lienPlateforme } from "@/lib/liens-cse";
 import { cn } from "@/lib/utils";
 import { EcranChargement } from "@/components/squelette";
 import { VisiteAdmin } from "@/components/admin/visite-admin";
@@ -76,7 +74,7 @@ async function Contenu() {
 
   // Membre : message du CSE (migration 21), modules actifs du CSE (T6a), avantages (migration
   // 26, brique activée) et événements à venir (migration 20), lus seulement pour un membre de ce CSE.
-  const [tuiles, rubriques, election, annonce, avantages, evenements, plateforme, aFaire] = await Promise.all([
+  const [tuiles, rubriques, election, annonce, avantages, evenements, aFaire] = await Promise.all([
     tuilesDuCse(),
     rubriquesOfficiellesDuCse(),
     // Prochaines élections (migration 32) : sur la carte « Vos élus », si la rubrique est active.
@@ -84,14 +82,13 @@ async function Contenu() {
     annonceDuCse(),
     getModuleSession("avantages").then((s) => (s ? avantagesAccueil(s) : null)),
     evenementsAccueil(session),
-    sessionSuperAdmin(session).then((oui) => (oui ? lienPlateforme() : null)),
     visiteAFaire(),
   ]);
   const { display_name, role } = session.membership;
   const admin = role === "admin";
 
   return (
-    <EcranHub branding={session.tenant.branding} type={session.tenant.kind} compte={{ nom: display_name, role, admin, lienPlateforme: plateforme }}>
+    <EcranHub branding={session.tenant.branding} type={session.tenant.kind} compte={{ nom: display_name, role, admin }}>
       {/* Admin : visite guidée de l'administration à sa première connexion (migration 24). */}
       {admin ? <VisiteAdmin etapes={etapesVisite({ mots, pronos: tuiles.some((t) => t.code === "pronos") })} aFaire={aFaire} /> : null}
       <BandeauHub titre={nom} cse={session.subdomain} texte={`Bonjour ${display_name.trim().split(/\s+/)[0]}, retrouvez ici toutes vos applications, en un clic.`} />
