@@ -9,11 +9,13 @@ import { Suspense } from "react";
 import { Hourglass } from "lucide-react";
 import { EcranChargement } from "@/components/squelette";
 import { CadreKollex } from "@/components/kollex/cadre-kollex";
+import { TradesLink } from "@/components/kollex/trades/trades-link";
 import { NotificationBell } from "@/components/kollex/notifications/notification-bell";
 import { BadgePopup } from "@/components/kollex/game/badge-popup";
 import { Caption, ScreenTitle } from "@/components/kollex/ui/typography";
 import { getToday } from "@/lib/kollex/game-data";
 import { getUnreadCount } from "@/lib/kollex/notifications";
+import { getTradeStatus } from "@/lib/kollex/trades";
 import { T } from "@/lib/kollex/textes";
 import { exigerModule } from "@/lib/modules";
 
@@ -48,9 +50,20 @@ async function Garde({ children }: { children: React.ReactNode }) {
   }
 
   // Cloche : non lues recalculées par le serveur (pas de temps réel, cookie httpOnly).
-  const nonLues = await getUnreadCount(session);
+  // Échanges (K4c) : onglet et icône du bandeau seulement si le CSE les a ouverts.
+  const [nonLues, echanges] = await Promise.all([getUnreadCount(session), getTradeStatus()]);
+  const ouverts = echanges?.trades_enabled ? { count: echanges.received_pending } : null;
   return (
-    <CadreKollex {...cadre} droite={<NotificationBell key={nonLues} initialCount={nonLues} href="/kollex/notifications" />}>
+    <CadreKollex
+      {...cadre}
+      echanges={ouverts}
+      droite={
+        <>
+          {ouverts ? <TradesLink count={ouverts.count} /> : null}
+          <NotificationBell key={nonLues} initialCount={nonLues} href="/kollex/notifications" />
+        </>
+      }
+    >
       {children}
       {today.unseen_badges.length > 0 ? <BadgePopup badges={today.unseen_badges} /> : null}
     </CadreKollex>

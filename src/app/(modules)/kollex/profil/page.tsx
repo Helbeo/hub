@@ -1,9 +1,10 @@
 // /kollex/profil (K4b) : mon profil Kollex, repris de Kollex. Avatar, nom, rang, score,
 // progression, paquets ouverts, vitrine, badges (obtenus, à obtenir, « X à découvrir »).
 // Le nom est celui du HUB (non modifiable ici) ; la déconnexion est celle du HUB.
-// « Mes lots » (ticket d'or) arrive avec K4c.
+// Lien « Mes lots » (ticket d'or, K4c).
 import { Suspense } from "react";
-import { Lock } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Lock, Ticket } from "lucide-react";
 import { Avatar } from "@/components/kollex/game/avatar";
 import { Showcase } from "@/components/kollex/game/showcase";
 import { BadgeIcon } from "@/components/kollex/ui/badge-icon";
@@ -33,7 +34,7 @@ async function ProfileContent() {
   return (
     // Sur ordinateur : identité, chiffres et vitrine à gauche ; badges à droite.
     <div
-      className="mx-auto flex w-full max-w-md flex-col gap-5 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-12"
+      className="mx-auto flex w-full max-w-md flex-col gap-5 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-x-12"
       data-testid="profile"
     >
       <Panel className="kl-rise kl-panel-feature px-(--card-spacing) lg:col-start-1" style={{ "--i": 0 } as React.CSSProperties}>
@@ -74,7 +75,17 @@ async function ProfileContent() {
         <Showcase title={T.profil.vitrine} cards={col.collection.cards} rarities={rarities} href="/kollex/collection" className="lg:col-start-1" />
       ) : null}
 
-      <section className="flex flex-col gap-3 lg:col-start-2 lg:row-span-3 lg:row-start-1" data-testid="my-badges">
+      <Link
+        href="/kollex/profil/lots"
+        className="flex min-h-14 items-center gap-3 rounded-kl-panel bg-kl-surface px-4 py-3 font-semibold transition-colors hover:bg-kl-surface-2 lg:col-start-1"
+        data-testid="link-my-lots"
+      >
+        <Ticket className="size-5 text-kx-or-texte" aria-hidden />
+        <span className="flex-1">{T.lots.lien}</span>
+        <ChevronRight className="size-5 text-kl-muted" aria-hidden />
+      </Link>
+
+      <section className="flex flex-col gap-3 lg:col-start-2 lg:row-span-4 lg:row-start-1" data-testid="my-badges">
         <Overline as="h2">{T.badges.titre}</Overline>
         {badges.obtained.length === 0 ? <p className="text-kl-muted">{T.badges.aucun}</p> : null}
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
