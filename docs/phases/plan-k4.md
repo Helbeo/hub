@@ -1,6 +1,6 @@
 # Plan — K4 : écrans des joueurs Kollex dans le HUB
 
-Statut : **K4a en relecture (PR 51), K4b en relecture (21/12/2026)**. K4c à suivre. Rien sur hub-dev avant fusion.
+Statut : **K4a (PR 51), K4b (PR 52) et K4c en relecture (21/12/2026)**. Rien sur hub-dev avant fusion.
 
 Demande : « oui » de Lucas du 21/12/2026 pour lancer K4 après K3 (catalogue copié). Plan d'ensemble : https://claude.ai/artifact/9t2N545tsaWBhJt5YHgVd8 (étape K4 : « Pages du jeu sous `/kollex` dans la nouvelle DA, ouverture du paquet, sons »). DA « Écrin clair » validée le 13/12 sur maquettes : https://claude.ai/artifact/DRFoQJvmyFUjzbqSReWKcs
 
@@ -50,3 +50,9 @@ Tant que K6 n'est pas fait, la tuile Kollex de l'accueil ouvre encore `<cse>.kol
 - **Nom du joueur** : celui du HUB (`platform.memberships.display_name`), affiché sans bouton « modifier » ; pas de bouton « se déconnecter » dans Kollex (déconnexion du HUB).
 - **Badges de mon profil** : badges de la plateforme (sans `org_id`, exception nommée dans `tests/unit/lectures-cse.test.ts`) et badges du CSE, lus séparément.
 - **Notifications d'admin** (lot réclamé, lot terminé) : sans lien jusqu'à K5. « Mes lots » et « Proposer un échange » : K4c.
+
+## K4c : notes (21/12/2026)
+
+- Échanges : onglet du menu et icône du bandeau seulement si le CSE les a ouverts (`get_trade_status`) ; « Proposer un échange » sur la fiche d'un collègue ; identifiants vérifiés (UUID) avant d'appeler la base.
+- Seed local : une Commune offerte à l'admin (CSE-001) et au membre (CSE-002) de demo-a, pour un échange certain dans `tests/e2e/27-kollex-echanges.spec.ts`. Les règles fines restent testées en base (pgTAP, K2).
+- Mes lots : lecture de `gold_ticket_wins` filtrée sur le CSE et le compte de la session ; images par lien temporaire (bucket `kollex-tickets-or`).
