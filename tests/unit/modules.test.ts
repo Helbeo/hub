@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MODULES_DISPONIBLES, MODULES_EXTERNES, MODULES_RUBRIQUES, RUBRIQUES_OFFICIELLES, lienExterne, moduleActif, rubriquesOfficielles, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
+import { MODULES_DISPONIBLES, MODULES_EN_PREPARATION, MODULES_EXTERNES, MODULES_RUBRIQUES, RUBRIQUES_OFFICIELLES, lienExterne, moduleActif, rubriquesOfficielles, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
 
 const ligne = (module: string, suspendu = false): LigneModule => ({
   module,
@@ -70,7 +70,7 @@ test("garde : le layout, chaque page et chaque action d'un module la vérifient,
   const racine = join("src", "app", "(modules)");
   const dossiers = readdirSync(racine).filter((d) => statSync(join(racine, d)).isDirectory());
   // Chaque dossier de module est un module connu, et chaque module disponible a son dossier.
-  assert.deepEqual([...dossiers].sort(), [...MODULES_DISPONIBLES, ...MODULES_RUBRIQUES].sort());
+  assert.deepEqual([...dossiers].sort(), [...MODULES_DISPONIBLES, ...MODULES_RUBRIQUES, ...MODULES_EN_PREPARATION].sort());
   // Rien d'autre à la racine du groupe (pas de page ni de layout commun hors garde).
   assert.deepEqual(readdirSync(racine).filter((f) => !dossiers.includes(f)), []);
 

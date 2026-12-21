@@ -142,6 +142,7 @@ async function plateforme(request: NextRequest) {
 }
 
 export const config = {
-  // Toujours servis, même sans CSE : fichiers de Next.js, icônes, manifeste PWA, robots.txt.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|robots.txt|.*\\.(?:png|svg|ico|webp|jpg)$).*)"],
+  // Toujours servis, même sans CSE : fichiers de Next.js, icônes, manifeste PWA, robots.txt,
+  // sons de Kollex (K4a, public/kollex/audio).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|robots.txt|.*\\.(?:png|svg|ico|webp|jpg|mp3)$).*)"],
 };
