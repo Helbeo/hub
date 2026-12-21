@@ -18,8 +18,8 @@
 --     déjà membre d'un CSE ;
 --   • 5 membres fictifs sur demo-b (sans adresse, bloqués : aucune connexion
 --     possible ; app_metadata.created_by = 'hub_demo', jamais purgés) ;
---   • super-admin pour l'adresse donnée, si le compte existe (après la première
---     connexion) ; sinon le résumé dit de relancer.
+-- Ne touche jamais aux super-admins (séparés des clients, migration 42) : l'adresse
+-- donnée ne doit pas être celle d'un super-admin (arrêt avec un message, rien n'est créé).
 -- Se termine par une seule ligne de résumé (jsonb).
 -- =============================================================================
 
@@ -68,13 +68,17 @@ select f.id, o.id, 'member', f.nom
   join platform.organizations o on o.subdomain = 'demo-b'
 on conflict (user_id) do nothing;
 
--- 4. Premier admin de demo-a et super-admin.
+-- 4. Premier admin de demo-a.
 do $$
 declare
   v_email text := current_setting('hub_demo.admin_email');
   v_org   uuid := (select o.id from platform.organizations o where o.subdomain = 'demo-a');
   v_user  uuid := (select u.id from auth.users u where lower(u.email) = v_email);
 begin
+  if exists (select 1 from platform.platform_admins pa where pa.user_id = v_user) then
+    raise exception 'Adresse d''un super-admin : utilisez une autre adresse pour l''admin de demo-a.';
+  end if;
+
   -- Invitation : seulement si le compte n'est membre d'aucun CSE et qu'aucune
   -- invitation admin n'est en cours pour cette adresse.
   if not exists (select 1 from platform.memberships m where m.user_id = v_user)
@@ -84,11 +88,6 @@ begin
           and i.used_at is null and i.revoked_at is null and i.expires_at > now())
   then
     perform platform.invite_admin('demo-a', v_email);
-  end if;
-
-  -- Super-admin : seulement une fois le compte créé (première connexion faite).
-  if v_user is not null then
-    insert into platform.platform_admins (user_id) values (v_user) on conflict (user_id) do nothing;
   end if;
 end
 $$;
@@ -113,7 +112,5 @@ select jsonb_build_object(
   'invitation_en_cours', exists (select 1 from platform.invitations i join platform.organizations o on o.id = i.org_id
                                   where o.subdomain = 'demo-a' and i.email = current_setting('hub_demo.admin_email')
                                     and i.role = 'admin' and i.used_at is null and i.revoked_at is null
-                                    and i.expires_at > now()),
-  'super_admin', exists (select 1 from platform.platform_admins pa join auth.users u on u.id = pa.user_id
-                          where lower(u.email) = current_setting('hub_demo.admin_email'))
+                                    and i.expires_at > now())
 ) as resume;

@@ -1,7 +1,7 @@
-// PRONOS (P6) : écran Éditeur des scores, réservé aux super-admins. Seed local :
+// PRONOS (P6) : écran Éditeur des scores, dans la console (admin.<domaine>/pronos). Seed local :
 // « Coupe de démonstration » au catalogue (Portugal – Italie et Brésil – Japon à venir,
-// Italie – Japon terminé 2-1, finale à affiche inconnue). super@demo-a.test est
-// super-admin (et admin de demo-a) ; admin@demo-a.test n'est qu'admin du CSE.
+// Italie – Japon terminé 2-1, finale à affiche inconnue). super@hub.test est
+// super-admin, membre d'aucun CSE ; admin@demo-a.test est admin du CSE.
 // Le test remet le catalogue dans son état de départ (autres specs, captures).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -10,6 +10,7 @@ import { capturer } from "./captures";
 import { demanderConnexion, dernierEmail } from "./mailpit";
 
 const A = `http://demo-a.${ROOT_DOMAIN}`;
+const PLATEFORME = `http://admin.${ROOT_DOMAIN}`;
 
 async function seConnecter(page: Page, origine: string, email: string) {
   await demanderConnexion(page, origine, email);
@@ -41,9 +42,11 @@ test("super-admin : corrige un score, complète une affiche, déplace un match",
   test.setTimeout(150_000);
   const problemes: string[] = [];
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.12.0.2" });
-  await seConnecter(page, A, "super@demo-a.test");
-  await page.goto(`${A}/pronos`);
-  await page.getByTestId("lien-editeur").click();
+  // Sans session super-admin : la page de la console renvoie à sa connexion.
+  await page.goto(`${PLATEFORME}/pronos`);
+  await expect(page).toHaveURL(`${PLATEFORME}/connexion`);
+  await seConnecter(page, PLATEFORME, "super@hub.test");
+  await page.getByRole("link", { name: "Scores PRONOS" }).first().click();
   await expect(page.getByRole("heading", { name: "Scores des matchs" })).toBeVisible();
   problemes.push(...(await contraste(page)));
   await page.getByTestId("competition-editeur").filter({ hasText: "Coupe de démonstration" }).click();

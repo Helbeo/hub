@@ -1,6 +1,6 @@
-// Compte admin de demo-a ET super-admin (T6b) : la RLS lui ouvre tous les CSE, mais
-// chaque page ne doit afficher que demo-a (lectures filtrées sur l'org_id du CSE résolu :
-// tests/unit/lectures-cse.test.ts). Seed local : super@demo-a.test.
+// Admin de demo-a : chaque page n'affiche que demo-a (RLS, et lectures filtrées sur l'org_id
+// du CSE résolu : tests/unit/lectures-cse.test.ts). Un super-admin n'est membre d'aucun CSE
+// (migration 42) : voir 17-superadmin.spec.ts. Seed local : admin2@demo-a.test.
 import { expect, test, type Page } from "@playwright/test";
 import { ROOT_DOMAIN } from "../../playwright.config";
 import { demanderConnexion, dernierEmail } from "./mailpit";
@@ -26,14 +26,14 @@ async function sansDemoB(page: Page, chemin: string) {
   return html;
 }
 
-test("admin + super-admin de demo-a : accueil, invitations, membres et PRONOS ne montrent que demo-a", async ({ page }) => {
+test("admin de demo-a : accueil, invitations, membres et PRONOS ne montrent que demo-a", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.9.0.1" });
-  await seConnecter(page, A, "super@demo-a.test");
+  await seConnecter(page, A, "admin2@demo-a.test");
 
   // Accueil : nom, rôle, les tuiles de demo-a seulement (Kollex, PRONOS, Boîte à idées, Sondages, Petites annonces), lien d'administration.
   await sansDemoB(page, "/");
-  await expect(page.getByTestId("connecte")).toHaveText("Connecté : Super Admin Démo A (admin)");
+  await expect(page.getByTestId("connecte")).toHaveText("Connecté : Second Admin Démo A (admin)");
   await expect(page.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées", "Sondages", "Petites annonces"]);
   await expect(page.getByRole("link", { name: "Administration" })).toBeVisible();
 
@@ -45,7 +45,7 @@ test("admin + super-admin de demo-a : accueil, invitations, membres et PRONOS ne
   // Membres : ceux de demo-a seulement.
   await sansDemoB(page, "/admin/membres");
   const membres = page.getByTestId("membre");
-  await expect(membres.filter({ hasText: "Super Admin Démo A" })).toHaveCount(1);
+  await expect(membres.filter({ hasText: "Second Admin Démo A" })).toHaveCount(1);
   await expect(membres.filter({ hasText: "Membre Démo A" })).toHaveCount(1);
   await expect(membres.filter({ hasText: "Admin Démo B" })).toHaveCount(0);
 

@@ -13,8 +13,8 @@ insert into platform.organizations (name, subdomain, email_domains, branding) va
 
 -- -----------------------------------------------------------------------------
 -- Comptes de démonstration (T4) : 1 membre et 1 admin par CSE, et 1 compte sans CSE ;
--- e-mail confirmé. T6b : super@demo-a.test, admin de demo-a ET super-admin (la RLS lui
--- ouvre tous les CSE : les pages doivent quand même n'afficher que demo-a).
+-- e-mail confirmé. admin2@demo-a.test : second admin de demo-a. super@hub.test :
+-- super-admin, membre d'aucun CSE (migration 42 : jamais les deux).
 -- Connexion par lien magique ou code, reçus dans Mailpit (http://127.0.0.1:54324).
 -- Les jetons vides ('' et non null) sont attendus par le serveur d'auth.
 -- -----------------------------------------------------------------------------
@@ -22,11 +22,13 @@ with comptes (email, cse, role, display_name) as (
   values
     ('membre@demo-a.test', 'demo-a', 'member', 'Membre Démo A'),
     ('admin@demo-a.test',  'demo-a', 'admin',  'Admin Démo A'),
-    ('super@demo-a.test',  'demo-a', 'admin',  'Super Admin Démo A'),
+    ('admin2@demo-a.test', 'demo-a', 'admin',  'Second Admin Démo A'),
     ('membre@demo-b.test', 'demo-b', 'member', 'Membre Démo B'),
     ('admin@demo-b.test',  'demo-b', 'admin',  'Admin Démo B'),
     -- Compte sans CSE (aucune adhésion) : cas « compte sans CSE ».
-    ('sans-cse@hub.test',  null,     null,     null)
+    ('sans-cse@hub.test',  null,     null,     null),
+    -- Super-admin (console admin.<domaine>) : aucune adhésion non plus.
+    ('super@hub.test',     null,     null,     null)
 ),
 users as (
   insert into auth.users (
@@ -60,9 +62,9 @@ select u.id, o.id, c.role, c.display_name
 -- premier admin d'un nouveau client (tests/e2e/17-superadmin.spec.ts).
 update platform.memberships set admin_tour_done_at = now() where role = 'admin';
 
--- Super-admin (T6b) : le compte super@demo-a.test.
+-- Super-admin (T6b) : le compte super@hub.test.
 insert into platform.platform_admins (user_id)
-select u.id from auth.users u where u.email = 'super@demo-a.test';
+select u.id from auth.users u where u.email = 'super@hub.test';
 
 -- -----------------------------------------------------------------------------
 -- Invitations de démonstration sur demo-b (T5b), valables 30 jours :
@@ -135,7 +137,7 @@ select id, now() - interval '1 day' from platform.organizations where subdomain 
 -- bout en bout (dates relatives au moment du seed). Intitulés génériques seulement.
 -- Équipes absentes des jeux d'essai pgTAP (noms uniques par sport).
 -- demo-b a aussi un concours (module non activé) : il ne doit jamais apparaître sur
--- demo-a, même pour le super-admin (tests/e2e/08-super-admin.spec.ts).
+-- demo-a (tests/e2e/08-super-admin.spec.ts).
 -- -----------------------------------------------------------------------------
 with comp as (
   insert into pronos.competitions (sport, name, season, starts_at, ends_at)
@@ -186,7 +188,7 @@ select ct.id, ct.org_id, 1,
        'Score exact : 3 points. Bon résultat : 1 point. Pronostics modifiables jusqu''au coup d''envoi.'
   from pronos.contests ct;
 
--- PRONOS (P4b) : deux participants de demo-a (admin et super-admin) avec des pronostics,
+-- PRONOS (P4b) : deux participants de demo-a (ses deux admins) avec des pronostics,
 -- pour le classement et les pronos révélés. membre@demo-a.test ne participe pas : le
 -- parcours P4a commence sans pronostic. Points et classement calculés par le moteur (P2).
 with ct as (
@@ -195,7 +197,7 @@ with ct as (
   insert into pronos.participants (contest_id, org_id, user_id, joined_at)
   select ct.id, ct.org_id, m.user_id, now() - interval '3 days' + (row_number() over (order by m.display_name)) * interval '1 minute'
     from ct join platform.memberships m on m.org_id = ct.org_id
-   where m.display_name in ('Admin Démo A', 'Super Admin Démo A')
+   where m.display_name in ('Admin Démo A', 'Second Admin Démo A')
   returning id, contest_id, org_id, user_id
 ), acc as (
   insert into pronos.rule_acceptances (participant_id, contest_id, org_id, version)
@@ -205,7 +207,7 @@ insert into pronos.predictions (org_id, contest_id, question_id, participant_id,
 select p.org_id, p.contest_id, q.id, p.id, v.h, v.a
   from p
   join platform.memberships m on m.user_id = p.user_id and m.org_id = p.org_id
-  join (values ('Admin Démo A', 'demo-m3', 2, 1), ('Super Admin Démo A', 'demo-m3', 1, 0),
+  join (values ('Admin Démo A', 'demo-m3', 2, 1), ('Second Admin Démo A', 'demo-m3', 1, 0),
                ('Admin Démo A', 'demo-m1', 0, 0)) as v (nom, ref, h, a) on v.nom = m.display_name
   join pronos.matches mt on mt.external_ref = v.ref
   join pronos.questions q on q.match_id = mt.id and q.contest_id = p.contest_id;
