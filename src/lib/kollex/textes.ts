@@ -53,6 +53,25 @@ export const T = {
   attente: {
     titre: "Ton CSE prépare le jeu",
     texte: "Le jeu n'est pas encore lancé. Tu seras prévenu dès l'ouverture : ton premier paquet t'attendra.",
+    titreAdmin: "Lance d'abord le jeu",
+    texteAdmin: "Tes membres voient « Ton CSE prépare le jeu » tant que tu ne l'as pas lancé. Une courte visite te montre comment faire.",
+    lancer: "Commencer la visite",
+  },
+
+  visite: {
+    etape: (n: number, total: number) => `Visite guidée · ${n} / ${total}`,
+    fermer: "Fermer la visite",
+    passer: "Passer la visite",
+    precedent: "Précédent",
+    suivant: "Suivant",
+    terminer: "Terminer",
+    etapes: {
+      intro: { titre: "La page de lancement", texte: "C'est ici que tu ouvres le jeu à tout le CSE. Avant, tes membres voient seulement un écran d'attente." },
+      verifications: { titre: "Les vérifications", texte: "La collection de base et les cartes tirables doivent être au vert. Elles le sont dès l'activation de Kollex." },
+      catalogue: { titre: "Le catalogue", texte: "Avant de lancer, tu peux exclure les cartes hors sujet pour ton métier. Un minimum de cartes par rareté est toujours gardé." },
+      invitations: { titre: "Les membres", texte: "Invite tes collègues depuis l'administration du CSE : ils pourront jouer dès l'ouverture." },
+      lancer: { titre: "Lancer le jeu", texte: "Quand tout est prêt, appuie ici. Le lancement est définitif et chaque membre est prévenu : son premier paquet l'attend." },
+    },
   },
 
   ecrans: {

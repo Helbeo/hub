@@ -1,9 +1,11 @@
 // /kollex/admin/lancement (K5a) : liste de vérification puis lancement définitif du jeu,
 // repris de Kollex. La base revérifie tout (launch_game) et prévient les membres.
+// Visite guidée avec ?visite=1 (lien de l'écran d'attente de l'admin).
 import { Suspense } from "react";
 import { CheckCircle2, CircleAlert, Rocket } from "lucide-react";
 import { classeTitre } from "@/components/ecran-cse";
 import { LaunchButton } from "@/components/kollex/admin/launch-button";
+import { VisiteLancement } from "@/components/kollex/admin/visite-lancement";
 import { Squelette } from "@/components/squelette";
 import { exigerAdminKollex, lireEtatJeu } from "@/lib/kollex/admin";
 import { getRarities } from "@/lib/kollex/game-data";
@@ -39,11 +41,11 @@ async function Contenu() {
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-5" data-testid="launch-page">
-      <header className="flex flex-col gap-1">
+      <header className="flex flex-col gap-1" data-visite="lancement-intro">
         <h1 className={classeTitre}>{T.lancement.titre}</h1>
         <p className="text-sm text-kl-muted">{T.lancement.intro}</p>
       </header>
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2" data-visite="lancement-verifications">
         <h2 className="text-[13px] font-semibold tracking-[0.14em] text-kl-muted uppercase">{T.lancement.verifications}</h2>
         <ul className="flex flex-col divide-y rounded-kl-panel bg-kl-surface" data-testid="checklist">
           <Ligne
@@ -59,7 +61,10 @@ async function Contenu() {
           <Ligne ok={etat.membres > 1} label="Membres du CSE" value={etat.membres > 1 ? String(etat.membres) : T.lancement.aucunJoueur} />
         </ul>
       </section>
-      <LaunchButton disabled={!etat.collectionDeBase || etat.totalTirables === 0} />
+      <div data-visite="lancement-bouton">
+        <LaunchButton disabled={!etat.collectionDeBase || etat.totalTirables === 0} />
+      </div>
+      <VisiteLancement />
     </div>
   );
 }

@@ -9,7 +9,10 @@
 
 insert into platform.organizations (name, subdomain, email_domains, branding) values
   ('CSE Démo A', 'demo-a', array['demo-a.test'], '{"couleur": "#2563eb"}'),
-  ('CSE Démo B', 'demo-b', array['demo-b.test'], '{"couleur": "#16a34a"}');
+  ('CSE Démo B', 'demo-b', array['demo-b.test'], '{"couleur": "#16a34a"}'),
+  -- demo-c : Kollex actif mais jeu pas encore lancé (écran d'attente, visite du lancement :
+  -- tests/e2e/32-kollex-attente.spec.ts). Aucun autre module.
+  ('CSE Démo C', 'demo-c', array['demo-c.test'], '{"couleur": "#9333ea"}');
 
 -- -----------------------------------------------------------------------------
 -- Comptes de démonstration (T4) : 1 membre et 1 admin par CSE, et 1 compte sans CSE ;
@@ -25,6 +28,8 @@ with comptes (email, cse, role, display_name) as (
     ('admin2@demo-a.test', 'demo-a', 'admin',  'Second Admin Démo A'),
     ('membre@demo-b.test', 'demo-b', 'member', 'Membre Démo B'),
     ('admin@demo-b.test',  'demo-b', 'admin',  'Admin Démo B'),
+    ('membre@demo-c.test', 'demo-c', 'member', 'Membre Démo C'),
+    ('admin@demo-c.test',  'demo-c', 'admin',  'Admin Démo C'),
     -- Compte sans CSE (aucune adhésion) : cas « compte sans CSE ».
     ('sans-cse@hub.test',  null,     null,     null),
     -- Super-admin (console admin.<domaine>) : aucune adhésion non plus.
@@ -105,6 +110,8 @@ select platform.set_org_module('demo-a', 'annonces', true);
 select platform.set_org_module('demo-a', 'reunions', true);
 -- Rubrique « Vos droits » (migration 34) : activée sur demo-a (tests/e2e/24-droits.spec.ts).
 select platform.set_org_module('demo-a', 'droits', true);
+-- KOLLEX sur demo-c, jeu non lancé (collection de base créée par le déclencheur, K6).
+select platform.set_org_module('demo-c', 'kollex', true);
 
 -- -----------------------------------------------------------------------------
 -- KOLLEX (K4a) : jeu lancé sur demo-a, pour les écrans joueur et les tests de bout en bout
