@@ -182,7 +182,7 @@ function OwnedCard({ card, rarity, size, count, isNew, preload, className }: Omi
       onPointerUp={onLeave}
     >
       {/* Fond d'attente pendant le chargement de l'image */}
-      <div aria-hidden className={cn("absolute inset-0 animate-pulse bg-kl-surface transition-opacity", loaded && "opacity-0")} />
+      <div aria-hidden className={cn("absolute inset-0 bg-kl-surface", loaded ? "opacity-0" : "animate-pulse")} />
       {src ? (
         <Image
           src={src}
@@ -191,8 +191,12 @@ function OwnedCard({ card, rarity, size, count, isNew, preload, className }: Omi
           sizes={SIZES[size]}
           preload={preload}
           unoptimized={isLocalImageHost()}
+          // Image déjà en mémoire (retour sur un onglet) : affichée d'un coup, sans fondu.
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth > 0) el.style.transition = "none";
+          }}
           onLoad={() => setLoaded(true)}
-          className={cn("object-cover transition-opacity duration-300", loaded ? "opacity-100" : "opacity-0")}
+          className={cn("object-cover transition-opacity duration-200", loaded ? "opacity-100" : "opacity-0")}
           draggable={false}
         />
       ) : (

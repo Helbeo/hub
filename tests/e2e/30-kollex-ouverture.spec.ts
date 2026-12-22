@@ -199,3 +199,39 @@ test("animations réduites : le parcours complet se termine", async () => {
   await toutReveler(page);
   await page.emulateMedia({ reducedMotion: null });
 });
+
+// Fluidité (docs/phases/plan-kollex-fluidite.md) : les onglets viennent de la mémoire du
+// navigateur, sans silhouette ; après un paquet ouvert, jamais l'ancien accueil.
+test("onglets sans silhouette de chargement, et accueil à jour après l'ouverture, sans recharger", async () => {
+  const vu = (id: string) => page.getByTestId(id).filter({ visible: true });
+  const onglet = (href: string) => page.locator(`nav a[href="${href}"]`).filter({ visible: true });
+  await page.goto(`${A}/kollex`);
+  await fermerBadges(page);
+  await expect(vu("open-daily")).toBeVisible();
+  await page.waitForLoadState("networkidle"); // onglets préparés
+
+  await page.evaluate(() => {
+    const w = window as unknown as { silhouettes: number };
+    w.silhouettes = 0;
+    const regarder = () => {
+      if ([...document.querySelectorAll('[data-testid="squelette"]')].some((e) => e.checkVisibility())) w.silhouettes++;
+      requestAnimationFrame(regarder);
+    };
+    regarder();
+  });
+  for (const [href, id] of [["/kollex/collection", "collection"], ["/kollex/classement", "leaderboard"], ["/kollex/profil", "profile"], ["/kollex", "open-daily"]]) {
+    await onglet(href).click();
+    await expect(page).toHaveURL(`${A}${href}`);
+    await expect(vu(id)).toBeVisible();
+  }
+  expect(await page.evaluate(() => (window as unknown as { silhouettes: number }).silhouettes), "silhouettes vues").toBe(0);
+
+  await vu("open-daily").click();
+  await expect(vu("pack-opening")).toHaveAttribute("data-hydrated", "true");
+  await page.getByTestId("skip").filter({ visible: true }).click();
+  await expect(vu("pack-recap")).toBeVisible();
+  await fermerBadges(page);
+  await onglet("/kollex").click();
+  await expect(vu("next-pack")).toBeVisible();
+  await expect(vu("open-daily")).toHaveCount(0);
+});

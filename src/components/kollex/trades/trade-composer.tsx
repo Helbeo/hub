@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createTradeAction } from "@/app/(modules)/kollex/actions";
+import { signalerModification } from "@/components/kollex/ecran-frais";
 import { GameCard } from "@/components/kollex/game/game-card";
 import { TradePair } from "@/components/kollex/trades/trade-pair";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export function TradeComposer({ options, rarities }: { options: TradeOptions; ra
     const res = await createTradeAction(mine.instance_id, options.requested.instance_id);
     setBusy(false);
     if (!res.ok) return setError(res.error);
+    signalerModification();
     router.push("/kollex/echanges?envoyee=1");
   }
 

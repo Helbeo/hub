@@ -17,7 +17,7 @@ function Os({ className }: { className?: string }) {
 /** Zone annoncée « Chargement… » (role="status"), repérable par les tests (data-testid). */
 function Statut({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div role="status" className={className} data-testid="squelette">
+    <div role="status" className={cn("squelette-differe", className)} data-testid="squelette">
       <span className="sr-only">Chargement…</span>
       {children}
     </div>

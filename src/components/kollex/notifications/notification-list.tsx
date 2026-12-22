@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { markNotificationsReadAction } from "@/app/(modules)/kollex/actions";
+import { signalerModification } from "@/components/kollex/ecran-frais";
 import { NOTIFICATIONS_READ_EVENT, type NotificationsReadDetail } from "@/components/kollex/notifications/notification-bell";
 import { Button } from "@/components/ui/button";
 import { formatDateTimeParis } from "@/lib/kollex/paris-time";
@@ -41,6 +42,7 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
     if (!item.read) {
       const res = await markNotificationsReadAction([item.id]);
       if (res.ok) tellBell({ all: false, count: 1 });
+      signalerModification();
     }
     if (item.href) router.push(item.href);
     else router.refresh();
