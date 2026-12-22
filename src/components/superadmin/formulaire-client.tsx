@@ -79,7 +79,7 @@ function Formulaire({
   const [couleur, setCouleur] = useState(COULEUR_PAR_DEFAUT);
   // Champs contrôlés : après un refus, React vide les champs libres d'un formulaire envoyé.
   const [domaines, setDomaines] = useState("");
-  const [choisis, setChoisis] = useState<string[]>([]);
+  const [choisis, setChoisis] = useState<string[]>(() => modules.map((m) => m.code)); // toutes ouvertes par défaut (22/12/2026)
   const [email, setEmail] = useState("");
   const sd = sousDomaineModifie ? sousDomaine : suggestionSousDomaine(nom);
 
@@ -187,15 +187,11 @@ function Formulaire({
             </label>
           ))}
         </div>
-        <p className="text-xs text-kl-muted">Les applications ouvertes au client. Modifiable plus tard dans « Clients » ; son admin choisit lesquelles afficher aux salariés.</p>
-        {choisis.includes("kollex") ? (
-          kollexAuto ? (
-            <p role="note" data-testid="kollex-auto" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
-              Le CSE sera aussi créé dans Kollex ({sd || "<sous-domaine>"}.{DOMAINE_KOLLEX_FR}), avec le même premier admin.
-            </p>
-          ) : (
-            <RappelKollex sousDomaine={sd} testId="rappel-kollex" />
-          )
+        <p className="text-xs text-kl-muted">Les applications ouvertes au client, toutes cochées au départ. Modifiable plus tard dans « Clients » ; son admin choisit lesquelles afficher aux salariés.</p>
+        {kollexAuto && choisis.includes("kollex") ? (
+          <p role="note" data-testid="kollex-auto" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
+            Le CSE sera aussi créé sur l&apos;ancien site Kollex ({sd || "<sous-domaine>"}.{DOMAINE_KOLLEX_FR}), avec le même premier admin.
+          </p>
         ) : null}
       </fieldset>
 
@@ -229,7 +225,8 @@ function Formulaire({
 function EtatKollex({ client, initial }: { client: ClientCree; initial: ResultatKollex }) {
   const [resultat, action, enCours] = useActionState<ResultatKollex | null, FormData>(reessayerKollex, null);
   const etat = resultat ?? initial;
-  if (etat.statut === "non_configure") return <RappelKollex sousDomaine={client.sousDomaine} testId="rappel-kollex-cree" />;
+  // Ancien site non relié : rien à signaler, Kollex est dans le HUB (K6).
+  if (etat.statut === "non_configure") return null;
   if (etat.statut === "cree") {
     return (
       <p role="status" data-testid="kollex-cree" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
@@ -252,21 +249,5 @@ function EtatKollex({ client, initial }: { client: ClientCree; initial: Resultat
         {enCours ? "Création dans Kollex…" : "Réessayer la création dans Kollex"}
       </button>
     </form>
-  );
-}
-
-/**
- * Kollex a sa propre base et ses propres comptes (en attendant sa migration dans le
- * HUB) : créer le client ici n'y crée rien. Sans création côté Kollex, la tuile ouvre
- * une page « Ce CSE n'existe pas ».
- */
-function RappelKollex({ sousDomaine, testId }: { sousDomaine: string; testId: string }) {
-  const adresse = `${sousDomaine || "<sous-domaine>"}.${DOMAINE_KOLLEX_FR}`;
-  return (
-    <p role="note" data-testid={testId} className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
-      <strong className="text-kl-text">À faire à part pour Kollex :</strong> créer le CSE sur Kollex avec le même sous-domaine ({adresse}).
-      La création automatique n&apos;est pas configurée sur ce serveur (variables Kollex, voir docs/vercel-setup.md) ; sans cela, la tuile Kollex
-      affiche « Ce CSE n&apos;existe pas ». Le premier admin se connecte aussi une première fois sur Kollex.
-    </p>
   );
 }

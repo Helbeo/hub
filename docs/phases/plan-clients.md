@@ -50,3 +50,6 @@
 6. Se connecter avec l'adresse du premier admin : code reçu, page Bienvenue (« rejoignez votre entreprise »), puis accueil avec « Administration » et la tuile PRONOS.
 7. Revenir sur « Clients » : la société affiche « 1 dont 1 admin » et « Le client a son admin ».
 8. L'espace a depuis déménagé sur `admin.hub.bressia.fr` : voir [`plan-plateforme.md`](plan-plateforme.md).
+
+## Complément du 22/12/2026
+À la création, toutes les briques du catalogue sont cochées (demande de Lucas) ; le super-admin décoche celles qu'il ne veut pas ouvrir. Le message « À faire à part pour Kollex » est retiré : depuis K6, Kollex est dans le HUB et n'exige plus rien sur kollex.fr.

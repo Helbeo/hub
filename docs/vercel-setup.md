@@ -83,9 +83,11 @@ Dans le HUB, les inscriptions publiques sont fermées et un compte ne naît que 
 
 La clé ne quitte jamais le serveur : fichier `src/lib/supabase/admin.ts` marqué `server-only`, contrôle « aucune clé secrète côté navigateur » à chaque build, et test unitaire qui limite son usage à ces trois appels.
 
-### Création du CSE dans Kollex (facultatif, décision du 09/12/2026)
+### Création du CSE sur l'ancien site Kollex (facultatif, décision du 09/12/2026)
 
-Avec ces deux variables, « Nouveau client » avec la case **Kollex** crée aussi le CSE dans Kollex (même sous-domaine), sa « Collection de base » et le premier admin (rôle admin dès sa première connexion sur Kollex). Sans elles, le formulaire rappelle de le faire à part (`docs/sql/creer-cse.sql` de Kollex).
+Depuis K6, Kollex fonctionne dans le HUB (`/kollex`) : ces variables ne servent qu'à créer aussi le CSE sur l'ancien site kollex.fr, jusqu'à sa fermeture (K8).
+
+Avec ces deux variables, « Nouveau client » avec la case **Kollex** crée aussi le CSE dans Kollex (même sous-domaine), sa « Collection de base » et le premier admin (rôle admin dès sa première connexion sur Kollex). Sans elles, rien n'y est créé et rien n'est affiché.
 
 | Nom | Valeur | Secret ? |
 |---|---|---|
