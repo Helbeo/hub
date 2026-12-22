@@ -27,8 +27,9 @@ function Statut({ className, children }: { className?: string; children: ReactNo
 const TITRE = "h-9 w-56 rounded-kl-control";
 const PANNEAU = "rounded-hub-card border border-hub-line bg-hub-surface shadow-hub";
 
-/** Forme du contenu d'une page, dans un cadre déjà affiché. */
-export type FormeSquelette = "liste" | "formulaire" | "jeu";
+/** Forme du contenu d'une page, dans un cadre déjà affiché (`jeu` : grille et clavier de
+ * JARGO ; `kollex` : accueil de KOLLEX, paquet scellé et quêtes). */
+export type FormeSquelette = "liste" | "formulaire" | "jeu" | "kollex";
 
 function Formes({ forme }: { forme: FormeSquelette }) {
   if (forme === "formulaire") {
@@ -42,6 +43,25 @@ function Formes({ forme }: { forme: FormeSquelette }) {
         <Os className="h-4 w-28 rounded-kl-control" />
         <Os className="h-11 rounded-kl-control" />
         <Os className="h-[52px] rounded-kl-control" />
+      </>
+    );
+  }
+  if (forme === "kollex") {
+    // Accueil de KOLLEX : salutation, titre, paquet scellé, bouton, panneau des quêtes.
+    return (
+      <>
+        <div className="flex flex-col gap-2">
+          <Os className="h-4 w-40 rounded-kl-control" />
+          <Os className="h-8 w-64 rounded-kl-control" />
+        </div>
+        <Os className="mx-auto aspect-[5/7] w-44 rounded-[14px]" />
+        <Os className="mx-auto h-11 w-48 rounded-kl-pill" />
+        <div className={cn(PANNEAU, "flex flex-col gap-3 p-5")}>
+          <Os className="h-4 w-28 rounded-kl-control" />
+          {Array.from({ length: 3 }, (_, i) => (
+            <Os key={i} className="h-6 w-full rounded-kl-control" />
+          ))}
+        </div>
       </>
     );
   }
@@ -92,7 +112,7 @@ function Formes({ forme }: { forme: FormeSquelette }) {
 /** Silhouette du contenu d'une page (repli d'un Suspense placé dans un cadre déjà affiché). */
 export function Squelette({ forme = "liste" }: { forme?: FormeSquelette }) {
   return (
-    <Statut className={cn("flex w-full flex-col", forme === "jeu" ? "gap-5" : "gap-4")}>
+    <Statut className={cn("flex w-full flex-col", forme === "jeu" || forme === "kollex" ? "gap-5" : "gap-4")}>
       <Formes forme={forme} />
     </Statut>
   );
@@ -102,7 +122,7 @@ export function Squelette({ forme = "liste" }: { forme?: FormeSquelette }) {
  * Silhouette d'un écran entier, cadre compris (repli d'un Suspense placé avant le cadre :
  * gardes des layouts, pages qui lisent la session). Fond clair sur toute la hauteur.
  * - `accueil` : accueil du CSE (bandeau, cartes des applications) ;
- * - `cse` : écran aux couleurs du CSE (nom, puis carte blanche, sauf `forme="jeu"`) ;
+ * - `cse` : écran aux couleurs du CSE (nom, puis carte blanche, sauf formes `jeu` et `kollex`) ;
  * - `admin` : administration (en-tête, navigation, liste).
  */
 export function EcranChargement({
@@ -180,9 +200,9 @@ export function EcranChargement({
               <Os className="h-7 w-48 rounded-kl-control sm:h-8" />
               <Os className="h-1 w-10 rounded-kl-pill" />
             </div>
-            {forme === "jeu" ? (
+            {forme === "jeu" || forme === "kollex" ? (
               <div className="flex flex-col gap-5">
-                <Formes forme="jeu" />
+                <Formes forme={forme} />
               </div>
             ) : (
               <div className={cn(PANNEAU, "flex flex-col gap-4 p-5 sm:p-6")}>

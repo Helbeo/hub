@@ -38,7 +38,7 @@ async function Contenu({ searchParams }: PageProps<"/kollex/paquet/ouvrir">) {
 
 export default function PageOuvrirPaquet(props: PageProps<"/kollex/paquet/ouvrir">) {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette forme="kollex" />}>
       <Contenu {...props} />
     </Suspense>
   );

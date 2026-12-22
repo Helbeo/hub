@@ -31,7 +31,7 @@ async function CollectionContent() {
 
 export default function PageCollection() {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette />}>
       <CollectionContent />
     </Suspense>
   );

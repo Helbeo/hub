@@ -53,6 +53,25 @@ export const T = {
   attente: {
     titre: "Ton CSE prépare le jeu",
     texte: "Le jeu n'est pas encore lancé. Tu seras prévenu dès l'ouverture : ton premier paquet t'attendra.",
+    titreAdmin: "Lancez d'abord le jeu",
+    texteAdmin: "Vos membres voient « Ton CSE prépare le jeu » tant que vous ne l'avez pas lancé. Une courte visite vous montre comment faire.",
+    lancer: "Commencer la visite",
+  },
+
+  visite: {
+    etape: (n: number, total: number) => `Visite guidée · ${n} / ${total}`,
+    fermer: "Fermer la visite",
+    passer: "Passer la visite",
+    precedent: "Précédent",
+    suivant: "Suivant",
+    terminer: "Terminer",
+    etapes: {
+      intro: { titre: "La page de lancement", texte: "C'est ici que vous ouvrez le jeu à tout le CSE. D'ici là, vos membres voient seulement un écran d'attente." },
+      verifications: { titre: "Les vérifications", texte: "La collection de base et les cartes tirables doivent être au vert. Elles le sont dès l'activation de Kollex." },
+      catalogue: { titre: "Le catalogue", texte: "Avant de lancer, vous pouvez exclure les cartes hors sujet pour votre métier. Un minimum de cartes par rareté est toujours gardé." },
+      invitations: { titre: "Les membres", texte: "Invitez vos collègues depuis l'administration du CSE : ils pourront jouer dès l'ouverture." },
+      lancer: { titre: "Lancer le jeu", texte: "Quand tout est prêt, appuyez ici. Le lancement est définitif et chaque membre est prévenu : son premier paquet l'attend." },
+    },
   },
 
   ecrans: {
@@ -401,6 +420,33 @@ export const T = {
     copie: "Liens copiés !",
     nouveauFichier: "Importer un autre fichier",
     colonnes: { email: "email", nom: "nom_affiche", lien: "lien_invitation", code: "code" },
+  },
+
+  tableau: {
+    titre: "Kollex",
+    texteLance: "Le jeu tourne : chaque membre ouvre un paquet par jour. Offrez des cadeaux, créez des badges et des tickets d'or pour l'animer.",
+    texteNonLance: "Vos membres voient un écran d'attente. Vérifiez le catalogue, invitez vos collègues, puis lancez le jeu.",
+    jouer: "Jouer à Kollex",
+    membre: "membre du CSE",
+    membres: "membres du CSE",
+    echanges: "échanges entre joueurs",
+    ouverts: "Ouverts",
+    fermes: "Fermés",
+    parRarete: "Cartes tirables par rareté",
+    gererCatalogue: "Gérer le catalogue",
+    gerer: "Gérer le jeu",
+    dernieres: "Dernières actions",
+    toutLeJournal: "Tout le journal",
+    acces: {
+      catalogue: { titre: "Catalogue", texte: "Exclure les cartes hors sujet" },
+      cadeaux: { titre: "Cadeaux", texte: "Offrir un paquet ou une carte" },
+      ticketsOr: { titre: "Tickets d'or", texte: "Glisser un lot réel dans les paquets" },
+      badges: { titre: "Badges", texte: "Créer et attribuer des badges" },
+      reglages: { titre: "Réglages", texte: "Ouvrir ou fermer les échanges" },
+      membres: { titre: "Inviter des collègues", texte: "Codes et liens d'invitation" },
+      journal: { titre: "Journal", texte: "Toutes les actions du jeu" },
+      signaler: { titre: "Signaler", texte: "Nous écrire un problème ou une idée" },
+    },
   },
 
   lancement: {
