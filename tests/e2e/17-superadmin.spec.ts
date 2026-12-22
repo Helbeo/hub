@@ -158,7 +158,9 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   // Un seul client ouvert à la fois.
   const demoA = page.locator('[data-testid="client"][data-sous-domaine="demo-a"]');
   await demoA.getByRole("button", { name: "CSE Démo A" }).click();
-  await expect(demoA.getByTestId("email-admin")).toHaveText(["admin2@demo-a.test", "admin@demo-a.test"]);
+  // Tous ses admins ; ordre libre ici, le seed les crée au même instant.
+  await expect(demoA.getByTestId("email-admin")).toHaveCount(2);
+  expect((await demoA.getByTestId("email-admin").allTextContents()).sort()).toEqual(["admin2@demo-a.test", "admin@demo-a.test"].sort());
   await expect(page.getByTestId("details-client")).toHaveCount(1);
   await ligne.click();
 
