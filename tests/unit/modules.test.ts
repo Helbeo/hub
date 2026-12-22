@@ -4,11 +4,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MODULES_DISPONIBLES, MODULES_EN_PREPARATION, MODULES_EXTERNES, MODULES_RUBRIQUES, RUBRIQUES_OFFICIELLES, lienExterne, moduleActif, rubriquesOfficielles, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
+import { MODULES_DISPONIBLES, MODULES_EN_PREPARATION, MODULES_EXTERNES, MODULES_RUBRIQUES, RUBRIQUES_OFFICIELLES, briquesOuvertes, lienExterne, moduleActif, rubriquesOfficielles, tuilesModules, type LigneModule } from "../../src/lib/modules-regles.ts";
 
-const ligne = (module: string, suspendu = false): LigneModule => ({
+const ligne = (module: string, suspendu = false, masque = false): LigneModule => ({
   module,
   disabled_at: suspendu ? "2027-01-01T00:00:00Z" : null,
+  hidden_at: masque ? "2027-01-01T00:00:00Z" : null,
   modules: { name: module.toUpperCase() },
 });
 
@@ -17,6 +18,16 @@ test("module actif : activé pour le CSE et non suspendu", () => {
   assert.equal(moduleActif([ligne("pronos", true)], "pronos"), false, "suspendu");
   assert.equal(moduleActif([ligne("kollex")], "pronos"), false, "autre module");
   assert.equal(moduleActif([], "pronos"), false, "aucun module");
+});
+
+test("briques (migration 43) : masquée par l'admin = inactive ; la page admin liste les briques ouvertes seulement", () => {
+  const lignes = [ligne("pronos", false, true), ligne("jargo"), ligne("idees", true), ligne("elus", true, true)];
+  assert.equal(moduleActif(lignes, "pronos"), false, "masquée");
+  assert.deepEqual(tuilesModules(lignes, "demo-a").map((t) => t.code), ["jargo"], "masquée : pas de tuile");
+  assert.deepEqual(briquesOuvertes(lignes), [
+    { code: "jargo", nom: "JARGO", visible: true },
+    { code: "pronos", nom: "PRONOS", visible: false },
+  ]);
 });
 
 const PRONOS = { code: "pronos", nom: "PRONOS", href: "/pronos", externe: false } as const;

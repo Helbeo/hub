@@ -35,6 +35,7 @@ async function Contenu() {
       couleur: typeof c.branding.couleur === "string" ? c.branding.couleur : null,
       domaines: c.email_domains,
       modules: c.modules.map((m) => nomsModules.get(m) ?? m),
+      codesModules: c.modules,
       membres: c.members,
       admins: c.admins,
       creeLe: dateLongue(c.created_at),
@@ -57,7 +58,7 @@ async function Contenu() {
         </div>
         <Link href="/nouveau" className={cn(classeBouton, "sm:w-auto sm:px-6")}>Nouveau client</Link>
       </div>
-      <ListeClients clients={affiches} kollexAuto={kollexConfigure()} />
+      <ListeClients clients={affiches} catalogue={catalogue} kollexAuto={kollexConfigure()} />
     </>
   );
 }

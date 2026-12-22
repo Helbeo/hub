@@ -4,11 +4,13 @@
 // (type, nom, adresse, modules, membres), accès du premier admin (lien de connexion,
 // invitation en cours), formulaire « Nouvelle invitation admin » et suppression du
 // client (migration 25 : confirmation en saisissant à nouveau son adresse).
-import { useActionState } from "react";
-import { reinviterAdmin, supprimerClient, type ResultatInvitation, type ResultatSuppression } from "@/app/plateforme/actions";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { enregistrerModules, reinviterAdmin, supprimerClient, type ResultatInvitation, type ResultatModules, type ResultatSuppression } from "@/app/plateforme/actions";
 import { Lien, classePetitBouton, classePetitBoutonDanger } from "@/components/admin/commun";
 import { classeChamp, classeLibelle } from "@/components/ecran-cse";
 import { libelleType, type TypeClient } from "@/lib/clients-regles";
+import { MODULES_EXTERNES } from "@/lib/modules-regles";
+import type { ModuleCatalogue } from "@/lib/super-admin";
 import { cn } from "@/lib/utils";
 
 export type ClientAffiche = {
@@ -19,6 +21,7 @@ export type ClientAffiche = {
   couleur: string | null;
   domaines: string[];
   modules: string[];
+  codesModules: string[];
   membres: number;
   admins: number;
   creeLe: string;
@@ -29,7 +32,7 @@ export type ClientAffiche = {
 
 type ActionSuppression = (formData: FormData) => void;
 
-export function ListeClients({ clients, kollexAuto = false }: { clients: ClientAffiche[]; kollexAuto?: boolean }) {
+export function ListeClients({ clients, catalogue, kollexAuto = false }: { clients: ClientAffiche[]; catalogue: ModuleCatalogue[]; kollexAuto?: boolean }) {
   // État de la suppression gardé ici : la carte du client supprimé disparaît, le message reste.
   const [suppression, supprimer, enCours] = useActionState<ResultatSuppression, FormData>(supprimerClient, null);
   return (
@@ -40,7 +43,7 @@ export function ListeClients({ clients, kollexAuto = false }: { clients: ClientA
       ) : (
         <ul className="flex flex-col gap-4">
           {clients.map((c) => (
-            <CarteClient key={c.id} client={c} supprimer={supprimer} enCours={enCours} kollexAuto={kollexAuto}
+            <CarteClient key={c.id} client={c} catalogue={catalogue} supprimer={supprimer} enCours={enCours} kollexAuto={kollexAuto}
               erreur={suppression && !suppression.ok && suppression.sousDomaine === c.sousDomaine ? suppression.erreur : null} />
           ))}
         </ul>
@@ -49,7 +52,7 @@ export function ListeClients({ clients, kollexAuto = false }: { clients: ClientA
   );
 }
 
-function CarteClient({ client: c, supprimer, enCours, erreur, kollexAuto }: { client: ClientAffiche; supprimer: ActionSuppression; enCours: boolean; erreur: string | null; kollexAuto: boolean }) {
+function CarteClient({ client: c, catalogue, supprimer, enCours, erreur, kollexAuto }: { client: ClientAffiche; catalogue: ModuleCatalogue[]; supprimer: ActionSuppression; enCours: boolean; erreur: string | null; kollexAuto: boolean }) {
   return (
     <li className="flex flex-col gap-4 rounded-kl-panel bg-kl-surface p-4 sm:p-5" data-testid="client" data-sous-domaine={c.sousDomaine}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -71,6 +74,8 @@ function CarteClient({ client: c, supprimer, enCours, erreur, kollexAuto }: { cl
         <Info terme="Domaines autorisés" valeur={c.domaines.length > 0 ? c.domaines.map((d) => `@${d}`).join(", ") : "Aucun (invitation seulement)"} />
         <Info terme="Créé le" valeur={c.creeLe} />
       </dl>
+
+      <Modules sousDomaine={c.sousDomaine} ouverts={c.codesModules} catalogue={catalogue} />
 
       <div className="flex flex-col gap-2 border-t border-kl-line pt-4">
         <p className="text-sm font-medium text-kl-text-2">Page de connexion à transmettre</p>
@@ -116,6 +121,65 @@ function Reinviter({ sousDomaine, libelle }: { sousDomaine: string; libelle: str
       <p className="mt-2 text-xs text-kl-muted">L&apos;invitation en cours est remplacée. Valable 30 jours.</p>
       {resultat && !resultat.ok ? <p role="alert" className="mt-2 text-sm text-kl-danger">{resultat.erreur}</p> : null}
       {resultat?.ok ? <p role="status" className="mt-2 text-sm">{resultat.message}</p> : null}
+    </details>
+  );
+}
+
+/** Modules ouverts au client (migration 43) ; son admin choisit ensuite lesquels afficher. */
+function Modules({ sousDomaine, ouverts, catalogue }: { sousDomaine: string; ouverts: string[]; catalogue: ModuleCatalogue[] }) {
+  const [resultat, action, enCours] = useActionState<ResultatModules, FormData>(enregistrerModules, null);
+  const [choisis, setChoisis] = useState(ouverts);
+  // Liste enregistrée changée : les cases reprennent ses valeurs.
+  const enregistre = ouverts.join(",");
+  const [reference, setReference] = useState(enregistre);
+  if (enregistre !== reference) {
+    setReference(enregistre);
+    setChoisis(ouverts);
+  }
+  // Envoi par onSubmit et non par action={…} : React viderait le formulaire après l'envoi, et les
+  // cases reprendraient à l'écran leur état d'avant alors que la liste enregistrée a changé.
+  function envoyer(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const donnees = new FormData(e.currentTarget);
+    startTransition(() => action(donnees));
+  }
+  const inchange = choisis.length === ouverts.length && choisis.every((m) => ouverts.includes(m));
+  return (
+    <details className="group">
+      <summary className={cn(classePetitBouton, "w-fit cursor-pointer list-none")}>Modifier les modules</summary>
+      <form onSubmit={envoyer} className="mt-3 flex flex-col gap-3">
+        <input type="hidden" name="sous_domaine" value={sousDomaine} />
+        <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
+          <legend className={cn(classeLibelle, "mb-2")}>Modules ouverts à ce client</legend>
+          {catalogue.map((m) => (
+            <label key={m.code} className="flex min-h-11 items-center gap-2 text-sm text-kl-text">
+              <input
+                type="checkbox"
+                name="modules"
+                value={m.code}
+                checked={choisis.includes(m.code)}
+                onChange={(e) => setChoisis((l) => (e.target.checked ? [...l, m.code] : l.filter((x) => x !== m.code)))}
+                className="size-4 accent-kl-accent"
+              />
+              {m.name}
+            </label>
+          ))}
+        </fieldset>
+        {choisis.includes("kollex") && !ouverts.includes("kollex") ? (
+          <p role="note" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
+            Kollex : l&apos;ouvrir ici ne crée pas le CSE dans Kollex. S&apos;il n&apos;y existe pas encore ({sousDomaine}.{MODULES_EXTERNES.kollex}), la tuile
+            affichera « Ce CSE n&apos;existe pas ».
+          </p>
+        ) : null}
+        <button type="submit" disabled={enCours || inchange} className={cn(classePetitBouton, "w-fit")}>
+          {enCours ? "Enregistrement…" : "Enregistrer les modules"}
+        </button>
+      </form>
+      <p className="mt-2 text-xs text-kl-muted">
+        Un module retiré disparaît aussitôt chez le client ; ses données sont gardées. L&apos;admin du client peut masquer un module ouvert, jamais en ouvrir un.
+      </p>
+      {resultat && !resultat.ok ? <p role="alert" className="mt-2 text-sm text-kl-danger">{resultat.erreur}</p> : null}
+      {resultat?.ok && inchange ? <p role="status" className="mt-2 text-sm">Modules enregistrés.</p> : null}
     </details>
   );
 }
