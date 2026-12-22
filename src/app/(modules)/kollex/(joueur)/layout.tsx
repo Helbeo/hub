@@ -1,4 +1,4 @@
-// Module KOLLEX (K4a) : écrans joueur, réservés aux membres d'un CSE qui a le module actif
+// Écrans joueur de KOLLEX (K4a), réservés aux membres d'un CSE qui a le module actif
 // (admin compris : l'admin joue, décision du 13/12/2026). Tout autre cas → « introuvable »,
 // sans redirection et sans contenu du module. La page et les actions appellent aussi
 // exigerModule / getModuleSession : un layout n'empêche pas la page de s'exécuter.
@@ -19,7 +19,7 @@ import { getTradeStatus } from "@/lib/kollex/trades";
 import { T } from "@/lib/kollex/textes";
 import { exigerModule } from "@/lib/modules";
 
-export default function KollexLayout({ children }: LayoutProps<"/kollex">) {
+export default function KollexJoueurLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<EcranChargement ecran="cse" forme="jeu" />}>
       <Garde>{children}</Garde>
