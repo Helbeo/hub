@@ -201,7 +201,7 @@ export function TearPack({ stage, god, width, scale, reduced, onTap, onCutComple
       data-testid="pack-anchor"
     >
       <div ref={tiltRef} className="relative h-full w-full transition-transform duration-200 ease-out">
-        {/* Halo or diffus ; il pulse à l'ouverture */}
+        {/* Halo diffus ; il pulse à l'ouverture */}
         <motion.div
           aria-hidden
           className="pointer-events-none absolute -inset-x-[80%] -inset-y-[35%]"
@@ -248,7 +248,8 @@ export function TearPack({ stage, god, width, scale, reduced, onTap, onCutComple
         >
           {/* Corps du paquet (sous la déchirure) */}
           <div className="absolute inset-0" style={{ clipPath: shapes.body, WebkitClipPath: shapes.body }} data-testid="pack-body">
-            <PackVisual god={god} className="drop-shadow-[0_18px_22px_color-mix(in_srgb,var(--kl-bg)_70%,transparent)]" />
+            {/* Pas d'ombre portée ici : le clip-path la couperait net le long des côtés pincés. */}
+            <PackVisual god={god} />
           </div>
           {/* Haut du paquet : se soulève pendant le geste, puis s'envole */}
           <motion.div

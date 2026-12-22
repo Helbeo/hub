@@ -79,8 +79,8 @@ export const OPENING_MS = { minShake: 700, god: 1500, tearing: 750, cardIn: 350,
 export const REDUCED_MAX_MS = 120;
 
 // -----------------------------------------------------------------------------
-// Paquet scellé : liseré or 1,5 px, halo or diffus derrière (≈ 22 %).
-// God pack : liseré et halo plus intenses, reflet holo.
+// Paquet scellé : halo bleu diffus derrière, à la couleur du booster.
+// God pack : halo or, plus intense.
 // -----------------------------------------------------------------------------
 /** Halo du paquet : ellipse qui s'éteint AVANT les bords de sa zone (jamais coupée net). */
 export function packHalo(color: string): string {
@@ -89,7 +89,7 @@ export function packHalo(color: string): string {
 
 export const PACK_FX = {
   border: "1.5px",
-  halo: tokenAlpha("--kx-or", 0.22),
+  halo: tokenAlpha("--kx-marque-bleu", 0.3),
   godBorder: "2.5px",
   godHalo: tokenAlpha("--kx-or", 0.5),
 } as const;

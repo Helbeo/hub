@@ -7,6 +7,7 @@
 // le contrôle.
 import { Suspense } from "react";
 import { EcranChargement } from "@/components/squelette";
+import { NomEntreprise } from "@/components/kollex/brand/nom-entreprise";
 import { exigerModule } from "@/lib/modules";
 
 export default function KollexLayout({ children }: LayoutProps<"/kollex">) {
@@ -18,6 +19,7 @@ export default function KollexLayout({ children }: LayoutProps<"/kollex">) {
 }
 
 async function Garde({ children }: { children: React.ReactNode }) {
-  await exigerModule("kollex");
-  return <>{children}</>;
+  const { tenant } = await exigerModule("kollex");
+  // Nom du CSE vérifié par la session : écrit sur ses boosters et ses dos de carte.
+  return <NomEntreprise nom={tenant.name}>{children}</NomEntreprise>;
 }

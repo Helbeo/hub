@@ -110,6 +110,10 @@ test.afterAll(async () => {
 
 test("geste ondulé : le paquet s'ouvre, le bord déchiré reprend le tracé, rien ne trahit les cartes", async () => {
   await ouvrirBonus(page);
+  // Booster bleu au nom de l'entreprise (CSE Démo A) ; un god pack ne devient doré qu'une fois touché.
+  const booster = page.getByTestId("pack-body").locator("svg");
+  await expect(booster).toHaveAttribute("data-visuel", "booster-bleu");
+  await expect(booster).toContainText("DÉMO A");
   await toucher(page);
   await page.waitForURL(/\/kollex\/paquet\/[0-9a-f-]{36}$/); // le tirage a eu lieu au toucher
   const chemin = await dechirer(page);
@@ -122,6 +126,7 @@ test("geste ondulé : le paquet s'ouvre, le bord déchiré reprend le tracé, ri
     const proche = chemin.reduce((best, c) => Math.min(best, Math.hypot(c.x - q.x, c.y - q.y)), Infinity);
     expect(proche).toBeLessThan(0.03);
   }
+  await expect(page.getByTestId("card-stack").locator("svg[data-visuel^=dos-]").first()).toContainText("DÉMO A");
   await toutReveler(page);
 });
 

@@ -30,6 +30,8 @@ type Props = {
   viewportWidth: number;
   reduced: boolean;
   waiting: boolean;
+  /** God pack : dos dorés, les mêmes pour les 5 cartes (le paquet est déjà doré à ce moment). */
+  god: boolean;
   onTap: () => void;
 };
 
@@ -64,7 +66,7 @@ function Thickness({ token }: { token: string }) {
   );
 }
 
-export function CardStack({ mode, cards, rarities, index, flipped, cardWidth, viewportWidth, reduced, waiting, onTap }: Props) {
+export function CardStack({ mode, cards, rarities, index, flipped, cardWidth, viewportWidth, reduced, waiting, god, onTap }: Props) {
   const cardHeight = (cardWidth * 1527) / 1030;
   const spread = Math.min(OPEN.fanSpreadPx, viewportWidth * OPEN.fanSpreadVw);
 
@@ -141,7 +143,7 @@ export function CardStack({ mode, cards, rarities, index, flipped, cardWidth, vi
                   animate={{ opacity: reduced && showFace ? 0 : 1 }}
                   transition={{ duration: sec(REDUCED.transitionMs) }}
                 >
-                  <GameCard variant="back" size="lg" />
+                  <GameCard variant="back" size="lg" god={god} />
                 </motion.div>
                 {/* Face : ajoutée au retournement seulement */}
                 {showFace && card ? (
