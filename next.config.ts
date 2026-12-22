@@ -1,5 +1,17 @@
 import type { NextConfig } from "next";
 
+// Kollex (K4a) : images des cartes, bucket public « kollex-catalogue » du projet Supabase
+// configuré (repris de Kollex). Next.js en produit des tailles réduites et les met en cache.
+function catalogImagePatterns(): URL[] {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) return [];
+  try {
+    return [new URL(`${base.replace(/\/$/, "")}/storage/v1/object/public/kollex-catalogue/**`)];
+  } catch {
+    return [];
+  }
+}
+
 // -----------------------------------------------------------------------------
 // En-têtes de sécurité HTTP (repris de Kollex).
 // CSP : seules l'application elle-même et Supabase (API, temps réel, fichiers)
@@ -56,6 +68,11 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: catalogImagePatterns(),
+    qualities: [75],
+    formats: ["image/avif", "image/webp"],
+  },
   turbopack: {
     rules: {
       "*.css": {

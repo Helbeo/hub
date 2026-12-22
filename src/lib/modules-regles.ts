@@ -26,8 +26,16 @@ export type CodeRubrique = (typeof MODULES_RUBRIQUES)[number];
 export const RUBRIQUES_OFFICIELLES = ["elus", "reunions", "droits"] as const satisfies readonly CodeRubrique[];
 export type CodeRubriqueOfficielle = (typeof RUBRIQUES_OFFICIELLES)[number];
 
+/**
+ * Modules en cours d'intégration (K4, 21/12/2026) : leurs pages existent dans le HUB, gardées
+ * comme les autres (`/kollex`), mais leur tuile reste celle de MODULES_EXTERNES jusqu'au
+ * branchement (K6, docs/phases/plan-k4.md).
+ */
+export const MODULES_EN_PREPARATION = ["kollex"] as const;
+export type CodeEnPreparation = (typeof MODULES_EN_PREPARATION)[number];
+
 /** Modules qui ont une page dans l'application (garde exigerModule). */
-export type CodeModule = CodeApplication | CodeRubrique;
+export type CodeModule = CodeApplication | CodeRubrique | CodeEnPreparation;
 
 /**
  * Modules hébergés hors du HUB : leur tuile ouvre, dans un nouvel onglet, le site du

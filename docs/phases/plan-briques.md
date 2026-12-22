@@ -13,7 +13,7 @@ L'administrateur d'un client doit pouvoir activer ou désactiver les briques de 
   - journal : `enable_module`, `suspend_module`, `resume_module` (super-admin), `hide_module`, `show_module` (admin).
 - **Console** (`admin.<domaine>`) : « Modifier les modules » sur chaque client.
 - **Espace client** : page `/admin/briques`, lien « Briques » de l'administration.
-- Tests : `41_briques.test.sql`, `tests/unit/modules.test.ts`, `tests/e2e/25-briques.spec.ts`.
+- Tests : `41_briques.test.sql`, `tests/unit/modules.test.ts`, `tests/e2e/26-briques.spec.ts`.
 
 ## Isolation et Kollex
 - L'admin n'agit que sur son CSE, déduit de son compte ; aucune écriture directe sur `org_modules`.

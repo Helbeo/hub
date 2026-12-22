@@ -48,7 +48,7 @@ test("super-admin ouvre une brique, l'admin du client la masque et la réaffiche
   await expect(carte.getByRole("status")).toHaveText("Modules enregistrés.");
   await expect(carte.getByTestId("modules-client")).toContainText("Jargo");
   await expect(carte.getByRole("checkbox", { name: "Jargo" })).toBeChecked();
-  await capturer(sup, "25-console-modules");
+  await capturer(sup, "26-console-modules");
 
   await membre.goto(A);
   await expect(noms.filter({ hasText: "Jargo" })).toHaveCount(1);
@@ -57,7 +57,7 @@ test("super-admin ouvre une brique, l'admin du client la masque et la réaffiche
   await admin.reload();
   await admin.getByRole("button", { name: "Masquer Jargo" }).click();
   await expect(brique(admin, "jargo").getByTestId("etat-brique")).toHaveText("Masquée");
-  await capturer(admin, "25-admin-briques");
+  await capturer(admin, "26-admin-briques");
   await membre.reload();
   await expect(noms.filter({ hasText: "Sondages" })).toHaveCount(1);
   await expect(noms.filter({ hasText: "Jargo" })).toHaveCount(0);
