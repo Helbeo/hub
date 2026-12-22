@@ -39,7 +39,7 @@ async function ProfileContent() {
 
   // Sur ordinateur : identité, chiffres et vitrine à gauche ; badges à droite.
   return (
-    <EcranFrais renduA={renduA} attente={<Squelette forme="jeu" />}>
+    <EcranFrais renduA={renduA} attente={<Squelette />}>
       <div
         className="mx-auto flex w-full max-w-md flex-col gap-5 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-x-12"
         data-testid="profile"
@@ -125,7 +125,7 @@ async function ProfileContent() {
 
 export default function PageProfil() {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette />}>
       <ProfileContent />
     </Suspense>
   );

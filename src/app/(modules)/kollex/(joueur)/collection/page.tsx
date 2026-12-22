@@ -22,7 +22,7 @@ async function CollectionContent() {
   const [res, rarities, locked] = await Promise.all([getCollection(), getRarities(), getLockedCards()]);
   if ("error" in res) return <p role="alert" className="text-sm font-medium text-kl-danger">{res.error}</p>;
   return (
-    <EcranFrais renduA={renduA} attente={<Squelette forme="jeu" />}>
+    <EcranFrais renduA={renduA} attente={<Squelette />}>
       <div className="flex flex-col gap-4">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <ScreenTitle>{T.collection.titre}</ScreenTitle>
@@ -39,7 +39,7 @@ async function CollectionContent() {
 
 export default function PageCollection() {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette />}>
       <CollectionContent />
     </Suspense>
   );

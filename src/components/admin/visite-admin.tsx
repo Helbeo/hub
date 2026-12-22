@@ -51,7 +51,7 @@ function useGarde() {
   return useSyncExternalStore(abonner, lire, () => SERVEUR);
 }
 
-type Zone = { top: number; left: number; width: number; height: number };
+export type Zone = { top: number; left: number; width: number; height: number };
 
 /** Position de l'élément mis en lumière, suivie au redimensionnement et au défilement. */
 function useZone(cible: string | null): Zone | null {
@@ -215,7 +215,7 @@ const LARGEUR = 380;
 const HAUTEUR = 280;
 
 /** Variables de position de la carte (ordinateur) : sous la zone, ou au-dessus si elle est basse. */
-function placer(z: Zone): React.CSSProperties {
+export function placer(z: Zone): React.CSSProperties {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const gauche = Math.max(16, Math.min(z.left + z.width / 2 - LARGEUR / 2, vw - LARGEUR - 16));

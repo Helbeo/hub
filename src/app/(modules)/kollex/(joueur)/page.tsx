@@ -45,7 +45,7 @@ async function HomeContent() {
   const rise = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
   return (
-    <EcranFrais renduA={renduA} attente={<Squelette forme="jeu" />}>
+    <EcranFrais renduA={renduA} attente={<Squelette forme="kollex" />}>
       <div className="mx-auto flex w-full max-w-md flex-col gap-6 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-x-12 lg:gap-y-8">
         {/* Sur ordinateur : paquet du jour à gauche, le reste à droite, le tout centré en hauteur. */}
         <div className="flex flex-col gap-6">
@@ -182,7 +182,7 @@ async function HomeContent() {
 
 export default function PageKollex() {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette forme="kollex" />}>
       <HomeContent />
     </Suspense>
   );

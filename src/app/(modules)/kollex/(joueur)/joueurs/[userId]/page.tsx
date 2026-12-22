@@ -100,7 +100,7 @@ async function PlayerContent({ params }: PageProps<"/kollex/joueurs/[userId]">) 
 
 export default function PageJoueur(props: PageProps<"/kollex/joueurs/[userId]">) {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette />}>
       <PlayerContent {...props} />
     </Suspense>
   );

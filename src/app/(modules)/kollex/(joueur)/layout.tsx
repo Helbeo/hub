@@ -3,9 +3,10 @@
 // sans redirection et sans contenu du module. La page et les actions appellent aussi
 // exigerModule / getModuleSession : un layout n'empêche pas la page de s'exécuter.
 // Arrivée du joueur (record_login : série, quête « Se connecter », jeton du jour) ; jeu pas
-// encore lancé → écran d'attente, sans menu ; sinon, menu du jeu et pop-up des badges gagnés
+// encore lancé → écran d'attente, sans menu (l'admin y trouve le bouton de lancement) ; sinon, menu du jeu et pop-up des badges gagnés
 // pas encore vus, cloche des notifications (K4b). Pas de métadonnées propres : elles partiraient avant le contrôle.
 import { Suspense } from "react";
+import Link from "next/link";
 import { Hourglass } from "lucide-react";
 import { EcranChargement } from "@/components/squelette";
 import { CadreKollex } from "@/components/kollex/cadre-kollex";
@@ -18,10 +19,12 @@ import { getUnreadCount } from "@/lib/kollex/notifications";
 import { getTradeStatus } from "@/lib/kollex/trades";
 import { T } from "@/lib/kollex/textes";
 import { exigerModule } from "@/lib/modules";
+import { estAdminDuCse } from "@/lib/session-state";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function KollexJoueurLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<EcranChargement ecran="cse" forme="jeu" />}>
+    <Suspense fallback={<EcranChargement ecran="cse" forme="kollex" />}>
       <Garde>{children}</Garde>
     </Suspense>
   );
@@ -41,9 +44,14 @@ async function Garde({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex flex-col gap-3">
             <Caption className="text-[15px]">{T.accueil.bonjour(session.membership.display_name)}</Caption>
-            <ScreenTitle>{T.attente.titre}</ScreenTitle>
-            <p className="mx-auto max-w-sm text-kl-text-2">{T.attente.texte}</p>
+            <ScreenTitle>{estAdminDuCse(session) ? T.attente.titreAdmin : T.attente.titre}</ScreenTitle>
+            <p className="mx-auto max-w-sm text-kl-text-2">{estAdminDuCse(session) ? T.attente.texteAdmin : T.attente.texte}</p>
           </div>
+          {estAdminDuCse(session) && (
+            <Link href="/kollex/admin/lancement?visite=1" data-testid="waiting-launch" className={buttonVariants({ size: "lg" })}>
+              {T.attente.lancer}
+            </Link>
+          )}
         </div>
       </CadreKollex>
     );
