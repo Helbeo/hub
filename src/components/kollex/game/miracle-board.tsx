@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { pickAction } from "@/app/(modules)/kollex/actions";
+import { signalerModification } from "@/components/kollex/ecran-frais";
 import { GameCard } from "@/components/kollex/game/game-card";
 import { RarityChip } from "@/components/kollex/ui/rarity-chip";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -87,6 +88,7 @@ function Board({ offer, rarities, bonusPoints }: { offer: MiracleOffer; rarities
       setPhase("error");
       return;
     }
+    signalerModification();
     setPicked(res.card);
     setPhase("flip");
     await wait(t(1100));

@@ -1,13 +1,14 @@
 "use client";
 
 // Compte à rebours jusqu'à une heure donnée par le serveur (minuit, heure de Paris).
-// Référence : l'heure du serveur incluse dans la page (dans le HUB, les pages du jeu ne sont
-// jamais servies depuis un cache du navigateur : pas de mesure par /heure comme dans Kollex).
+// Référence : l'heure du serveur incluse dans les pages. Un écran peut venir de la mémoire du
+// navigateur : on garde la mesure la plus juste (src/lib/kollex/fraicheur.ts).
 // L'horloge du téléphone, même déréglée, n'est donc pas utilisée telle quelle.
 // À zéro, la page est rechargée pour afficher le nouveau paquet.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { pageClockOffset, remainingMs, shouldRefresh } from "@/lib/kollex/countdown";
+import { remainingMs, shouldRefresh } from "@/lib/kollex/countdown";
+import { horloge } from "@/lib/kollex/fraicheur";
 import { formatRemaining } from "@/lib/kollex/paris-time";
 import { T } from "@/lib/kollex/textes";
 
@@ -28,7 +29,7 @@ export function Countdown({ target, serverNow, text }: { target: string; serverN
   const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
-    const offset = pageClockOffset(serverNow, Date.now());
+    const offset = horloge.observer(serverNow, Date.now());
     const tick = () => {
       const now = Date.now();
       const left = remainingMs(target, now, offset);

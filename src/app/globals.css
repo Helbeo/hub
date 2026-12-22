@@ -281,6 +281,14 @@
   .visite-lumiere { transition: none; }
 }
 
+/* Silhouette de chargement : n'apparaît qu'après 200 ms (pas de clignotement si la page est rapide). */
+@keyframes squelette-apparait {
+  from { opacity: 0; }
+}
+@utility squelette-differe {
+  animation: squelette-apparait 200ms ease-out 200ms both;
+}
+
 /* Module KOLLEX (K4a), repris de src/app/globals.css de Kollex : « Écrin enrichi » (halo,
    panneaux en avant, apparition en cascade) et boucles de l'ouverture du paquet. */
 @utility kl-ambient {
@@ -295,14 +303,14 @@
 @utility kl-panel-edge {
   box-shadow: var(--kl-panel-edge);
 }
-/* Apparition en cascade : style={{ "--i": n }} pour décaler (50 ms par rang). */
+/* Apparition en cascade : style={{ "--i": n }} pour décaler (20 ms par rang) ; courte, car rejouée à chaque onglet. */
 @keyframes kl-rise {
   from { opacity: 0; transform: translateY(var(--kl-rise-distance)); }
   to { opacity: 1; transform: none; }
 }
 @utility kl-rise {
-  animation: kl-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 50ms);
+  animation: kl-rise 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 20ms);
 }
 @utility kl-lift {
   transition: transform 200ms ease-out;

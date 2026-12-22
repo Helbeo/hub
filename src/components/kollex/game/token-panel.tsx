@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { redeemAction } from "@/app/(modules)/kollex/actions";
+import { signalerModification } from "@/components/kollex/ecran-frais";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/kollex/ui/card";
 import { ProgressBar } from "@/components/kollex/ui/progress-bar";
@@ -27,6 +28,7 @@ export function TokenPanel({ balance, perPack }: { balance: number; perPack: num
       setBusy(false);
       return;
     }
+    signalerModification();
     router.push(`/kollex/paquet/ouvrir?bonus=${res.grantId}`);
   }
 

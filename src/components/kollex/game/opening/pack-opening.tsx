@@ -12,6 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { signalerModification } from "@/components/kollex/ecran-frais";
 import { openPackAction } from "@/app/(modules)/kollex/actions";
 import { BadgePopup } from "@/components/kollex/game/badge-popup";
 import { preloadCardImage } from "@/components/kollex/game/game-card";
@@ -139,6 +140,7 @@ export function PackOpening({ grantId, rarities, music = true }: { grantId: stri
         setPhase("error");
         return;
       }
+      signalerModification();
       // Le paquet est enregistré : un rechargement mène désormais au récapitulatif.
       window.history.replaceState(null, "", `/kollex/paquet/${res.pack.pack_id}`);
       res.pack.cards.forEach((c) => {

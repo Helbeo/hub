@@ -11,7 +11,8 @@ import { ArrowLeftRight, House, LibraryBig, Sparkles, Trophy, UserRound } from "
 import { cn } from "@/lib/utils";
 import { T } from "@/lib/kollex/textes";
 
-// prefetch : pages préparées à l'avance avec leurs données (retouche 10, option B). Jamais la
+// prefetch : pages préparées à l'avance avec leurs données (écrans en "use cache: private",
+// docs/phases/plan-kollex-fluidite.md). Jamais la
 // pioche miracle : sa première lecture fixe les paquets proposés pour la journée (règle du jeu).
 const NO_PREFETCH = new Set(["/kollex/pioche"]);
 

@@ -229,7 +229,7 @@ export function CollectionView({
                     count={c.copies}
                   />
                 ) : (
-                  <GameCard variant="silhouette" card={{ number: c.number, name: "", image_path: null, rarity_id: c.rarity_id }} rarity={byId.get(c.rarity_id)} />
+                  <GameCard variant="silhouette" className="[content-visibility:auto]" card={{ number: c.number, name: "", image_path: null, rarity_id: c.rarity_id }} rarity={byId.get(c.rarity_id)} />
                 )}
                 {lockedById.has(c.card_id) ? (
                   <span className="absolute left-1 top-1 z-10 flex items-center gap-0.5 rounded-kl-pill bg-kl-surface-2 px-1.5 py-0.5 text-[12px] font-semibold text-kl-text-2" data-testid="locked-badge">

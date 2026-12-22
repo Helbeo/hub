@@ -71,7 +71,10 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: catalogImagePatterns(),
     qualities: [75],
-    formats: ["image/avif", "image/webp"],
+    // WebP seulement : l'AVIF est bien plus lent à produire à la première demande. Une image
+    // réduite est gardée 7 jours (une carte remplacée à la même adresse met ce délai à changer).
+    formats: ["image/webp"],
+    minimumCacheTTL: 7 * 24 * 3600,
   },
   turbopack: {
     rules: {
