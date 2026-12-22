@@ -1,7 +1,7 @@
 "use server";
 
-// Espace de la plateforme (admin.<domaine>, migrations 22 et 25) : création d'un client,
-// nouvelle invitation de son premier admin et suppression d'un client. Chaque action vérifie d'abord que la session est celle d'un super-admin
+// Espace de la plateforme (admin.<domaine>, migrations 22, 25 et 43) : création d'un client,
+// nouvelle invitation de son premier admin, modules ouverts et suppression d'un client. Chaque action vérifie d'abord que la session est celle d'un super-admin
 // (une action est appelable sans passer par le layout), puis appelle une fonction de la
 // base qui revérifie tout (super-admin, règles, tout ou rien) et journalise.
 import { refresh } from "next/cache";
@@ -88,6 +88,20 @@ export async function reinviterAdmin(_precedent: ResultatInvitation, formData: F
   await envoyerEmailInvitation(sousDomaine, email);
   refresh();
   return { ok: true, message: `Invitation créée pour ${email}, valable jusqu'au ${dateLongue((data as { expires_at: string }).expires_at)}. Un e-mail de connexion lui est envoyé.` };
+}
+
+export type ResultatModules = { ok: true } | { ok: false; erreur: string } | null;
+
+/** Modules ouverts à un client existant (migration 43) : la liste cochée remplace la précédente. */
+export async function enregistrerModules(_precedent: ResultatModules, formData: FormData): Promise<ResultatModules> {
+  if (!(await getSuperAdminSession())) return { ok: false, erreur: REFUS };
+  const { error } = await (await createClient()).rpc("set_client_modules", {
+    p_subdomain: String(formData.get("sous_domaine") ?? ""),
+    p_modules: formData.getAll("modules").filter((m): m is string => typeof m === "string"),
+  });
+  if (error) return { ok: false, erreur: messageErreurBase(error) };
+  refresh();
+  return { ok: true };
 }
 
 async function creerKollex(sousDomaine: string, nom: string, emailAdmin: string, domaines: string[]): Promise<ResultatKollex> {

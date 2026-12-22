@@ -56,15 +56,15 @@ export function lienExterne(code: CodeModuleExterne, subdomain: string): `https:
 }
 
 /** Ligne de platform.org_modules lue sous RLS (membres de leur CSE), avec le nom du catalogue. */
-export type LigneModule = { module: string; disabled_at: string | null; modules: { name: string } | null };
+export type LigneModule = { module: string; disabled_at: string | null; hidden_at: string | null; modules: { name: string } | null };
 
 export type Tuile =
   | { code: CodeApplication; nom: string; href: `/${CodeApplication}`; externe: false }
   | { code: CodeModuleExterne; nom: string; href: `https://${string}`; externe: true };
 
-/** Vrai si le module est activé pour le CSE et non suspendu (même règle que platform_private.module_enabled). */
+/** Vrai si le module est ouvert au CSE et non masqué par son admin (même règle que platform_private.module_enabled). */
 export function moduleActif(lignes: readonly LigneModule[], code: CodeModule | CodeModuleExterne): boolean {
-  return lignes.some((l) => l.module === code && l.disabled_at === null);
+  return lignes.some((l) => l.module === code && l.disabled_at === null && l.hidden_at === null);
 }
 
 /**
@@ -88,4 +88,15 @@ export function tuilesModules(lignes: readonly LigneModule[], subdomain: string)
 /** Rubriques de l'espace « Votre CSE » actives pour le CSE, dans l'ordre de RUBRIQUES_OFFICIELLES. */
 export function rubriquesOfficielles(lignes: readonly LigneModule[]): CodeRubriqueOfficielle[] {
   return RUBRIQUES_OFFICIELLES.filter((code) => moduleActif(lignes, code));
+}
+
+/** Brique ouverte au client par la plateforme, affichée ou masquée par l'admin (/admin/briques, migration 43). */
+export type Brique = { code: string; nom: string; visible: boolean };
+
+/** Briques ouvertes au CSE, par ordre alphabétique ; une brique fermée par la plateforme n'y figure pas. */
+export function briquesOuvertes(lignes: readonly LigneModule[]): Brique[] {
+  return lignes
+    .filter((l) => l.disabled_at === null)
+    .map((l) => ({ code: l.module, nom: l.modules?.name ?? l.module, visible: l.hidden_at === null }))
+    .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 }
