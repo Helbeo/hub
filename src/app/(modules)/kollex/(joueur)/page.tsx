@@ -174,7 +174,7 @@ async function HomeContent() {
 
 export default function PageKollex() {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette forme="kollex" />}>
       <HomeContent />
     </Suspense>
   );

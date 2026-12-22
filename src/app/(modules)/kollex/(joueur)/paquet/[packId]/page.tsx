@@ -26,7 +26,7 @@ async function Contenu({ params }: PageProps<"/kollex/paquet/[packId]">) {
 
 export default function PagePaquet(props: PageProps<"/kollex/paquet/[packId]">) {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette forme="kollex" />}>
       <Contenu {...props} />
     </Suspense>
   );

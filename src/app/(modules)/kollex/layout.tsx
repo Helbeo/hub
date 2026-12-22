@@ -11,7 +11,7 @@ import { exigerModule } from "@/lib/modules";
 
 export default function KollexLayout({ children }: LayoutProps<"/kollex">) {
   return (
-    <Suspense fallback={<EcranChargement ecran="cse" forme="jeu" />}>
+    <Suspense fallback={<EcranChargement ecran="cse" forme="kollex" />}>
       <Garde>{children}</Garde>
     </Suspense>
   );

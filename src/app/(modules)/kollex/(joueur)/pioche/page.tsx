@@ -70,7 +70,7 @@ async function MiracleContent() {
 
 export default function PagePioche() {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette forme="kollex" />}>
       <MiracleContent />
     </Suspense>
   );

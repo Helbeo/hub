@@ -21,7 +21,7 @@ import { exigerModule } from "@/lib/modules";
 
 export default function KollexJoueurLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<EcranChargement ecran="cse" forme="jeu" />}>
+    <Suspense fallback={<EcranChargement ecran="cse" forme="kollex" />}>
       <Garde>{children}</Garde>
     </Suspense>
   );

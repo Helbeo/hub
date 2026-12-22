@@ -117,7 +117,7 @@ async function ProfileContent() {
 
 export default function PageProfil() {
   return (
-    <Suspense fallback={<Squelette forme="jeu" />}>
+    <Suspense fallback={<Squelette />}>
       <ProfileContent />
     </Suspense>
   );
