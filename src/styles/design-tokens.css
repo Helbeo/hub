@@ -212,6 +212,16 @@
   --kx-sur-or: #10131B;
   --kx-or-doux: #FFF6DF;
 
+  /* Booster et dos de carte (images de Lucas, 22/12/2026) : nom de l'entreprise, arcs, lueur. */
+  --kx-marque-texte: #F4F6FB;
+  --kx-marque-ombre: #000000;
+  --kx-marque-bleu: #1E8CF5;
+  --kx-marque-bleu-clair: #7FD8FF;
+  --kx-marque-bleu-fonce: #0B4FD0;
+  --kx-marque-dore: #F2AE2E;
+  --kx-marque-dore-clair: #FFDD7A;
+  --kx-marque-dore-fonce: #C57F12;
+
   --kl-rarity-common: #A9B0BE;
   --kl-rarity-uncommon: #4CC38A;
   --kl-rarity-rare: #4D8EF7;

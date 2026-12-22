@@ -9,6 +9,7 @@
 // Le god pack devient doré pendant l'approche, dès que la base l'a dit.
 // « Passer » mène au récapitulatif à tout moment. Réglages : src/lib/opening/config.ts.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { preload } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -20,6 +21,7 @@ import { PackRecap } from "@/components/kollex/game/pack-recap";
 import { RarityChip } from "@/components/kollex/ui/rarity-chip";
 import { StatusChip } from "@/components/kollex/ui/status-chip";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { BRAND } from "@/lib/kollex/brand";
 import type { Rarity } from "@/lib/kollex/cards";
 import type { PackSummary, UnseenBadge } from "@/lib/kollex/game-data";
 import { APPROACH, GOD, OPEN, OPEN_PARTICLE_TOKENS, REDUCED, REVEAL, SEALED, effectFor } from "@/lib/kollex/opening/config";
@@ -266,6 +268,11 @@ export function PackOpening({ grantId, rarities, music = true }: { grantId: stri
     );
   }
 
+  // Images dorées chargées d'avance pour TOUS les paquets : aucun blanc au passage à l'or, et rien
+  // n'indique un god pack avant la réponse de la base.
+  preload(BRAND.pack.imageGod, { as: "image" });
+  preload(BRAND.cardBack.imageGod, { as: "image" });
+
   const god = Boolean(result?.pack.is_god);
   const showPack = view !== "cards";
   const sealed = view === "sealed";
@@ -357,6 +364,7 @@ export function PackOpening({ grantId, rarities, music = true }: { grantId: stri
               viewportWidth={vp.w}
               reduced={reduced}
               waiting={view === "opening" && stackReady && !result}
+              god={god}
               onTap={onCardTap}
             />
           </div>

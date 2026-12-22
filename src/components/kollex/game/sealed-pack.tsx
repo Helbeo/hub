@@ -1,6 +1,5 @@
 // Paquet scellé : dessin de la marque (src/lib/brand.ts), affiché en ligne.
-// DA (docs/DESIGN.md §7) : lueur or diffuse derrière ; god pack : halo plus intense (son dessin
-// porte déjà le liseré renforcé et le reflet holo). Réglages dans src/lib/card-fx.ts (PACK_FX).
+// Lueur bleue diffuse derrière ; god pack : lueur or, plus intense. Réglages dans src/lib/card-fx.ts (PACK_FX).
 // Purement décoratif : le contenu du paquet n'est tiré qu'à l'ouverture.
 import { PackVisual } from "@/components/kollex/brand/pack-visual";
 import { PACK_FX, packHalo } from "@/lib/kollex/card-fx";
@@ -15,7 +14,7 @@ export function SealedPack({ gold = false, className }: { gold?: boolean; classN
       className={cn("relative aspect-[3/5] w-full select-none", className)}
       data-gold={gold || undefined}
     >
-      {/* Halo or diffus derrière le paquet */}
+      {/* Halo diffus derrière le paquet */}
       <div
         aria-hidden
         className="pointer-events-none absolute -inset-x-[60%] -inset-y-[25%] transition-opacity duration-500"

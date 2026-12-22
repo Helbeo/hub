@@ -7,13 +7,10 @@ export const PRODUIT = "Kollex"; // nom provisoire n° 2 (phase 3.7)
 export const T = {
   produit: PRODUIT,
 
-  // Textes des visuels de marque (dos de carte, paquet) : src/components/brand/art (générés).
+  // Textes des visuels de marque (paquet) : src/components/kollex/brand.
   marque: {
-    monogramme: PRODUIT.charAt(0),
-    dosSousTitre: "CARTES DE COLLECTION",
-    paquetSousTitre: "PAQUET DU JOUR",
-    godSousTitre: "PAQUET EXCEPTIONNEL",
-    cinqCartes: "5 CARTES",
+    booster: "BOOSTER",
+    cinqCartes: "• 5 CARTES •",
     dos: "Dos de carte",
     paquet: "Paquet du jour",
     godPack: "God pack",

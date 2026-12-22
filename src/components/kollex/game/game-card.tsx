@@ -27,6 +27,8 @@ type Props = {
   isNew?: boolean;
   /** Charger l'image en priorité (carte visible dès l'arrivée). */
   preload?: boolean;
+  /** Dos doré (variant "back") : cartes d'un god pack déjà ouvert. */
+  god?: boolean;
   className?: string;
 };
 
@@ -69,7 +71,7 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-export function GameCard({ variant = "owned", card, rarity, size = "sm", count, isNew, preload, className }: Props) {
+export function GameCard({ variant = "owned", card, rarity, size = "sm", count, isNew, preload, god, className }: Props) {
   const frame = "relative isolate w-full select-none [aspect-ratio:1030/1527]";
 
   if (variant === "silhouette") {
@@ -102,10 +104,10 @@ export function GameCard({ variant = "owned", card, rarity, size = "sm", count, 
         role="img"
         aria-label={T.carte.dos}
         data-variant="back"
-        // Dos de carte de la marque (src/lib/brand.ts), identique pour toutes les raretés.
+        // Dos de carte de la marque (src/lib/kollex/brand.ts), identique pour toutes les raretés.
         className={cn(frame, RADIUS[size], "overflow-hidden shadow-kl-card", className)}
       >
-        <CardBack />
+        <CardBack god={god} />
       </div>
     );
   }
@@ -113,7 +115,7 @@ export function GameCard({ variant = "owned", card, rarity, size = "sm", count, 
   return <OwnedCard card={card} rarity={rarity} size={size} count={count} isNew={isNew} preload={preload} className={cn(frame, RADIUS[size], className)} />;
 }
 
-function OwnedCard({ card, rarity, size, count, isNew, preload, className }: Omit<Props, "variant"> & { size: "sm" | "lg" }) {
+function OwnedCard({ card, rarity, size, count, isNew, preload, className }: Omit<Props, "variant" | "god"> & { size: "sm" | "lg" }) {
   const ref = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const reduced = usePrefersReducedMotion();
