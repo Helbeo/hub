@@ -1,6 +1,6 @@
 // /kollex/joueurs/[userId] (K4b) : fiche d'un collègue, reprise de Kollex. Score, rang, badges
 // obtenus, vitrine et collection. Badge secret que je n'ai pas : « Badge secret », sans nom ni
-// icône (la base les cache). « Proposer un échange » arrive avec les échanges (K4c).
+// icône (la base les cache). « Proposer un échange » sur ses cartes si les échanges sont ouverts (K4c).
 // Joueur inconnu ou d'un autre CSE : message de la base (get_collection), rien n'est révélé.
 import { Suspense } from "react";
 import Link from "next/link";
@@ -13,7 +13,8 @@ import { BadgeIcon } from "@/components/kollex/ui/badge-icon";
 import { Overline, ScreenTitle } from "@/components/kollex/ui/typography";
 import { buttonVariants } from "@/components/ui/button";
 import { Squelette } from "@/components/squelette";
-import { getBadgeCounts, getCollection, getLeaderboard, getLockedCards, getPlayerBadges, getRarities } from "@/lib/kollex/game-data";
+import { getBadgeCounts, getCollection, getLeaderboard, getLockedCards, getPlayerBadges, getRarities, getToday } from "@/lib/kollex/game-data";
+import { getTradeStatus } from "@/lib/kollex/trades";
 import { formatDateParis } from "@/lib/kollex/paris-time";
 import { T } from "@/lib/kollex/textes";
 import { exigerModule } from "@/lib/modules";
@@ -42,7 +43,10 @@ async function PlayerContent({ params }: PageProps<"/kollex/joueurs/[userId]">) 
   }
   const c = res.collection;
   const row = board.find((r) => r.user_id === userId);
-  const [badges, locked] = await Promise.all([getPlayerBadges(session, userId), getLockedCards(userId)]);
+  const [badges, locked, status, today] = await Promise.all([getPlayerBadges(session, userId), getLockedCards(userId), getTradeStatus(), getToday()]);
+  const trade = !c.user.is_me && status
+    ? { ownerId: userId, enabled: status.trades_enabled, nextOfferAt: status.next_offer_at, serverNow: today.server_now }
+    : undefined;
 
   return (
     <div className="flex flex-col gap-5" data-testid="player-profile">
@@ -88,7 +92,7 @@ async function PlayerContent({ params }: PageProps<"/kollex/joueurs/[userId]">) 
 
       <section id="collection" className="flex scroll-mt-4 flex-col gap-2">
         <Overline as="h2">{T.collection.titreDe(c.user.display_name)}</Overline>
-        <CollectionView collection={c} rarities={rarities} locked={locked} />
+        <CollectionView collection={c} rarities={rarities} locked={locked} trade={trade} />
       </section>
     </div>
   );

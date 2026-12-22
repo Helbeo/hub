@@ -322,3 +322,21 @@ export async function getLockedCards(userId?: string): Promise<LockedCard[]> {
   const { data, error } = await (await kollex()).rpc("get_locked_cards", userId ? { p_user: userId } : {});
   return error ? [] : ((data ?? []) as LockedCard[]);
 }
+
+// -----------------------------------------------------------------------------
+// K4c : pioche miracle
+// -----------------------------------------------------------------------------
+
+export type MiracleCard = { position: number; card_id: string; number: string; name: string; rarity_id: number; image_path: string | null };
+export type MiracleOffer = {
+  paris_day: string;
+  already_picked: boolean;
+  packs: { pack_id: string; owner_id: string; owner_name: string; cards: MiracleCard[] }[];
+};
+
+/** Paquets de collègues proposés aujourd'hui (miracle_offer), ou le message d'erreur de la base. */
+export async function getMiracleOffer(): Promise<{ offer: MiracleOffer } | { error: string }> {
+  const { data, error } = await (await kollex()).rpc("miracle_offer");
+  if (error) return { error: error.message };
+  return { offer: data as MiracleOffer };
+}

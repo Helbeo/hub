@@ -132,6 +132,23 @@ select o.id, c.number, c.name, c.category, '[{"icon": null, "name": null, "text"
 insert into kollex.org_state (org_id, launched_at)
 select id, now() - interval '1 day' from platform.organizations where subdomain = 'demo-a';
 
+-- K4c : une carte Commune offerte à l'admin (CSE-001) et une au membre (CSE-002), pour un
+-- échange certain dans tests/e2e/27-kollex-echanges.spec.ts (même rareté, chacun la sienne).
+with dons (email, number) as (values ('admin@demo-a.test', 'CSE-001'), ('membre@demo-a.test', 'CSE-002')),
+cible as (
+  select m.org_id, m.user_id, c.id as card_id
+    from dons d
+    join auth.users u on u.email = d.email
+    join platform.memberships m on m.user_id = u.id
+    join kollex.cards c on c.org_id = m.org_id and c.number = d.number
+), instances as (
+  insert into kollex.card_instances (org_id, card_id, owner_id, origin)
+  select org_id, card_id, user_id, 'admin' from cible
+  returning org_id, owner_id, card_id
+)
+insert into kollex.first_acquisitions (org_id, user_id, card_id, first_at, reason)
+select org_id, owner_id, card_id, now() - interval '1 hour', 'admin' from instances;
+
 -- -----------------------------------------------------------------------------
 -- PRONOS (P4a) : catalogue fictif et un concours ouvert sur demo-a, pour les tests de
 -- bout en bout (dates relatives au moment du seed). Intitulés génériques seulement.
