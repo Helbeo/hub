@@ -188,7 +188,7 @@ function Formulaire({
             </label>
           ))}
         </div>
-        <p className="text-xs text-kl-muted">Les applications ouvertes aux salariés. Modifiable plus tard.</p>
+        <p className="text-xs text-kl-muted">Les applications ouvertes au client. Modifiable plus tard dans « Clients » ; son admin choisit lesquelles afficher aux salariés.</p>
         {choisis.includes("kollex") ? (
           kollexAuto ? (
             <p role="note" data-testid="kollex-auto" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">

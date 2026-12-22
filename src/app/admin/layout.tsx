@@ -41,6 +41,7 @@ async function Garde({ children }: { children: React.ReactNode }) {
   const liens = [
     { href: "/admin/invitations", libelle: "Invitations" },
     { href: "/admin/membres", libelle: "Membres" },
+    { href: "/admin/briques", libelle: "Briques" },
     { href: "/admin/annonce", libelle: "Message" },
     { href: "/admin/evenements", libelle: "Événements" },
     ...(avantages ? [{ href: "/admin/avantages", libelle: "Avantages" }] : []),
