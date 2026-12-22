@@ -20,3 +20,9 @@ Manquaient, ajoutés ici :
 ## 3. Recette manuelle
 
 Document de recette pour Lucas et Antoine, sur demo-a de hub-dev (comptes du script de démo du HUB) : lien dans le fil du projet.
+
+## 4. Retours de recette de Lucas (22/12/2026)
+
+- **Chargement de Kollex** : la silhouette affichée était celle de JARGO (grille et clavier). Nouvelle forme `kollex` dans `src/components/squelette.tsx` (salutation, paquet scellé, bouton, quêtes) ; collection, profil et fiche d'un joueur prennent la forme liste. Contrôle : `tests/unit/kollex-squelette.test.ts`.
+- **« Ton CSE prépare le jeu »** chez un client neuf : normal, le jeu n'est pas lancé. Le message reste pour les membres ; l'admin voit « Lancez d'abord le jeu » et « Commencer la visite », qui ouvre une visite guidée de la page de lancement (`?visite=1` : page, vérifications, catalogue, invitations, bouton de lancement). Même aspect que la visite de l'administration ; rien n'est retenu en base. Seed : nouveau CSE `demo-c` (Kollex actif, jeu non lancé, un admin et un membre). Test : `32-kollex-attente`.
+- **Tableau de bord `/kollex/admin`** refait (« moche et pas moderne ») : bandeau d'état avec l'appel au lancement, chiffres clés, cartes tirables par rareté, accès en cartes à chaque écran de gestion, dernières actions du journal.
