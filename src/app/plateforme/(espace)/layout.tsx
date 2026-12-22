@@ -13,7 +13,7 @@ import { exigerSuperAdmin } from "@/lib/super-admin";
 const LIENS = [
   { href: "/", libelle: "Clients" },
   { href: "/nouveau", libelle: "Nouveau client" },
-  { href: "/pronos", libelle: "Scores PRONOS" },
+  { href: "/pronos", libelle: "Calendrier PRONOS" },
 ];
 
 export default function EspacePlateformeLayout({ children }: { children: React.ReactNode }) {

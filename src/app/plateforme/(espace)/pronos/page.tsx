@@ -1,12 +1,12 @@
 // admin.<domaine>/pronos (P6, déplacé dans la console le 21/12/2026) : catalogue des
-// compétitions, avec le nombre de matchs dont le résultat est attendu. Super-admins seulement.
+// compétitions (dates, équipes, reports). Aucun score : ils sont chez chaque client. Super-admins seulement.
 import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { classeTitre } from "@/components/ecran-cse";
 import { dateLongue } from "@/lib/invitations";
 import { exigerSuperAdmin } from "@/lib/super-admin";
-import { lireCompetitionsEditeur, lireNombresASaisir } from "@/lib/pronos-editeur";
+import { lireCompetitionsEditeur } from "@/lib/pronos-editeur";
 import { Squelette } from "@/components/squelette";
 
 export default function PageEditeur() {
@@ -19,42 +19,32 @@ export default function PageEditeur() {
 
 async function Contenu() {
   await exigerSuperAdmin();
-  const [competitions, aSaisir] = await Promise.all([lireCompetitionsEditeur(), lireNombresASaisir()]);
+  const competitions = await lireCompetitionsEditeur();
   return (
     <section className="flex flex-col gap-6" data-testid="editeur">
       <div className="flex flex-col gap-2">
-        <h1 className={classeTitre}>Scores des matchs</h1>
+        <h1 className={classeTitre}>Calendrier des matchs</h1>
         <p className="text-sm text-kl-text-2">
-          Catalogue commun à tous les CSE : un résultat saisi ici compte dans tous les concours qui ont ce match.
+          Dates, équipes et reports, communs à tous les clients. Les scores, eux, sont saisis par l&apos;administrateur de chaque client, pour ses propres concours.
         </p>
       </div>
       {competitions.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune compétition au catalogue.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-kl-line rounded-kl-control border border-kl-line bg-kl-surface">
-          {competitions.map((c) => {
-            const n = aSaisir.get(c.id) ?? 0;
-            return (
-              <li key={c.id}>
-                <Link href={`/pronos/${c.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-kl-surface-2" data-testid="competition-editeur">
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium">{c.name} {c.season}</span>
-                    <span className="text-xs text-kl-muted">
-                      {c.sport === "rugby" ? "Rugby" : "Football"} · du {dateLongue(c.starts_at)} au {dateLongue(c.ends_at)}
-                    </span>
+          {competitions.map((c) => (
+            <li key={c.id}>
+              <Link href={`/pronos/${c.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-kl-surface-2" data-testid="competition-editeur">
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-medium">{c.name} {c.season}</span>
+                  <span className="text-xs text-kl-muted">
+                    {c.sport === "rugby" ? "Rugby" : "Football"} · du {dateLongue(c.starts_at)} au {dateLongue(c.ends_at)}
                   </span>
-                  <span className="flex shrink-0 items-center gap-2">
-                    {n > 0 ? (
-                      <span className="rounded-full border border-kl-accent px-2 py-0.5 text-xs font-medium text-kl-accent-text" data-testid="a-saisir">
-                        {n} à saisir
-                      </span>
-                    ) : null}
-                    <ChevronRight className="size-4 text-kl-muted" aria-hidden />
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-kl-muted" aria-hidden />
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
     </section>

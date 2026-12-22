@@ -1,4 +1,4 @@
-// Règles de l'écran Éditeur des scores (P6) : formulaires et actions permises sur un
+// Règles du calendrier commun des matchs (P6, sans les scores depuis le 22/12/2026) : formulaires et actions permises sur un
 // match du catalogue. Pures (testées dans tests/unit/pronos-editeur.test.ts) ; la base
 // a le dernier mot (fonctions de la migration 15, réservées aux super-admins).
 import { parisVersIso } from "./pronos-admin-regles.ts";
@@ -14,41 +14,26 @@ export const LIBELLE_STATUT_MATCH: Record<StatutMatch, string> = {
   annule: "Annulé",
 };
 
-const STATUTS = Object.keys(LIBELLE_STATUT_MATCH) as StatutMatch[];
-
 type Ok<T> = { ok: true; valeur: T };
 type Ko = { ok: false; erreur: string };
 const ko = (erreur: string): Ko => ({ ok: false, erreur });
 const texte = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-function but(v: unknown): Ok<number | null> | Ko {
-  const t = texte(v);
-  if (t === "") return { ok: true, valeur: null };
-  const n = Number(t);
-  return Number.isInteger(n) && n >= 0 && n <= 200 ? { ok: true, valeur: n } : ko("Score : nombre entier de 0 à 200.");
-}
-
-export type ParamsResultat = { p_match: string; p_status: StatutMatch; p_home: number | null; p_away: number | null };
-
 /**
- * Paramètres de pronos.set_match_result. Score des deux côtés ou d'aucun ; obligatoire
- * pour « Terminé », interdit pour « Prévu », « Reporté » et « Annulé » (provisoire
- * possible « En cours »).
+ * Statuts que la console peut poser sur le calendrier commun. « En cours » et « Terminé » n'en
+ * font pas partie : le score se saisit chez chaque client (décision de Lucas, 22/12/2026).
  */
-export function parametresResultat(match: string, f: (nom: string) => unknown): Ok<ParamsResultat> | Ko {
+export const STATUTS_CALENDRIER = ["prevu", "reporte", "annule"] as const satisfies readonly StatutMatch[];
+export type StatutCalendrier = (typeof STATUTS_CALENDRIER)[number];
+
+export type ParamsStatut = { p_match: string; p_status: StatutCalendrier; p_home: null; p_away: null };
+
+/** Paramètres de pronos.set_match_result, sans score : prévu, reporté ou annulé. */
+export function parametresStatut(match: string, f: (nom: string) => unknown): Ok<ParamsStatut> | Ko {
   if (!UUID.test(match)) return ko("Match introuvable.");
-  const statut = texte(f("statut")) as StatutMatch;
-  if (!STATUTS.includes(statut)) return ko("Choisissez un statut.");
-  const d = but(f("domicile"));
-  if (!d.ok) return d;
-  const e = but(f("exterieur"));
-  if (!e.ok) return e;
-  if ((d.valeur === null) !== (e.valeur === null)) return ko("Score : renseignez les deux équipes.");
-  if (statut === "termine" && d.valeur === null) return ko("Un match terminé a besoin de son score.");
-  if ((statut === "prevu" || statut === "reporte" || statut === "annule") && d.valeur !== null) {
-    return ko("Pas de score pour un match prévu, reporté ou annulé : videz les cases.");
-  }
-  return { ok: true, valeur: { p_match: match, p_status: statut, p_home: d.valeur, p_away: e.valeur } };
+  const statut = STATUTS_CALENDRIER.find((s) => s === texte(f("statut")));
+  if (!statut) return ko("Choisissez un statut.");
+  return { ok: true, valeur: { p_match: match, p_status: statut, p_home: null, p_away: null } };
 }
 
 /** Paramètres de pronos.set_match_kickoff : nouvelle date, heure de Paris, dans le futur. */
@@ -84,15 +69,16 @@ export type MatchPourEditeur = {
 
 /**
  * Ce que l'écran propose pour un match (la base revérifie) :
- * - aSaisir : coup d'envoi passé, ni terminé, ni reporté, ni annulé (résultat attendu) ;
+ * - statutModifiable : match prévu, reporté ou annulé. Un match en cours ou terminé au catalogue
+ *   garde son résultat, que des concours utilisent peut-être ;
  * - dateModifiable / afficheModifiable : coup d'envoi à venir, match prévu ou reporté ;
- * - afficheComplete : les deux équipes connues (sinon pas de résultat possible).
+ * - afficheComplete : les deux équipes connues.
  */
 export function etatMatchEditeur(m: MatchPourEditeur, maintenant: Date) {
   const passe = new Date(m.kickoff_at).getTime() <= maintenant.getTime();
   const avenir = !passe && (m.status === "prevu" || m.status === "reporte");
   return {
-    aSaisir: passe && (m.status === "prevu" || m.status === "en_cours"),
+    statutModifiable: (STATUTS_CALENDRIER as readonly StatutMatch[]).includes(m.status),
     dateModifiable: avenir,
     afficheModifiable: avenir,
     afficheComplete: m.home_team_id !== null && m.away_team_id !== null,

@@ -1,39 +1,22 @@
-// Éditeur des scores (P6) : formulaires (résultat, coup d'envoi, affiche) et actions
+// Calendrier commun des matchs (P6) : formulaires (statut, coup d'envoi, affiche) et actions
 // proposées selon l'état du match. La base revérifie tout (63_pronos_editeur.test.sql).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { etatMatchEditeur, parametresAffiche, parametresCoupEnvoi, parametresResultat } from "../../src/lib/pronos-editeur-regles.ts";
+import { etatMatchEditeur, parametresAffiche, parametresCoupEnvoi, parametresStatut } from "../../src/lib/pronos-editeur-regles.ts";
 
 const M = "11111111-1111-4111-8111-111111111111";
 const T1 = "22222222-2222-4222-8222-222222222222";
 const T2 = "33333333-3333-4333-8333-333333333333";
 const champs = (o: Record<string, string>) => (n: string) => o[n] ?? null;
 
-test("résultat : statut et score du temps réglementaire", () => {
-  assert.deepEqual(parametresResultat(M, champs({ statut: "termine", domicile: "2", exterieur: "1" })), {
-    ok: true,
-    valeur: { p_match: M, p_status: "termine", p_home: 2, p_away: 1 },
-  });
-  assert.deepEqual(parametresResultat(M, champs({ statut: "en_cours", domicile: "", exterieur: "" })), {
-    ok: true,
-    valeur: { p_match: M, p_status: "en_cours", p_home: null, p_away: null },
-  }, "en cours sans score");
-  assert.deepEqual(parametresResultat(M, champs({ statut: "reporte" })), {
-    ok: true,
-    valeur: { p_match: M, p_status: "reporte", p_home: null, p_away: null },
-  });
-  const erreur = (o: Record<string, string>, id = M) => {
-    const r = parametresResultat(id, champs(o));
-    return r.ok ? null : r.erreur;
-  };
-  assert.equal(erreur({ statut: "termine" }), "Un match terminé a besoin de son score.");
-  assert.equal(erreur({ statut: "termine", domicile: "1" }), "Score : renseignez les deux équipes.");
-  assert.equal(erreur({ statut: "annule", domicile: "0", exterieur: "0" }), "Pas de score pour un match prévu, reporté ou annulé : videz les cases.");
-  assert.equal(erreur({ statut: "fini", domicile: "1", exterieur: "0" }), "Choisissez un statut.");
-  for (const mauvais of ["-1", "201", "1.5", "deux"]) {
-    assert.equal(erreur({ statut: "termine", domicile: mauvais, exterieur: "0" }), "Score : nombre entier de 0 à 200.", mauvais);
+test("statut : prévu, reporté ou annulé, jamais de score ni de fin de match depuis la console", () => {
+  for (const statut of ["prevu", "reporte", "annule"] as const) {
+    assert.deepEqual(parametresStatut(M, champs({ statut })), { ok: true, valeur: { p_match: M, p_status: statut, p_home: null, p_away: null } });
   }
-  assert.equal(erreur({ statut: "termine", domicile: "1", exterieur: "0" }, "pas-un-id"), "Match introuvable.");
+  for (const statut of ["en_cours", "termine", "fini", ""]) {
+    assert.deepEqual(parametresStatut(M, champs({ statut, domicile: "2", exterieur: "1" })), { ok: false, erreur: "Choisissez un statut." }, statut);
+  }
+  assert.deepEqual(parametresStatut("pas-un-id", champs({ statut: "prevu" })), { ok: false, erreur: "Match introuvable." });
 });
 
 test("coup d'envoi : heure de Paris, dans le futur", () => {
@@ -65,12 +48,11 @@ test("actions proposées selon le coup d'envoi et le statut", () => {
   });
   const passe = "2027-01-10T11:00:00Z";
   const futur = "2027-01-12T20:00:00Z";
-  assert.deepEqual(etatMatchEditeur(m(passe, "prevu"), maintenant), { aSaisir: true, dateModifiable: false, afficheModifiable: false, afficheComplete: true });
-  assert.equal(etatMatchEditeur(m(passe, "en_cours"), maintenant).aSaisir, true, "en cours : résultat attendu");
-  for (const s of ["termine", "reporte", "annule"] as const) {
-    assert.equal(etatMatchEditeur(m(passe, s), maintenant).aSaisir, false, s);
+  assert.deepEqual(etatMatchEditeur(m(passe, "prevu"), maintenant), { statutModifiable: true, dateModifiable: false, afficheModifiable: false, afficheComplete: true });
+  for (const s of ["en_cours", "termine"] as const) {
+    assert.equal(etatMatchEditeur(m(passe, s), maintenant).statutModifiable, false, `${s} : le résultat du catalogue est gardé`);
   }
-  assert.deepEqual(etatMatchEditeur(m(futur, "prevu", false), maintenant), { aSaisir: false, dateModifiable: true, afficheModifiable: true, afficheComplete: false });
+  assert.deepEqual(etatMatchEditeur(m(futur, "prevu", false), maintenant), { statutModifiable: true, dateModifiable: true, afficheModifiable: true, afficheComplete: false });
   assert.equal(etatMatchEditeur(m(futur, "reporte"), maintenant).dateModifiable, true, "reporté à venir : nouvelle date possible");
   assert.equal(etatMatchEditeur(m(futur, "annule"), maintenant).dateModifiable, false, "annulé : rétablir d'abord");
   assert.equal(etatMatchEditeur(m(passe, "reporte"), maintenant).dateModifiable, false, "coup d'envoi passé : date figée");

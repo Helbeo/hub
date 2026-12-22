@@ -116,7 +116,7 @@ test("espace de la plateforme : chaque page et chaque action est gardée", () =>
   const lire = (f: string) => readFileSync(f, "utf8");
   const sansMeta = (t: string) => !/export (const|async function) (metadata|generateMetadata)/.test(t);
 
-  // Espace réservé (Clients, Nouveau client, Scores PRONOS) : super-admin exigé, sur admin.<domaine>.
+  // Espace réservé (Clients, Nouveau client, Calendrier PRONOS) : super-admin exigé, sur admin.<domaine>.
   const espace = join(racine, "(espace)");
   const layout = lire(join(espace, "layout.tsx"));
   assert.match(layout, /await exigerSuperAdmin\(\)/);

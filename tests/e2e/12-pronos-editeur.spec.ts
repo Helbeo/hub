@@ -1,4 +1,5 @@
-// PRONOS (P6) : écran Éditeur des scores, dans la console (admin.<domaine>/pronos). Seed local :
+// PRONOS (P6) : calendrier commun des matchs, dans la console (admin.<domaine>/pronos), sans aucun
+// score : ils se saisissent chez chaque client (11-pronos-admin.spec.ts). Seed local :
 // « Coupe de démonstration » au catalogue (Portugal – Italie et Brésil – Japon à venir,
 // Italie – Japon terminé 2-1, finale à affiche inconnue). super@hub.test est
 // super-admin, membre d'aucun CSE ; admin@demo-a.test est admin du CSE.
@@ -25,7 +26,7 @@ async function contraste(page: Page): Promise<string[]> {
   return res.violations.flatMap((v) => v.nodes.map((nd) => `${page.url()} — ${nd.target.join(" ")}`));
 }
 
-test("refus : membre et admin du CSE n'ont ni le lien ni l'écran Éditeur", async ({ page }) => {
+test("refus : membre et admin du CSE n'ont ni le lien ni l'écran du calendrier commun", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.12.0.1" });
   for (const email of ["membre@demo-a.test", "admin@demo-a.test"]) {
     await page.context().clearCookies();
@@ -38,7 +39,7 @@ test("refus : membre et admin du CSE n'ont ni le lien ni l'écran Éditeur", asy
   }
 });
 
-test("super-admin : corrige un score, complète une affiche, déplace un match", async ({ page }) => {
+test("super-admin : calendrier sans score, reporte et déplace un match, complète une affiche", async ({ page }) => {
   test.setTimeout(150_000);
   const problemes: string[] = [];
   await page.setExtraHTTPHeaders({ "x-forwarded-for": "10.12.0.2" });
@@ -46,38 +47,31 @@ test("super-admin : corrige un score, complète une affiche, déplace un match",
   await page.goto(`${PLATEFORME}/pronos`);
   await expect(page).toHaveURL(`${PLATEFORME}/connexion`);
   await seConnecter(page, PLATEFORME, "super@hub.test");
-  await page.getByRole("link", { name: "Scores PRONOS" }).first().click();
-  await expect(page.getByRole("heading", { name: "Scores des matchs" })).toBeVisible();
+  await page.getByRole("link", { name: "Calendrier PRONOS" }).first().click();
+  await expect(page.getByRole("heading", { name: "Calendrier des matchs" })).toBeVisible();
   problemes.push(...(await contraste(page)));
   await page.getByTestId("competition-editeur").filter({ hasText: "Coupe de démonstration" }).click();
   await expect(page.getByRole("heading", { name: "Coupe de démonstration 2026" })).toBeVisible();
   const matchs = page.getByTestId("match-editeur");
   await expect(matchs).toHaveCount(4);
 
-  // Correction d'un score (match terminé), puis retour au score officiel.
+  // Aucun score à lire ni à saisir ; un match terminé ne change plus de statut.
+  await expect(page.locator('input[type="number"]')).toHaveCount(0);
   const termine = matchs.filter({ hasText: "Italie – Japon" });
-  await expect(termine.getByTestId("score-match")).toHaveText("Score : 2 – 1");
-  await termine.getByText("Résultat et statut").click();
-  const resultat = termine.getByTestId("formulaire-resultat");
-  await resultat.getByLabel("Japon").fill("");
-  await resultat.getByRole("button", { name: "Enregistrer le résultat" }).click();
-  await expect(resultat.getByRole("alert")).toHaveText("Score : renseignez les deux équipes.");
-  await expect(resultat.getByLabel("Italie")).toHaveValue("2");
-  await resultat.getByLabel("Japon").fill("2");
-  await resultat.getByRole("button", { name: "Enregistrer le résultat" }).click();
-  await expect(resultat.getByRole("status")).toContainText("Résultat enregistré");
-  await expect(termine.getByTestId("score-match")).toHaveText("Score : 2 – 2");
+  await expect(termine.getByTestId("statut-match")).toHaveText("Terminé");
+  await expect(termine).not.toContainText("2 – 1");
+  await expect(termine.getByTestId("formulaire-statut")).toHaveCount(0);
 
-  // Terminer un match à venir : refusé par la base (les pronos seraient révélés avant l'heure).
+  // Statut : reporté, puis remis « Prévu » ; ni « En cours » ni « Terminé » proposés.
   const avenir = matchs.filter({ hasText: "Brésil – Japon" });
-  await avenir.getByText("Résultat et statut").click();
-  const r2 = avenir.getByTestId("formulaire-resultat");
-  await r2.getByLabel("Statut").selectOption("termine");
-  await r2.getByLabel("Brésil").fill("1");
-  await r2.getByLabel("Japon").fill("0");
-  await r2.getByRole("button", { name: "Enregistrer le résultat" }).click();
-  await expect(r2.getByRole("alert")).toHaveText("Le coup d'envoi n'est pas passé : le match ne peut pas être en cours ni terminé.");
-  await expect(avenir.getByTestId("statut-match")).toHaveText("Prévu");
+  await avenir.getByText("Statut", { exact: true }).first().click();
+  const statut = avenir.getByTestId("formulaire-statut");
+  await expect(statut.locator("option")).toHaveText(["Prévu", "Reporté", "Annulé"]);
+  for (const s of ["Reporté", "Prévu"]) {
+    await statut.getByLabel("Statut").selectOption({ label: s });
+    await statut.getByRole("button", { name: "Enregistrer le statut" }).click();
+    await expect(avenir.getByTestId("statut-match")).toHaveText(s);
+  }
 
   // Coup d'envoi : date passée refusée, puis déplacé d'un jour et remis.
   await avenir.getByText("Coup d'envoi", { exact: true }).click();
@@ -115,11 +109,6 @@ test("super-admin : corrige un score, complète une affiche, déplace un match",
   await affiche.getByLabel("Équipe à l'extérieur").selectOption("");
   await affiche.getByRole("button", { name: "Enregistrer l'affiche" }).click();
   await expect(finale).toContainText("Vainqueur A – Vainqueur B");
-
-  // Score officiel remis (2-1).
-  await resultat.getByLabel("Japon").fill("1");
-  await resultat.getByRole("button", { name: "Enregistrer le résultat" }).click();
-  await expect(termine.getByTestId("score-match")).toHaveText("Score : 2 – 1");
 
   expect(problemes).toEqual([]);
 });

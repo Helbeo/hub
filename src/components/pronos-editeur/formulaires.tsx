@@ -1,13 +1,13 @@
 "use client";
 
-// Formulaires de l'Éditeur des scores (P6). Les actions revérifient tout et la base a le
+// Formulaires du calendrier commun des matchs (P6). Les actions revérifient tout et la base a le
 // dernier mot (migration 15) : ces formulaires affichent son verdict, sans perdre la saisie.
-import { deplacerMatch, enregistrerAffiche, enregistrerResultat } from "@/app/plateforme/(espace)/pronos/actions";
+import { deplacerMatch, enregistrerAffiche, enregistrerStatut } from "@/app/plateforme/(espace)/pronos/actions";
 import type { ResultatAdmin } from "@/app/(modules)/pronos/admin/actions";
 import { classePetitBouton } from "@/components/admin/commun";
 import { Message, classeChamp, classeLibelle } from "@/components/ecran-cse";
 import { useFormulaire } from "@/components/pronos-admin/use-formulaire";
-import { LIBELLE_STATUT_MATCH, type StatutMatch } from "@/lib/pronos-editeur-regles";
+import { LIBELLE_STATUT_MATCH, STATUTS_CALENDRIER, type StatutMatch } from "@/lib/pronos-editeur-regles";
 import { cn } from "@/lib/utils";
 
 function Retour({ resultat }: { resultat: ResultatAdmin }) {
@@ -24,45 +24,20 @@ function Champ({ libelle, children }: { libelle: string; children: React.ReactNo
   );
 }
 
-export function FormulaireResultat({
-  match,
-  statut,
-  domicile,
-  exterieur,
-  nomDomicile,
-  nomExterieur,
-}: {
-  match: string;
-  statut: StatutMatch;
-  domicile: number | null;
-  exterieur: number | null;
-  nomDomicile: string;
-  nomExterieur: string;
-}) {
-  const [resultat, onSubmit, enCours] = useFormulaire(enregistrerResultat);
+export function FormulaireStatut({ match, statut }: { match: string; statut: StatutMatch }) {
+  const [resultat, onSubmit, enCours] = useFormulaire(enregistrerStatut);
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="formulaire-resultat">
+    <form onSubmit={onSubmit} className="flex flex-col gap-3" data-testid="formulaire-statut">
       <input type="hidden" name="match" value={match} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_6rem_6rem]">
-        <div className="col-span-2 sm:col-span-1">
-          <Champ libelle="Statut">
-            <select name="statut" defaultValue={statut} className={classeChamp}>
-              {(Object.keys(LIBELLE_STATUT_MATCH) as StatutMatch[]).map((s) => (
-                <option key={s} value={s}>{LIBELLE_STATUT_MATCH[s]}</option>
-              ))}
-            </select>
-          </Champ>
-        </div>
-        <Champ libelle={nomDomicile}>
-          <input type="number" name="domicile" min={0} max={200} step={1} inputMode="numeric" defaultValue={domicile ?? ""} className={classeChamp} />
-        </Champ>
-        <Champ libelle={nomExterieur}>
-          <input type="number" name="exterieur" min={0} max={200} step={1} inputMode="numeric" defaultValue={exterieur ?? ""} className={classeChamp} />
-        </Champ>
-      </div>
-      <p className="text-xs text-kl-muted">Score à la fin du temps réglementaire (sans prolongation ni tirs au but).</p>
+      <Champ libelle="Statut">
+        <select name="statut" defaultValue={statut} className={classeChamp}>
+          {STATUTS_CALENDRIER.map((s) => (
+            <option key={s} value={s}>{LIBELLE_STATUT_MATCH[s]}</option>
+          ))}
+        </select>
+      </Champ>
       <Retour resultat={resultat} />
-      <button type="submit" disabled={enCours} className={cn(classePetitBouton, "self-start")}>{enCours ? "…" : "Enregistrer le résultat"}</button>
+      <button type="submit" disabled={enCours} className={cn(classePetitBouton, "self-start")}>{enCours ? "…" : "Enregistrer le statut"}</button>
     </form>
   );
 }
