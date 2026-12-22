@@ -11,7 +11,12 @@ import { exigerModule } from "@/lib/modules";
 const LIENS = [
   { href: "/kollex/admin", libelle: "Kollex" },
   { href: "/kollex/admin/catalogue", libelle: "Catalogue" },
+  { href: "/kollex/admin/cadeaux", libelle: "Cadeaux" },
+  { href: "/kollex/admin/tickets-or", libelle: "Tickets d'or" },
+  { href: "/kollex/admin/badges", libelle: "Badges" },
   { href: "/kollex/admin/reglages", libelle: "Réglages" },
+  { href: "/kollex/admin/journal", libelle: "Journal" },
+  { href: "/kollex/admin/signaler", libelle: "Signaler" },
   { href: "/kollex", libelle: "Jouer" },
   { href: "/admin/invitations", libelle: "Administration" },
 ];
