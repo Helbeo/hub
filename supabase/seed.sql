@@ -147,6 +147,17 @@ cible as (
 insert into kollex.first_acquisitions (org_id, user_id, card_id, first_at, reason)
 select org_id, owner_id, card_id, now() - interval '1 hour', 'admin' from instances;
 
+-- KOLLEX (K7) : 8 paquets bonus du second admin de demo-a, pour les tests de l'ouverture au
+-- doigt (tests/e2e/30-kollex-ouverture.spec.ts) : chaque test en ouvre un, sans toucher aux
+-- paquets du jour des autres tests.
+insert into kollex.pack_grants (org_id, user_id, granted_by, reason, expires_at)
+select m.org_id, m.user_id, a.user_id, 'admin', now() + interval '30 days'
+  from platform.memberships m
+  join auth.users u on u.id = m.user_id and u.email = 'admin2@demo-a.test'
+  join platform.memberships a on a.org_id = m.org_id
+  join auth.users ua on ua.id = a.user_id and ua.email = 'admin@demo-a.test',
+  generate_series(1, 8);
+
 -- -----------------------------------------------------------------------------
 -- PRONOS (P4a) : catalogue fictif et un concours ouvert sur demo-a, pour les tests de
 -- bout en bout (dates relatives au moment du seed). Intitulés génériques seulement.

@@ -58,6 +58,7 @@ Ces documents décrivent le projet **au moment de chaque tâche** : ils ne sont 
 | K4 | KOLLEX : écrans joueur sous `/kollex`, DA « Écrin clair » (3 lots : accueil et paquet, collection et classements, échanges et pioche) | demande dans le plan | [plan](plan-k4.md) |
 | K5 | KOLLEX : écrans admin sous `/kollex/admin` (2 lots : tableau de bord, lancement, catalogue, réglages ; cadeaux, tickets d'or, badges, journal) | demande dans le plan | [plan](plan-k5.md) |
 | K6 | KOLLEX : collection de base créée à l'activation (migration 44), tuile interne `/kollex` ; pont kollex.fr gardé jusqu'à K8 | demande dans le plan | [plan](plan-k6.md) |
+| K7 | KOLLEX : recette (tests e2e de l'ouverture au doigt et du cloisonnement repris de Kollex, document de recette) | demande dans le plan | [plan](plan-k7.md) |
 | J1 | JARGO : socle du module (mot du jour par CSE, parties, essais, solution cachée), page protégée | [demande](demande-j1.md) | [plan](plan-j1.md) |
 
 Numéros de migration : 19 et 30 n'ont jamais été utilisés (trous voulus, sans conséquence : Supabase applique les migrations dans l'ordre de leur numéro complet). Ne pas les reprendre.
