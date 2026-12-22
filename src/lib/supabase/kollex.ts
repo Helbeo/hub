@@ -2,9 +2,10 @@
 // Marqueur MODULE : check-client-bundle vérifie qu'il n'apparaît dans aucun fichier envoyé
 // au navigateur, et que KOLLEX_SECRET_KEY n'est lue nulle part ailleurs.
 //
-// Deux usages (décisions de Lucas du 09/12/2026, exception nommée à la règle « Kollex en
+// Deux usages (décisions de Lucas du 09/12/2026 et du 22/12/2026, exception nommée à la règle « Kollex en
 // lecture seule » de CLAUDE.md) :
-//   • créer, à la création d'un client avec la case Kollex, le CSE dans Kollex (même
+//   • créer, à la création d'un client avec la case Kollex ou quand le super-admin ouvre
+//     Kollex à un client existant, le CSE dans Kollex (même
 //     sous-domaine), sa « Collection de base » et son premier admin ;
 //   • à la suppression d'un client dans le HUB, supprimer le CSE de même sous-domaine dans
 //     Kollex, ses données (cascade de la base, comme `npm run demo:reset` de Kollex), les

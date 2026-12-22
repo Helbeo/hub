@@ -10,6 +10,21 @@ export type ResultatKollex =
   | { statut: "non_configure" }
   | { statut: "erreur"; erreur: string };
 
+/**
+ * Faut-il créer le CSE dans Kollex en enregistrant les modules d'un client existant ?
+ * Seulement quand Kollex passe de fermé à ouvert et que le super-admin a laissé la case cochée
+ * (décision de Lucas du 22/12/2026) : un simple réenregistrement ne touche jamais à Kollex.
+ */
+export function creationKollexDemandee(d: { avant: string[]; apres: string[]; caseCochee: boolean }): boolean {
+  return d.caseCochee && d.apres.includes("kollex") && !d.avant.includes("kollex");
+}
+
+/** Phrase ajoutée à « Modules enregistrés. » quand Kollex vient d'être ouvert (vide si rien n'a été fait). */
+export function messageOuvertureKollex(r: ResultatKollex | null, email: string): string {
+  if (r?.statut !== "cree") return "";
+  return ` Kollex : ${r.cseExistait ? "le CSE existait déjà, ses données sont gardées" : "CSE créé"}. ${email} en est admin et s'y connecte en demandant un lien sur Kollex.`;
+}
+
 /** Suppression du CSE côté Kollex, après la suppression du client dans le HUB. */
 // « non_relie » : la case Kollex n'était pas cochée (module inactif) pour ce client ; rien
 // n'est supprimé dans Kollex, même si un CSE y a le même sous-domaine (audit du 13/12/2026).

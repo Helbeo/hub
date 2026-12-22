@@ -75,7 +75,7 @@ function CarteClient({ client: c, catalogue, supprimer, enCours, erreur, kollexA
         <Info terme="Créé le" valeur={c.creeLe} />
       </dl>
 
-      <Modules sousDomaine={c.sousDomaine} ouverts={c.codesModules} catalogue={catalogue} />
+      <Modules sousDomaine={c.sousDomaine} ouverts={c.codesModules} catalogue={catalogue} kollexAuto={kollexAuto} emailInvite={c.invitation?.email ?? ""} />
 
       <div className="flex flex-col gap-2 border-t border-kl-line pt-4">
         <p className="text-sm font-medium text-kl-text-2">Page de connexion à transmettre</p>
@@ -126,7 +126,7 @@ function Reinviter({ sousDomaine, libelle }: { sousDomaine: string; libelle: str
 }
 
 /** Modules ouverts au client (migration 43) ; son admin choisit ensuite lesquels afficher. */
-function Modules({ sousDomaine, ouverts, catalogue }: { sousDomaine: string; ouverts: string[]; catalogue: ModuleCatalogue[] }) {
+function Modules({ sousDomaine, ouverts, catalogue, kollexAuto, emailInvite }: { sousDomaine: string; ouverts: string[]; catalogue: ModuleCatalogue[]; kollexAuto: boolean; emailInvite: string }) {
   const [resultat, action, enCours] = useActionState<ResultatModules, FormData>(enregistrerModules, null);
   const [choisis, setChoisis] = useState(ouverts);
   // Liste enregistrée changée : les cases reprennent ses valeurs.
@@ -166,10 +166,14 @@ function Modules({ sousDomaine, ouverts, catalogue }: { sousDomaine: string; ouv
           ))}
         </fieldset>
         {choisis.includes("kollex") && !ouverts.includes("kollex") ? (
-          <p role="note" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
-            Kollex : l&apos;ouvrir ici ne crée pas le CSE dans Kollex. S&apos;il n&apos;y existe pas encore ({sousDomaine}.{MODULES_EXTERNES.kollex}), la tuile
-            affichera « Ce CSE n&apos;existe pas ».
-          </p>
+          kollexAuto ? (
+            <CreationKollex sousDomaine={sousDomaine} emailInvite={emailInvite} />
+          ) : (
+            <p role="note" data-testid="rappel-kollex-modules" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
+              Kollex : l&apos;ouvrir ici ne crée pas le CSE dans Kollex. S&apos;il n&apos;y existe pas encore ({sousDomaine}.{MODULES_EXTERNES.kollex}), la tuile
+              affichera « Ce CSE n&apos;existe pas ».
+            </p>
+          )
         ) : null}
         <button type="submit" disabled={enCours || inchange} className={cn(classePetitBouton, "w-fit")}>
           {enCours ? "Enregistrement…" : "Enregistrer les modules"}
@@ -179,8 +183,31 @@ function Modules({ sousDomaine, ouverts, catalogue }: { sousDomaine: string; ouv
         Un module retiré disparaît aussitôt chez le client ; ses données sont gardées. L&apos;admin du client peut masquer un module ouvert, jamais en ouvrir un.
       </p>
       {resultat && !resultat.ok ? <p role="alert" className="mt-2 text-sm text-kl-danger">{resultat.erreur}</p> : null}
-      {resultat?.ok && inchange ? <p role="status" className="mt-2 text-sm">Modules enregistrés.</p> : null}
+      {resultat?.ok && inchange ? <p role="status" className="mt-2 text-sm">{resultat.message}</p> : null}
     </details>
+  );
+}
+
+/** Kollex ouvert à un client existant : son CSE est créé dans Kollex, avec un premier admin (décision du 22/12/2026). */
+function CreationKollex({ sousDomaine, emailInvite }: { sousDomaine: string; emailInvite: string }) {
+  const [creer, setCreer] = useState(true);
+  const id = `email-kollex-${sousDomaine}`;
+  return (
+    <div data-testid="creation-kollex" className="flex flex-col gap-2 rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
+      <label className="flex min-h-11 items-center gap-2 text-kl-text">
+        <input type="checkbox" name="creer_kollex" value="1" checked={creer} onChange={(e) => setCreer(e.target.checked)} className="size-4 shrink-0 accent-kl-accent" />
+        <span className="min-w-0 break-words">Créer aussi son espace dans Kollex ({sousDomaine}.{MODULES_EXTERNES.kollex})</span>
+      </label>
+      {creer ? (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={id} className={classeLibelle}>Adresse e-mail de son admin dans Kollex</label>
+          <input id={id} name="email_admin_kollex" type="email" required autoComplete="off" defaultValue={emailInvite} className={classeChamp} />
+          <p className="text-xs text-kl-muted">En général, l&apos;admin du client. Si l&apos;espace existe déjà, ses données sont gardées et cette personne en devient admin.</p>
+        </div>
+      ) : (
+        <p className="text-xs text-kl-muted">À décocher seulement si son espace Kollex existe déjà : sinon la tuile affichera « Ce CSE n&apos;existe pas ».</p>
+      )}
+    </div>
   );
 }
 
