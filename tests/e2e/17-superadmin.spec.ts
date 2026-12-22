@@ -77,12 +77,14 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await expect(page.getByLabel("Sous-domaine")).toHaveValue(`atelier-${n}`);
   await page.getByLabel("Sous-domaine").fill(SOUS_DOMAINE);
   // Rôle précis : l'accueil, gardé caché par Next.js (Activity), a aussi un lien « PRONOS ».
+  // Toutes les briques sont cochées au départ, sans message à part pour Kollex ; on ne garde que PRONOS.
+  const briques = page.getByRole("group", { name: "Modules" }).getByRole("checkbox");
+  await expect(briques).toHaveCount(10);
+  for (const b of await briques.all()) await expect(b).toBeChecked();
+  await expect(page.getByText("À faire à part pour Kollex")).toHaveCount(0);
+  await capturer(page, "17-superadmin-briques");
+  for (const b of await briques.all()) await b.uncheck();
   await page.getByRole("checkbox", { name: "PRONOS" }).check();
-  // Kollex (base séparée) : cocher affiche le rappel de création côté Kollex.
-  await page.getByRole("checkbox", { name: "Kollex" }).check();
-  await expect(page.getByTestId("rappel-kollex")).toContainText(`${SOUS_DOMAINE}.kollex.fr`);
-  await page.getByRole("checkbox", { name: "Kollex" }).uncheck();
-  await expect(page.getByTestId("rappel-kollex")).toHaveCount(0);
   await page.getByLabel("Adresse e-mail du premier admin").fill(ADMIN);
 
   // Refus lisible (domaine grand public), les champs restent remplis.

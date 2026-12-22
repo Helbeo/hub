@@ -165,15 +165,8 @@ function Modules({ sousDomaine, ouverts, catalogue, kollexAuto, emailInvite }: {
             </label>
           ))}
         </fieldset>
-        {choisis.includes("kollex") && !ouverts.includes("kollex") ? (
-          kollexAuto ? (
-            <CreationKollex sousDomaine={sousDomaine} emailInvite={emailInvite} />
-          ) : (
-            <p role="note" data-testid="rappel-kollex-modules" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
-              Kollex : l&apos;ouvrir ici ne crée pas le CSE dans Kollex. S&apos;il n&apos;y existe pas encore ({sousDomaine}.{DOMAINE_KOLLEX_FR}), la tuile
-              affichera « Ce CSE n&apos;existe pas ».
-            </p>
-          )
+        {kollexAuto && choisis.includes("kollex") && !ouverts.includes("kollex") ? (
+          <CreationKollex sousDomaine={sousDomaine} emailInvite={emailInvite} />
         ) : null}
         <button type="submit" disabled={enCours || inchange} className={cn(classePetitBouton, "w-fit")}>
           {enCours ? "Enregistrement…" : "Enregistrer les modules"}
@@ -196,7 +189,7 @@ function CreationKollex({ sousDomaine, emailInvite }: { sousDomaine: string; ema
     <div data-testid="creation-kollex" className="flex flex-col gap-2 rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
       <label className="flex min-h-11 items-center gap-2 text-kl-text">
         <input type="checkbox" name="creer_kollex" value="1" checked={creer} onChange={(e) => setCreer(e.target.checked)} className="size-4 shrink-0 accent-kl-accent" />
-        <span className="min-w-0 break-words">Créer aussi son espace dans Kollex ({sousDomaine}.{DOMAINE_KOLLEX_FR})</span>
+        <span className="min-w-0 break-words">Créer aussi son espace sur l&apos;ancien site Kollex ({sousDomaine}.{DOMAINE_KOLLEX_FR})</span>
       </label>
       {creer ? (
         <div className="flex flex-col gap-1">
@@ -205,7 +198,7 @@ function CreationKollex({ sousDomaine, emailInvite }: { sousDomaine: string; ema
           <p className="text-xs text-kl-muted">En général, l&apos;admin du client. Si l&apos;espace existe déjà, ses données sont gardées et cette personne en devient admin.</p>
         </div>
       ) : (
-        <p className="text-xs text-kl-muted">À décocher seulement si son espace Kollex existe déjà : sinon la tuile affichera « Ce CSE n&apos;existe pas ».</p>
+        <p className="text-xs text-kl-muted">Rien ne sera créé sur l&apos;ancien site. Kollex s&apos;ouvre normalement dans le HUB.</p>
       )}
     </div>
   );
