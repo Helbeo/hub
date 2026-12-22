@@ -18,9 +18,12 @@ const fichiers = (dir: string): string[] =>
  * 09/12/2026) : autre projet Supabase, sans session du HUB, création du CSE d'un nouveau client
  * par la clé secrète de Kollex (chaque requête y vise le sous-domaine, le CSE ou le compte créés) ;
  * module Kollex (K4a) : barème des raretés, commun à tous les CSE (pas d'org_id) ; (K4b) badges de
- * la plateforme (org_id vide, communs à tous les CSE ; ceux du CSE sont lus à part, filtrés).
+ * la plateforme (org_id vide, communs à tous les CSE ; ceux du CSE sont lus à part, filtrés) ; (K5a)
+ * catalogue commun des cartes publiées (org_id vide) et minimum par rareté, pour l'admin.
  */
 const EXCEPTIONS = [
+  `${join("src", "lib", "kollex", "admin.ts")} : cards`,
+  `${join("src", "lib", "kollex", "admin.ts")} : rarities`,
   `${join("src", "lib", "kollex", "game-data.ts")} : rarities`,
   `${join("src", "lib", "kollex", "game-data.ts")} : badges`,
   `${join("src", "lib", "pronos-admin.ts")} : competitions`,
