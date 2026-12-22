@@ -27,7 +27,7 @@ Cadre clair du HUB (`CadreHub`, fond menthe très clair), en-tête : retour à l
 | **K4b** Collection et classements | collection (classeur, fiche d'une carte), joueurs du CSE et profil d'un collègue, classements (général, du mois), mon profil (badges, série), notifications (cloche, temps réel) |
 | **K4c** Échanges, pioche, lots | échanges (proposer, répondre, annuler), pioche miracle, mes lots (ticket d'or gagné, réclamation) |
 
-Tant que K6 n'est pas fait, la tuile Kollex de l'accueil ouvre encore `<cse>.kollex.fr` : les écrans se testent en tapant `/kollex` dans l'adresse.
+Jusqu'à K6, la tuile Kollex de l'accueil ouvrait encore `<cse>.kollex.fr` ; depuis K6 (plan-k6.md), elle ouvre `/kollex`.
 
 ## 4. Données de démo (local et CI)
 
