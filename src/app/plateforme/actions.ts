@@ -9,7 +9,7 @@ import { messageErreurBase, dateLongue } from "@/lib/invitations";
 import { envoyerEmailInvitation } from "@/lib/email-invitation";
 import { lienCse } from "@/lib/liens-cse";
 import { messageBienvenueAdmin, parametresClient, typeClient, type TypeClient } from "@/lib/clients-regles";
-import { demandeKollex, messageSuppressionKollex, type ResultatKollex } from "@/lib/kollex-regles";
+import { creationKollexDemandee, demandeKollex, messageOuvertureKollex, messageSuppressionKollex, type ResultatKollex } from "@/lib/kollex-regles";
 import { getSuperAdminSession } from "@/lib/super-admin";
 import { BUCKET_PHOTOS as BUCKET_PHOTOS_ANNONCES } from "@/lib/annonces-regles";
 import { BUCKET_DOCUMENTS } from "@/lib/elections-regles";
@@ -90,18 +90,37 @@ export async function reinviterAdmin(_precedent: ResultatInvitation, formData: F
   return { ok: true, message: `Invitation créée pour ${email}, valable jusqu'au ${dateLongue((data as { expires_at: string }).expires_at)}. Un e-mail de connexion lui est envoyé.` };
 }
 
-export type ResultatModules = { ok: true } | { ok: false; erreur: string } | null;
+export type ResultatModules = { ok: true; message: string } | { ok: false; erreur: string } | null;
 
-/** Modules ouverts à un client existant (migration 43) : la liste cochée remplace la précédente. */
+/**
+ * Modules ouverts à un client existant (migration 43) : la liste cochée remplace la précédente.
+ * Kollex ouvert à cette occasion : son CSE est d'abord créé dans la base de Kollex (décision du
+ * 22/12/2026). En cas d'échec, rien n'est enregistré : jamais de tuile vers un CSE absent, et il
+ * suffit de renvoyer le formulaire (la création reprend où elle s'était arrêtée).
+ */
 export async function enregistrerModules(_precedent: ResultatModules, formData: FormData): Promise<ResultatModules> {
   if (!(await getSuperAdminSession())) return { ok: false, erreur: REFUS };
-  const { error } = await (await createClient()).rpc("set_client_modules", {
-    p_subdomain: String(formData.get("sous_domaine") ?? ""),
-    p_modules: formData.getAll("modules").filter((m): m is string => typeof m === "string"),
-  });
+  const supabase = await createClient();
+  const sousDomaine = String(formData.get("sous_domaine") ?? "");
+  const modules = formData.getAll("modules").filter((m): m is string => typeof m === "string");
+
+  const email = String(formData.get("email_admin_kollex") ?? "").trim().toLowerCase();
+  let kollex: ResultatKollex | null = null;
+  if (kollexConfigure() && modules.includes("kollex") && formData.get("creer_kollex") === "1") {
+    // Nom, domaines et modules actuels lus en base, jamais dans le formulaire.
+    const client = await clientDuHub(supabase, sousDomaine);
+    if (!client) return { ok: false, erreur: "Client introuvable. Rechargez la page." };
+    if (creationKollexDemandee({ avant: client.modules ?? [], apres: modules, caseCochee: true })) {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, erreur: "Adresse e-mail de l'admin Kollex invalide." };
+      kollex = await creerKollex(client.subdomain, client.name, email, client.email_domains ?? []);
+      if (kollex.statut === "erreur") return { ok: false, erreur: `${kollex.erreur} Les modules n'ont pas été modifiés.` };
+    }
+  }
+
+  const { error } = await supabase.rpc("set_client_modules", { p_subdomain: sousDomaine, p_modules: modules });
   if (error) return { ok: false, erreur: messageErreurBase(error) };
   refresh();
-  return { ok: true };
+  return { ok: true, message: `Modules enregistrés.${messageOuvertureKollex(kollex, email)}` };
 }
 
 async function creerKollex(sousDomaine: string, nom: string, emailAdmin: string, domaines: string[]): Promise<ResultatKollex> {
@@ -194,11 +213,17 @@ export async function supprimerClient(_precedent: ResultatSuppression, formData:
   };
 }
 
-/** Vrai si le module Kollex est actif pour ce client (list_clients, super-admins). Doute → faux : rien n'est supprimé dans Kollex. */
-async function kollexActifPour(supabase: Awaited<ReturnType<typeof createClient>>, sousDomaine: string): Promise<boolean> {
+type ClientHub = { subdomain: string; name: string; email_domains: string[] | null; modules: string[] | null };
+
+/** Client du HUB par son sous-domaine (list_clients, super-admins) ; null s'il est introuvable ou illisible. */
+async function clientDuHub(supabase: Awaited<ReturnType<typeof createClient>>, sousDomaine: string): Promise<ClientHub | null> {
   const { data, error } = await supabase.rpc("list_clients");
-  if (error) return false;
+  if (error) return null;
   const sd = sousDomaine.trim().toLowerCase();
-  const client = (data as { subdomain: string; modules: string[] | null }[] | null)?.find((c) => c.subdomain === sd);
-  return client?.modules?.includes("kollex") ?? false;
+  return (data as ClientHub[] | null)?.find((c) => c.subdomain === sd) ?? null;
+}
+
+/** Vrai si le module Kollex est actif pour ce client. Doute → faux : rien n'est supprimé dans Kollex. */
+async function kollexActifPour(supabase: Awaited<ReturnType<typeof createClient>>, sousDomaine: string): Promise<boolean> {
+  return (await clientDuHub(supabase, sousDomaine))?.modules?.includes("kollex") ?? false;
 }

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { demandeKollex, messageSuppressionKollex, nomAfficheKollex, urlKollexValide } from "../../src/lib/kollex-regles.ts";
+import { creationKollexDemandee, demandeKollex, messageOuvertureKollex, messageSuppressionKollex, nomAfficheKollex, urlKollexValide } from "../../src/lib/kollex-regles.ts";
 
 test("demande valide : normalisée, domaines sans doublon", () => {
   assert.deepEqual(
@@ -70,4 +70,18 @@ test("message de suppression côté Kollex", () => {
   assert.match(messageSuppressionKollex({ statut: "erreur" }, "acme"), /à supprimer à part/);
   assert.equal(messageSuppressionKollex({ statut: "non_configure" }, "acme"), "");
   assert.match(messageSuppressionKollex({ statut: "non_relie" }, "acme"), /rien n.a été supprimé côté Kollex/);
+});
+
+test("client existant : création dans Kollex seulement quand Kollex vient d'être ouvert et que la case est cochée", () => {
+  assert.equal(creationKollexDemandee({ avant: ["pronos"], apres: ["pronos", "kollex"], caseCochee: true }), true);
+  assert.equal(creationKollexDemandee({ avant: ["pronos"], apres: ["pronos", "kollex"], caseCochee: false }), false);
+  assert.equal(creationKollexDemandee({ avant: ["kollex"], apres: ["kollex", "pronos"], caseCochee: true }), false);
+  assert.equal(creationKollexDemandee({ avant: ["kollex"], apres: [], caseCochee: true }), false);
+});
+
+test("message d'ouverture de Kollex à un client existant", () => {
+  assert.match(messageOuvertureKollex({ statut: "cree", cseExistait: false, adminExistait: false }, "a@b.fr"), /^ Kollex : CSE créé\. a@b\.fr en est admin/);
+  assert.match(messageOuvertureKollex({ statut: "cree", cseExistait: true, adminExistait: true }, "a@b.fr"), /existait déjà, ses données sont gardées/);
+  assert.equal(messageOuvertureKollex(null, ""), "");
+  assert.equal(messageOuvertureKollex({ statut: "non_configure" }, "a@b.fr"), "");
 });

@@ -43,6 +43,8 @@ test("super-admin ouvre une brique, l'admin du client la masque et la réaffiche
   await carte.getByText("Modifier les modules").click();
   const enregistrer = carte.getByRole("button", { name: "Enregistrer les modules" });
   await expect(enregistrer).toBeDisabled();
+  // Kollex déjà ouvert à demo-a : aucune création proposée.
+  await expect(carte.getByTestId("creation-kollex")).toHaveCount(0);
   await carte.getByRole("checkbox", { name: "Jargo" }).check();
   await enregistrer.click();
   await expect(carte.getByRole("status")).toHaveText("Modules enregistrés.");
