@@ -206,3 +206,137 @@ export async function getCseActivity(): Promise<ActivityItem[]> {
   if (error) return [];
   return (data ?? []) as ActivityItem[];
 }
+
+// -----------------------------------------------------------------------------
+// K4b : classement général, badges, profil, réglages, cartes verrouillées
+// -----------------------------------------------------------------------------
+
+/** Classement général du CSE (get_leaderboard), déjà trié par rang. */
+export const getLeaderboard = cache(async (): Promise<LeaderboardRow[]> => {
+  const { data, error } = await (await kollex()).rpc("get_leaderboard");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as LeaderboardRow[];
+});
+
+/** Réglages du jeu visibles des joueurs (get_settings ; jamais la chance du ticket d'or). */
+export type Settings = {
+  tokens_per_pack: number;
+  trade_ttl_hours: number;
+  miracle_offer_size: number;
+  miracle_window_hours: number;
+  miracle_bonus_points: number;
+  rarity_complete_bonus_points: number;
+  trades_enabled: boolean;
+  launched: boolean;
+};
+
+export const getSettings = cache(async (): Promise<Settings> => {
+  const { data, error } = await (await kollex()).rpc("get_settings");
+  if (error) throw new Error(error.message);
+  return data as Settings;
+});
+
+/** Nombre de badges obtenus par joueur du CSE. */
+export const getBadgeCounts = cache(async (session: SessionKollex): Promise<Map<string, number>> => {
+  const { data, error } = await (await kollex())
+    .from("user_badges")
+    .select("user_id")
+    .eq("org_id", session.membership.org_id)
+    .returns<{ user_id: string }[]>();
+  if (error) throw new Error(error.message);
+  const counts = new Map<string, number>();
+  for (const r of data ?? []) counts.set(r.user_id, (counts.get(r.user_id) ?? 0) + 1);
+  return counts;
+});
+
+export type PlayerBadge = {
+  badge_id: string;
+  obtained_at: string;
+  /** null : badge secret que je n'ai pas (nom et icône cachés par la base). */
+  badge: { name: string; icon: string | null; description: string | null; is_secret: boolean } | null;
+};
+
+/** Badges obtenus par un joueur de mon CSE. */
+export async function getPlayerBadges(session: SessionKollex, userId: string): Promise<PlayerBadge[]> {
+  const { data, error } = await (await kollex())
+    .from("user_badges")
+    .select("badge_id, obtained_at, badge:badges(name, icon, description, is_secret)")
+    .eq("org_id", session.membership.org_id)
+    .eq("user_id", userId)
+    .order("obtained_at")
+    .returns<PlayerBadge[]>();
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export type BadgeInfo = { id: string; name: string; icon: string | null; description: string | null; is_secret: boolean };
+
+/**
+ * Badges de mon profil : obtenus (avec date), non secrets pas encore obtenus, et le nombre
+ * de badges secrets restants (secret_badges_remaining). Badges de la plateforme (communs à
+ * tous les CSE, sans org_id : exception nommée) et badges de mon CSE. Un badge secret non
+ * obtenu n'est jamais lu : la base le cache.
+ */
+export async function getMyBadges(
+  session: SessionKollex,
+): Promise<{ obtained: (BadgeInfo & { obtained_at: string })[]; locked: BadgeInfo[]; secretsLeft: number }> {
+  const db = await kollex();
+  const colonnes = "id, name, icon, description, is_secret, created_at";
+  const [plateforme, duCse, mine, secrets] = await Promise.all([
+    db.from("badges").select(colonnes).is("org_id", null).eq("active", true).returns<(BadgeInfo & { created_at: string })[]>(),
+    db.from("badges").select(colonnes).eq("org_id", session.membership.org_id).eq("active", true).returns<(BadgeInfo & { created_at: string })[]>(),
+    db
+      .from("user_badges")
+      .select("badge_id, obtained_at")
+      .eq("org_id", session.membership.org_id)
+      .eq("user_id", session.membership.user_id)
+      .returns<{ badge_id: string; obtained_at: string }[]>(),
+    db.rpc("secret_badges_remaining"),
+  ]);
+  const got = new Map((mine.data ?? []).map((r) => [r.badge_id, r.obtained_at]));
+  const badges = [...(plateforme.data ?? []), ...(duCse.data ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return {
+    obtained: badges
+      .filter((b) => got.has(b.id))
+      .map((b) => ({ ...b, obtained_at: got.get(b.id)! }))
+      .sort((a, b) => a.obtained_at.localeCompare(b.obtained_at)),
+    locked: badges.filter((b) => !got.has(b.id) && !b.is_secret),
+    secretsLeft: (secrets.data as number | null) ?? 0,
+  };
+}
+
+/** Nombre de paquets que j'ai ouverts (du jour, bonus, god packs ; la pioche miracle n'en est pas un). */
+export async function getMyPacksOpened(session: SessionKollex): Promise<number> {
+  const { count } = await (await kollex())
+    .from("pack_openings")
+    .select("id", { count: "exact", head: true })
+    .eq("org_id", session.membership.org_id)
+    .eq("user_id", session.membership.user_id);
+  return count ?? 0;
+}
+
+export type LockedCard = { card_id: string; locked: number; copies: number };
+
+/** Cartes engagées dans une offre d'échange en attente, d'un joueur de mon CSE (moi par défaut). */
+export async function getLockedCards(userId?: string): Promise<LockedCard[]> {
+  const { data, error } = await (await kollex()).rpc("get_locked_cards", userId ? { p_user: userId } : {});
+  return error ? [] : ((data ?? []) as LockedCard[]);
+}
+
+// -----------------------------------------------------------------------------
+// K4c : pioche miracle
+// -----------------------------------------------------------------------------
+
+export type MiracleCard = { position: number; card_id: string; number: string; name: string; rarity_id: number; image_path: string | null };
+export type MiracleOffer = {
+  paris_day: string;
+  already_picked: boolean;
+  packs: { pack_id: string; owner_id: string; owner_name: string; cards: MiracleCard[] }[];
+};
+
+/** Paquets de collègues proposés aujourd'hui (miracle_offer), ou le message d'erreur de la base. */
+export async function getMiracleOffer(): Promise<{ offer: MiracleOffer } | { error: string }> {
+  const { data, error } = await (await kollex()).rpc("miracle_offer");
+  if (error) return { error: error.message };
+  return { offer: data as MiracleOffer };
+}
