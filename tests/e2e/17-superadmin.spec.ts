@@ -77,14 +77,14 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await expect(page.getByLabel("Sous-domaine")).toHaveValue(`atelier-${n}`);
   await page.getByLabel("Sous-domaine").fill(SOUS_DOMAINE);
   // Rôle précis : l'accueil, gardé caché par Next.js (Activity), a aussi un lien « PRONOS ».
-  // Toutes les briques sont cochées au départ, sans message à part pour Kollex ; on ne garde que PRONOS.
-  const briques = page.getByRole("group", { name: "Modules" }).getByRole("checkbox");
+  // Toutes les briques sont activées au départ, sans message à part pour Kollex ; on ne garde que PRONOS.
+  const briques = page.getByRole("group", { name: "Modules" }).getByRole("switch");
   await expect(briques).toHaveCount(10);
   for (const b of await briques.all()) await expect(b).toBeChecked();
   await expect(page.getByText("À faire à part pour Kollex")).toHaveCount(0);
   await capturer(page, "17-superadmin-briques");
   for (const b of await briques.all()) await b.uncheck();
-  await page.getByRole("checkbox", { name: "PRONOS" }).check();
+  await page.getByRole("switch", { name: "PRONOS" }).check();
   await page.getByLabel("Adresse e-mail du premier admin").fill(ADMIN);
 
   // Refus lisible (domaine grand public), les champs restent remplis.
@@ -112,7 +112,15 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
   await page.goto(`${PLATEFORME}/`);
   const carte = page.locator(`[data-testid="client"][data-sous-domaine="${SOUS_DOMAINE}"]`);
   await expect(carte.getByTestId("type-client")).toHaveText("Société");
-  await expect(carte.getByTestId("modules-client")).toHaveText("PRONOS");
+  // Fermée au départ ; le clic affiche les détails, un second les referme.
+  const ligne = carte.getByRole("button", { name: NOM });
+  await expect(ligne).toHaveAttribute("aria-expanded", "false");
+  await expect(carte.getByTestId("details-client")).toHaveCount(0);
+  await capturer(page, "17-superadmin-liste");
+  await ligne.click();
+  await expect(ligne).toHaveAttribute("aria-expanded", "true");
+  await expect(carte.getByRole("switch", { checked: true })).toHaveCount(1);
+  await expect(carte.getByRole("switch", { name: "PRONOS" })).toBeChecked();
   await expect(carte.getByTestId("invitation-admin")).toContainText(ADMIN);
 
   // La société est en ligne, avec ses mots (« entreprise »), pour un visiteur.
@@ -142,11 +150,21 @@ test("super-admin : crée une société, qui s'ouvre à son premier admin", asyn
 
   // Côté super-admin : 1 membre, dont 1 admin ; plus d'invitation en cours.
   await page.reload();
+  await ligne.click();
   await expect(carte.getByTestId("membres-client")).toHaveText("1 dont 1 admin");
-  await expect(carte.getByTestId("invitation-admin")).toHaveText("Le client a son admin.");
+  await expect(carte.getByTestId("email-admin")).toHaveText([ADMIN]);
+  await expect(carte.getByTestId("invitation-admin")).toHaveCount(0);
+  await capturer(page, "17-superadmin-details");
+  // Un seul client ouvert à la fois.
+  const demoA = page.locator('[data-testid="client"][data-sous-domaine="demo-a"]');
+  await demoA.getByRole("button", { name: "CSE Démo A" }).click();
+  await expect(demoA.getByTestId("email-admin")).toHaveText(["admin2@demo-a.test", "admin@demo-a.test"]);
+  await expect(page.getByTestId("details-client")).toHaveCount(1);
+  await ligne.click();
 
   // Suppression (migration 25) : confirmation incorrecte refusée, puis client effacé.
   await page.goto(`${PLATEFORME}/`);
+  await ligne.click();
   await carte.getByText("Supprimer le client").click();
   await carte.getByLabel(`Pour confirmer, saisissez « ${SOUS_DOMAINE} »`).fill("demo-a");
   await carte.getByRole("button", { name: "Supprimer définitivement" }).click();

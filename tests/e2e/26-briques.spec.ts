@@ -40,16 +40,16 @@ test("super-admin ouvre une brique, l'admin du client la masque et la réaffiche
 
   // Le super-admin l'ouvre depuis la liste des clients.
   const carte = sup.locator('[data-testid="client"][data-sous-domaine="demo-a"]');
-  await carte.getByText("Modifier les modules").click();
+  await carte.getByRole("button", { name: "CSE Démo A" }).click();
   const enregistrer = carte.getByRole("button", { name: "Enregistrer les modules" });
-  await expect(enregistrer).toBeDisabled();
+  await expect(enregistrer).toHaveCount(0); // rien de changé : pas de bouton
   // Kollex déjà ouvert à demo-a : aucune création proposée.
   await expect(carte.getByTestId("creation-kollex")).toHaveCount(0);
-  await carte.getByRole("checkbox", { name: "Jargo" }).check();
+  await carte.getByRole("switch", { name: "Jargo" }).check();
   await enregistrer.click();
   await expect(carte.getByRole("status")).toHaveText("Modules enregistrés.");
-  await expect(carte.getByTestId("modules-client")).toContainText("Jargo");
-  await expect(carte.getByRole("checkbox", { name: "Jargo" })).toBeChecked();
+  await expect(enregistrer).toHaveCount(0);
+  await expect(carte.getByRole("switch", { name: "Jargo" })).toBeChecked();
   await capturer(sup, "26-console-modules");
 
   await membre.goto(A);
@@ -77,9 +77,10 @@ test("super-admin ouvre une brique, l'admin du client la masque et la réaffiche
   await expect(membre.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 
   // Le super-admin la retire : elle quitte la page de l'admin.
-  await carte.getByRole("checkbox", { name: "Jargo" }).uncheck();
+  await carte.getByRole("switch", { name: "Jargo" }).uncheck();
   await enregistrer.click();
-  await expect(carte.getByTestId("modules-client")).not.toContainText("Jargo");
+  await expect(carte.getByRole("status")).toHaveText("Modules enregistrés.");
+  await expect(carte.getByRole("switch", { name: "Jargo" })).not.toBeChecked();
   await admin.reload();
   await expect(brique(admin, "sondages")).toBeVisible();
   await expect(brique(admin, "jargo")).toHaveCount(0);
