@@ -26,7 +26,7 @@ export function CadreAdmin({
     <div data-hub data-theme="light" data-accent style={styleAccent(branding, "clair")} className="flex min-h-full flex-1 flex-col bg-kl-bg text-kl-text">
       <header className="border-b border-kl-line bg-kl-nav print:hidden">
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
-          <div className="flex min-w-0 items-baseline gap-3">
+          <div className="flex min-w-0 items-center gap-4">
             <LienAccueil />
             <span className="flex min-w-0 flex-col">
               <span className="text-[13px] leading-[1.4] font-semibold tracking-[0.14em] text-kl-muted uppercase">Administration</span>

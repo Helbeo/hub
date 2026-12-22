@@ -82,13 +82,15 @@ export type Client = {
   admins: number;
   pending_admin_email: string | null;
   pending_admin_expires_at: string | null;
+  /** Adresses des admins, du plus ancien au plus récent (vide tant que la migration 45 n'est pas appliquée). */
+  admin_emails: string[];
 };
 
 /** Tous les clients, les plus récents d'abord (platform.list_clients, super-admins seulement). */
 export async function lireClients(): Promise<Client[]> {
   const { data, error } = await (await createClient()).rpc("list_clients");
   if (error) throw new Error(error.message);
-  return ((data ?? []) as Client[]).map((c) => ({ ...c, kind: typeClient(c.kind) }));
+  return ((data ?? []) as Client[]).map((c) => ({ ...c, kind: typeClient(c.kind), admin_emails: c.admin_emails ?? [] }));
 }
 
 export type ModuleCatalogue = { code: string; name: string };

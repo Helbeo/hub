@@ -137,6 +137,8 @@ select is(
   (select row(modules, members, admins, pending_admin_email)::text from platform.list_clients() where subdomain = 'cse-a'),
   row(array['pronos'], 3, 1, null::text)::text,
   'list_clients : client existant (3 membres dont 1 admin)');
+select is((select admin_emails from platform.list_clients() where subdomain = 'cse-a'), array['admin@a.test'], 'list_clients : adresse des seuls admins du client (migration 45)');
+select is((select admin_emails from platform.list_clients() where subdomain = 'acme-group'), '{}'::text[], 'list_clients : aucune adresse tant que l''admin invité n''est pas entré');
 select tests.logout();
 
 -- -----------------------------------------------------------------------------

@@ -26,7 +26,7 @@ Activer les modules achetés : `platform.set_org_module(<sous-domaine>, <module>
 
 Sur hub-dev : `npm run module:dev -- <sous-domaine> pronos on`.
 
-Pour un client existant, le plus simple est « Modifier les modules » dans la liste des clients de `admin.<domaine>` (migration 43). L'admin du CSE affiche ou masque ensuite les modules ouverts dans `/admin/briques`.
+Pour un client existant, le plus simple est de cliquer sur lui dans la liste des clients de `admin.<domaine>`, puis d'utiliser les interrupteurs des modules (migration 43). L'admin du CSE affiche ou masque ensuite les modules ouverts dans `/admin/briques`.
 
 Suspendre : `off` (journalisé `suspend_module`). La ligne et les réglages du module sont gardés, et `on` le réactive.
 

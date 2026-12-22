@@ -53,3 +53,15 @@
 
 ## Complément du 22/12/2026
 À la création, toutes les briques du catalogue sont cochées (demande de Lucas) ; le super-admin décoche celles qu'il ne veut pas ouvrir. Le message « À faire à part pour Kollex » est retiré : depuis K6, Kollex est dans le HUB et n'exige plus rien sur kollex.fr.
+
+## Vue « Clients » modernisée (demande de Lucas du 22/12/2026)
+- La page `admin.<domaine>` affiche une liste compacte ; le clic sur un client ouvre ses détails, un seul à la fois.
+- **Migration 45** (`20261231000045_clients_emails_admins.sql`) : `list_clients` renvoie aussi `admin_emails`, l'adresse des admins de chaque client. Mêmes droits, toujours réservée aux super-admins. Tant qu'elle n'est pas appliquée, la page marche et affiche « Adresse indisponible pour le moment. »
+- Modules : interrupteurs avec le pictogramme de chaque module, ici et dans « Nouveau client » (`src/components/superadmin/choix-modules.tsx`). « Enregistrer les modules » apparaît dès qu'il y a un changement ; rien ne part avant.
+- En-tête de toutes les administrations : logo et texte centrés sur la même ligne.
+
+Procédure de test (hub-dev, après fusion et migration 45) :
+1. Ouvrir `admin.<domaine>` : une ligne par client, logo et « Administration » alignés.
+2. Cliquer sur un client : ses détails s'ouvrent, avec l'adresse de son admin. Cliquer sur un autre : le premier se referme.
+3. Changer un interrupteur : « Enregistrer les modules » apparaît. « Annuler » remet l'état d'avant.
+4. Changer de nouveau et enregistrer : « Modules enregistrés. », et la tuile apparaît ou disparaît chez le client.
