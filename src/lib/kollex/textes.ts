@@ -53,8 +53,8 @@ export const T = {
   attente: {
     titre: "Ton CSE prépare le jeu",
     texte: "Le jeu n'est pas encore lancé. Tu seras prévenu dès l'ouverture : ton premier paquet t'attendra.",
-    titreAdmin: "Lance d'abord le jeu",
-    texteAdmin: "Tes membres voient « Ton CSE prépare le jeu » tant que tu ne l'as pas lancé. Une courte visite te montre comment faire.",
+    titreAdmin: "Lancez d'abord le jeu",
+    texteAdmin: "Vos membres voient « Ton CSE prépare le jeu » tant que vous ne l'avez pas lancé. Une courte visite vous montre comment faire.",
     lancer: "Commencer la visite",
   },
 
@@ -66,11 +66,11 @@ export const T = {
     suivant: "Suivant",
     terminer: "Terminer",
     etapes: {
-      intro: { titre: "La page de lancement", texte: "C'est ici que tu ouvres le jeu à tout le CSE. Avant, tes membres voient seulement un écran d'attente." },
+      intro: { titre: "La page de lancement", texte: "C'est ici que vous ouvrez le jeu à tout le CSE. D'ici là, vos membres voient seulement un écran d'attente." },
       verifications: { titre: "Les vérifications", texte: "La collection de base et les cartes tirables doivent être au vert. Elles le sont dès l'activation de Kollex." },
-      catalogue: { titre: "Le catalogue", texte: "Avant de lancer, tu peux exclure les cartes hors sujet pour ton métier. Un minimum de cartes par rareté est toujours gardé." },
-      invitations: { titre: "Les membres", texte: "Invite tes collègues depuis l'administration du CSE : ils pourront jouer dès l'ouverture." },
-      lancer: { titre: "Lancer le jeu", texte: "Quand tout est prêt, appuie ici. Le lancement est définitif et chaque membre est prévenu : son premier paquet l'attend." },
+      catalogue: { titre: "Le catalogue", texte: "Avant de lancer, vous pouvez exclure les cartes hors sujet pour votre métier. Un minimum de cartes par rareté est toujours gardé." },
+      invitations: { titre: "Les membres", texte: "Invitez vos collègues depuis l'administration du CSE : ils pourront jouer dès l'ouverture." },
+      lancer: { titre: "Lancer le jeu", texte: "Quand tout est prêt, appuyez ici. Le lancement est définitif et chaque membre est prévenu : son premier paquet l'attend." },
     },
   },
 
@@ -425,7 +425,7 @@ export const T = {
   tableau: {
     titre: "Kollex",
     texteLance: "Le jeu tourne : chaque membre ouvre un paquet par jour. Offrez des cadeaux, créez des badges et des tickets d'or pour l'animer.",
-    texteNonLance: "Tes membres voient un écran d'attente. Vérifie le catalogue, invite tes collègues, puis lance le jeu.",
+    texteNonLance: "Vos membres voient un écran d'attente. Vérifiez le catalogue, invitez vos collègues, puis lancez le jeu.",
     jouer: "Jouer à Kollex",
     membre: "membre du CSE",
     membres: "membres du CSE",

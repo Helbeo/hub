@@ -119,12 +119,12 @@ async function Contenu() {
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
             {lance ? null : (
-              <Link href="/kollex/admin/lancement?visite=1" className={cn(buttonVariants({ size: "lg" }), "h-12 gap-2")} data-testid="link-launch">
+              <Link href="/kollex/admin/lancement?visite=1" className={cn(buttonVariants({ size: "lg" }), "h-12 gap-2 whitespace-nowrap")} data-testid="link-launch">
                 <Rocket aria-hidden className="size-4" />
                 {T.admin.raccourciLancement}
               </Link>
             )}
-            <Link href="/kollex" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 gap-2")}>
+            <Link href="/kollex" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-12 gap-2 whitespace-nowrap")}>
               <Layers aria-hidden className="size-4" />
               {T.tableau.jouer}
             </Link>

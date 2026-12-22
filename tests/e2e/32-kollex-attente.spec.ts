@@ -1,5 +1,5 @@
 // KOLLEX (retour de recette K7, 22/12/2026) : jeu pas encore lancé (demo-c du seed).
-// Le membre voit « Ton CSE prépare le jeu » ; l'admin voit « Lance d'abord le jeu » et un
+// Le membre voit « Ton CSE prépare le jeu » ; l'admin voit « Lancez d'abord le jeu » et un
 // bouton qui ouvre la visite guidée de la page de lancement.
 import { expect, test, type Page } from "@playwright/test";
 import { ROOT_DOMAIN } from "../../playwright.config";
@@ -24,11 +24,11 @@ test("membre : écran d'attente, sans bouton de lancement", async ({ page }) => 
   await expect(page.getByTestId("waiting-launch")).toHaveCount(0);
 });
 
-test("admin : « Lance d'abord le jeu », puis visite guidée de la page de lancement", async ({ page }) => {
+test("admin : « Lancez d'abord le jeu », puis visite guidée de la page de lancement", async ({ page }) => {
   await seConnecter(page, "admin@demo-c.test", "10.32.0.2");
   await page.goto(`${C}/kollex`);
   const attente = page.getByTestId("waiting-screen");
-  await expect(attente).toContainText("Lance d'abord le jeu");
+  await expect(attente).toContainText("Lancez d'abord le jeu");
   await expect(attente).not.toContainText("ton premier paquet t'attendra");
   await page.getByTestId("waiting-launch").click();
   await expect(page).toHaveURL(`${C}/kollex/admin/lancement?visite=1`);
@@ -45,9 +45,9 @@ test("admin : « Lance d'abord le jeu », puis visite guidée de la page de lanc
   // Le jeu n'est pas lancé par la visite.
   await expect(page.getByTestId("launch-page")).toBeVisible();
 
-  // Sans ?visite, pas de visite ; Échap la ferme.
+  // La visite revient avec ?visite=1 ; Échap la ferme.
   await page.goto(`${C}/kollex/admin/lancement?visite=1`);
-  await expect(visite).toBeVisible();
+  await expect(visite.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(visite).toHaveCount(0);
 });
