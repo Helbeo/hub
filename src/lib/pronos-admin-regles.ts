@@ -5,6 +5,7 @@
 
 import { FUSEAU } from "./commun-regles.ts";
 import { UUID } from "./commun-regles.ts";
+import { equipesMatchPerso } from "./pronos-regles.ts";
 
 const LOCAL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
@@ -409,4 +410,30 @@ export function parametresScoreMatch(question: string, f: (nom: string) => unkno
   const e = entier(f("exterieur"), "Score", 0, 200);
   if (!e.ok) return e;
   return { ok: true, valeur: { p_question: question, p_home: d.valeur, p_away: e.valeur } };
+}
+
+// -----------------------------------------------------------------------------
+// Page « Scores » (/pronos/admin/scores) : les matchs commencés d'un concours du CSE
+// -----------------------------------------------------------------------------
+
+export type QuestionAvecScore = QuestionPourAdmin & {
+  kind: string;
+  label: string | null;
+  match: { kickoff_at: string; status: string } | null;
+};
+
+/**
+ * Score à gérer par l'admin pour cette question, ou null :
+ * - « catalogue » : match du catalogue commencé (pronos.set_match_score, pour son concours seul) ;
+ * - « perso » : match ajouté par le CSE, commencé (pronos.resolve_question).
+ * Concours ouvert seulement. Un match annulé au catalogue n'attend pas de score.
+ */
+export function scoreAGerer(q: QuestionAvecScore, statutConcours: Statut, maintenant: Date): "catalogue" | "perso" | null {
+  if (statutConcours !== "ouvert") return null;
+  if (q.match_id !== null) {
+    const ok = scoreMatchModifiable({ match_id: q.match_id, status: q.status, coup_envoi: q.match?.kickoff_at ?? null }, statutConcours, maintenant);
+    return ok && (q.match?.status !== "annule" || q.status === "resolue") ? "catalogue" : null;
+  }
+  if (q.status === "annulee" || !equipesMatchPerso(q)) return null;
+  return q.locks_at !== null && maintenant.getTime() >= new Date(q.locks_at).getTime() ? "perso" : null;
 }

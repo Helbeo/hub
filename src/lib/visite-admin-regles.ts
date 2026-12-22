@@ -69,7 +69,7 @@ export function etapesVisite({ mots, pronos }: { mots: Mots; pronos: boolean }):
       page: "/admin/evenements",
       cible: "/pronos/admin",
       titre: "Concours PRONOS",
-      texte: "Organisez les concours de pronostics : choix de la compétition, questions bonus, ligues entre collègues.",
+      texte: "Organisez les concours de pronostics : choix de la compétition, scores des matchs, questions bonus, ligues entre collègues.",
     });
   }
   etapes.push({

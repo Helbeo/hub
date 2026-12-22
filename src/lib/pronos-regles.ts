@@ -108,15 +108,15 @@ export function equipesMatchPerso(q: { kind: string; match?: unknown; label: str
 
 /**
  * Score officiel d'un match pour ce concours (P7) : celui saisi par l'admin du CSE
- * s'il existe (question résolue), sinon celui de l'Éditeur une fois le match terminé.
+ * s'il existe (question résolue), sinon celui du catalogue une fois le match terminé.
  */
-export function scoreOfficiel(q: QuestionLue): { domicile: number; exterieur: number; source: "cse" | "editeur" } | null {
+export function scoreOfficiel(q: QuestionLue): { domicile: number; exterieur: number; source: "cse" | "catalogue" } | null {
   if (!q.match) return null;
   if (q.status === "resolue" && q.answer_home != null && q.answer_away != null) {
     return { domicile: q.answer_home, exterieur: q.answer_away, source: "cse" };
   }
   if (q.match.status === "termine" && q.match.home_score !== null && q.match.away_score !== null) {
-    return { domicile: q.match.home_score, exterieur: q.match.away_score, source: "editeur" };
+    return { domicile: q.match.home_score, exterieur: q.match.away_score, source: "catalogue" };
   }
   return null;
 }
