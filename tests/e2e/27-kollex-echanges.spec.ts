@@ -70,6 +70,10 @@ test("échange entre deux joueurs de demo-a : proposer, recevoir, accepter", asy
   await expect(admin.getByTestId("tab-recues")).toBeVisible();
   await admin.getByTestId("trade-accept").click();
   await admin.getByTestId("confirm-yes").click();
+  // Attendre la réponse de la base (message de succès), pas seulement la fermeture de la
+  // confirmation : sinon le contexte est fermé avant la fin de l'action.
+  await expect(admin.getByTestId("trade-message")).toBeVisible();
+  await expect(admin.getByTestId("trade-error")).toHaveCount(0);
   await expect(admin.getByTestId("trade-accept")).toHaveCount(0);
   await ctx.close();
 
