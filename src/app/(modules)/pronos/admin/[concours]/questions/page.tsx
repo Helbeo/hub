@@ -6,7 +6,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { annulerQuestion, revenirScoreEditeur, supprimerQuestion, synchroniserMatchs } from "@/app/(modules)/pronos/admin/actions";
+import { annulerQuestion, supprimerQuestion, synchroniserMatchs } from "@/app/(modules)/pronos/admin/actions";
 import { classeBoutonSecondaire, classeSection, classeTitre } from "@/components/ecran-cse";
 import { PastilleStatut } from "@/components/pronos-admin/pastille";
 import {
@@ -17,13 +17,13 @@ import {
   FormulaireMatch,
   FormulaireQuestion,
   FormulaireReponse,
-  FormulaireScoreMatch,
 } from "@/components/pronos-admin/questions";
+import { ScoreDuMatch } from "@/components/pronos-admin/score-match";
 import { exigerModule } from "@/lib/modules";
 import { lireQuestions } from "@/lib/pronos";
 import { exigerAdminPronos, lireConcoursAdminUn, lireNombresPronos } from "@/lib/pronos-admin";
 import { LIBELLE_TYPE, actionsQuestion, clotureModifiable, isoVersParis, scoreMatchModifiable } from "@/lib/pronos-admin-regles";
-import { bonneReponse, dateCoupEnvoi, equipesMatchPerso, nomEquipe, scoreOfficiel, instantVerrouillage, intitule, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
+import { bonneReponse, dateCoupEnvoi, equipesMatchPerso, scoreOfficiel, instantVerrouillage, intitule, revelee, trierQuestions, type QuestionLue } from "@/lib/pronos-regles";
 import { cn } from "@/lib/utils";
 import { Squelette } from "@/components/squelette";
 
@@ -130,27 +130,8 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
               {scoreModifiable(q) ? (
                 <details open={!scoreOfficiel(q)} className="flex flex-col gap-2">
                   <summary className="cursor-pointer text-sm font-medium">Score du match pour votre concours</summary>
-                  <div className="mt-2 flex flex-col gap-3">
-                    <p className="text-xs text-kl-muted" data-testid="source-score">
-                      {(() => {
-                        const s = scoreOfficiel(q);
-                        return !s
-                          ? "Pas encore de score : saisissez-le à la fin du temps réglementaire."
-                          : s.source === "cse"
-                            ? `Score saisi par votre CSE : ${s.domicile} – ${s.exterieur}.`
-                            : `Score de l'Éditeur : ${s.domicile} – ${s.exterieur} (vous pouvez le corriger pour votre concours).`;
-                      })()}
-                    </p>
-                    <FormulaireScoreMatch
-                      question={q.id}
-                      domicile={scoreOfficiel(q)?.domicile ?? null}
-                      exterieur={scoreOfficiel(q)?.exterieur ?? null}
-                      nomDomicile={nomEquipe(q.match!.home, q.match!.home_label)}
-                      nomExterieur={nomEquipe(q.match!.away, q.match!.away_label)}
-                    />
-                    {scoreOfficiel(q)?.source === "cse" ? (
-                      <BoutonAction libelle="Revenir au score de l'Éditeur" action={revenirScoreEditeur.bind(null, q.id)} />
-                    ) : null}
+                  <div className="mt-2">
+                    <ScoreDuMatch q={q} />
                   </div>
                 </details>
               ) : null}
@@ -202,7 +183,7 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
           <h2 className={classeSection}>Ajouter un match</h2>
           <p className="text-sm text-kl-text-2">
             Vos propres rencontres (tournoi interne, match hors catalogue) : pronostic du score, points selon le barème du concours ;
-            vous saisissez le score final ici.
+            vous saisissez le score final ici. Un match du catalogue est déplacé, ou son affiche change ? Annulez-le, puis ajoutez-le ici.
           </p>
           <FormulaireMatch concours={c.id} />
         </div>

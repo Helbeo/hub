@@ -207,7 +207,7 @@ test("P7 : match du CSE → question de score « Équipe A – Équipe B », cl�
   assert.equal(equipesMatchPerso({ kind: "score", match: {}, label: null }), null, "match du catalogue");
 });
 
-test("P7 : score d'un match du catalogue saisi par le CSE (après le coup d'envoi, prioritaire sur l'Éditeur)", async () => {
+test("P7 : score d'un match du catalogue saisi par le CSE (après le coup d'envoi, prioritaire sur le catalogue)", async () => {
   const { parametresScoreMatch, scoreMatchModifiable } = await import("../../src/lib/pronos-admin-regles.ts");
   const { scoreOfficiel } = await import("../../src/lib/pronos-regles.ts");
   const Q = "11111111-1111-4111-8111-111111111111";
@@ -229,8 +229,31 @@ test("P7 : score d'un match du catalogue saisi par le CSE (après le coup d'envo
     about: null, choix: [],
     match: { kickoff_at: "2027-06-10T11:00:00Z", status: "termine" as const, home_score: 2, away_score: 1, home_label: null, away_label: null, stage: null, home: null, away: null },
   };
-  assert.deepEqual(scoreOfficiel(base), { domicile: 2, exterieur: 1, source: "editeur" });
+  assert.deepEqual(scoreOfficiel(base), { domicile: 2, exterieur: 1, source: "catalogue" });
   assert.deepEqual(scoreOfficiel({ ...base, status: "resolue", answer_home: 0, answer_away: 0 }), { domicile: 0, exterieur: 0, source: "cse" }, "le CSE prime");
   assert.equal(scoreOfficiel({ ...base, match: { ...base.match, status: "en_cours" as const } }), null, "pas encore terminé, rien saisi");
   assert.equal(scoreOfficiel({ ...base, match: null }), null, "question libre");
+});
+
+test("page Scores : matchs commencés des concours ouverts, du catalogue ou ajoutés par le CSE", async () => {
+  const { scoreAGerer } = await import("../../src/lib/pronos-admin-regles.ts");
+  const maintenant = new Date("2027-06-10T12:00:00Z");
+  const passe = "2027-06-10T11:00:00Z";
+  const futur = "2027-06-10T13:00:00Z";
+  const match = (kickoff_at: string, status = "prevu") => ({
+    match_id: "m", about_match_id: null, kind: "score", label: null, status: "ouverte" as const, locks_at: null, match: { kickoff_at, status },
+  });
+  const perso = (locks_at: string) => ({
+    match_id: null, about_match_id: null, kind: "score", label: "Compta – Informatique", status: "ouverte" as const, locks_at, match: null,
+  });
+  assert.equal(scoreAGerer(match(passe), "ouvert", maintenant), "catalogue");
+  assert.equal(scoreAGerer(match(futur), "ouvert", maintenant), null, "pas commencé");
+  assert.equal(scoreAGerer(match(passe), "brouillon", maintenant), null, "concours pas publié");
+  assert.equal(scoreAGerer(match(passe), "termine", maintenant), null, "concours terminé");
+  assert.equal(scoreAGerer({ ...match(passe), status: "annulee" }, "ouvert", maintenant), null, "retiré du concours");
+  assert.equal(scoreAGerer(match(passe, "annule"), "ouvert", maintenant), null, "annulé au catalogue");
+  assert.equal(scoreAGerer({ ...match(passe, "annule"), status: "resolue" }, "ouvert", maintenant), "catalogue", "score déjà saisi : reste corrigeable");
+  assert.equal(scoreAGerer(perso(passe), "ouvert", maintenant), "perso");
+  assert.equal(scoreAGerer(perso(futur), "ouvert", maintenant), null);
+  assert.equal(scoreAGerer({ ...perso(passe), kind: "oui_non", label: "Un penalty ?" }, "ouvert", maintenant), null, "question libre : page Questions");
 });

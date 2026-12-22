@@ -1,7 +1,7 @@
 // Lectures des écrans admin de PRONOS (P5a) : réservées aux admins du CSE (exigerAdminPronos,
 // en plus de la garde du module), sous RLS et filtrées sur le CSE de la session
 // (tests/unit/lectures-cse.test.ts). Seule exception nommée : le catalogue des compétitions,
-// commun à tous les CSE (aucun org_id, données de l'Éditeur).
+// commun à tous les CSE (aucun org_id, données du catalogue).
 import "server-only";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
