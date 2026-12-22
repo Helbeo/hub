@@ -118,3 +118,85 @@ async function lireMinimums(): Promise<Map<number, number>> {
   const { data } = await (await kollex()).from("rarities").select("id, min_after_exclusion").returns<{ id: number; min_after_exclusion: number }[]>();
   return new Map((data ?? []).map((r) => [r.id, r.min_after_exclusion]));
 }
+
+// -----------------------------------------------------------------------------
+// K5b : journal du jeu et signalements
+// -----------------------------------------------------------------------------
+
+export type LigneJournal = { id: string; action: string; details: Record<string, unknown>; created_at: string; actor_id: string | null };
+export type FiltresJournal = { action: string; du: string; au: string; page: number };
+export const JOURNAL_PAGE = 50;
+
+/** Instant ISO du début (0 h) ou de la fin (24 h) d'un jour, heure de Paris. */
+function bornesParis(jour: string, fin: boolean): string {
+  const base = new Date(`${jour}T${fin ? "23:59:59.999" : "00:00:00"}Z`);
+  const parisEnUtc = new Date(base.toLocaleString("en-US", { timeZone: "Europe/Paris" }) + " UTC");
+  return new Date(base.getTime() - (parisEnUtc.getTime() - base.getTime())).toISOString();
+}
+
+/**
+ * Journal du jeu : actions « kollex_* » du journal du HUB (platform.audit_log, lisible par les
+ * admins de leur CSE seulement), les plus récentes d'abord, 50 par page. Noms cités (membres,
+ * cartes, badges, lots) lus à part. `null` : lecture impossible.
+ */
+export async function lireJournal(
+  session: SessionKollex,
+  f: FiltresJournal,
+): Promise<{ lignes: LigneJournal[]; suite: boolean; noms: { membres: Map<string, string>; cartes: Map<string, string>; badges: Map<string, string>; lots: Map<string, string> } } | null> {
+  const supabase = await createClient();
+  let q = supabase
+    .schema("platform")
+    .from("audit_log")
+    .select("id, action, details, created_at, actor_id")
+    .eq("org_id", session.membership.org_id)
+    .like("action", "kollex\\_%")
+    .order("created_at", { ascending: false })
+    .range(f.page * JOURNAL_PAGE, f.page * JOURNAL_PAGE + JOURNAL_PAGE); // une ligne de plus : page suivante ?
+  if (f.action) q = q.eq("action", f.action);
+  if (f.du) q = q.gte("created_at", bornesParis(f.du, false));
+  if (f.au) q = q.lte("created_at", bornesParis(f.au, true));
+  const { data, error } = await q.returns<LigneJournal[]>();
+  if (error) return null;
+  const suite = (data ?? []).length > JOURNAL_PAGE;
+  const lignes = (data ?? []).slice(0, JOURNAL_PAGE);
+
+  const ids = (cle: string) => [...new Set(lignes.map((r) => r.details?.[cle]).filter((v): v is string => typeof v === "string"))];
+  const db = supabase.schema("kollex");
+  const vide = Promise.resolve({ data: [] as { id: string; name: string }[] });
+  const [membres, cartes, badges, lots] = await Promise.all([
+    supabase.schema("platform").from("memberships").select("user_id, display_name").eq("org_id", session.membership.org_id).returns<{ user_id: string; display_name: string }[]>(),
+    // Cartes citées : catalogue commun (sans org_id) ou cartes du CSE (la RLS ne montre que celles-là).
+    ids("card_id").length ? db.from("cards").select("id, name").in("id", ids("card_id")).returns<{ id: string; name: string }[]>() : vide,
+    // Badges cités : de la plateforme (sans org_id) ou du CSE (la RLS ne montre que ceux-là).
+    ids("badge_id").length ? db.from("badges").select("id, name").in("id", ids("badge_id")).returns<{ id: string; name: string }[]>() : vide,
+    ids("ticket_id").length
+      ? db.from("gold_tickets").select("id, name").eq("org_id", session.membership.org_id).in("id", ids("ticket_id")).returns<{ id: string; name: string }[]>()
+      : vide,
+  ]);
+  const carte = (l: { id: string; name: string }[] | null) => new Map((l ?? []).map((x) => [x.id, x.name]));
+  return {
+    lignes,
+    suite,
+    noms: {
+      membres: new Map((membres.data ?? []).map((m) => [m.user_id, m.display_name])),
+      cartes: carte(cartes.data),
+      badges: carte(badges.data),
+      lots: carte(lots.data),
+    },
+  };
+}
+
+export type Signalement = { id: string; kind: string; message: string; page: string | null; status: string; created_at: string };
+
+/** Mes signalements (50 derniers) ; la base ne montre à l'admin que les siens. */
+export async function lireSignalements(session: SessionKollex): Promise<Signalement[]> {
+  const { data } = await (await kollex())
+    .from("feedback")
+    .select("id, kind, message, page, status, created_at")
+    .eq("org_id", session.membership.org_id)
+    .eq("author_id", session.membership.user_id)
+    .order("created_at", { ascending: false })
+    .limit(50)
+    .returns<Signalement[]>();
+  return data ?? [];
+}

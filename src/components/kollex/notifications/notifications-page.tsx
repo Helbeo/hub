@@ -10,7 +10,7 @@ export async function NotificationsPage({ session }: { session: SessionKollex })
   const items: NotificationItem[] = (rows ?? []).map((r) => ({
     id: r.id,
     text: T.notifications.texte(r.type, r.payload ?? {}),
-    href: notificationHref(r.type),
+    href: notificationHref(r.type, r.payload ?? {}),
     read: r.read_at !== null,
     created_at: r.created_at,
   }));

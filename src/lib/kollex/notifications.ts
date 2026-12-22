@@ -2,6 +2,7 @@
 // src/lib/notifications.ts de Kollex. Les notifications sont écrites par les fonctions SQL
 // (kollex_private.notify) ; la base ne laisse lire que les siennes (RLS). Ici on complète
 // seulement le nom des cartes offertes, pour un texte lisible.
+import { estUuid } from "@/lib/commun-regles";
 import type { SessionKollex } from "@/lib/kollex/game-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -59,9 +60,12 @@ export async function getNotifications(session: SessionKollex): Promise<Notifica
   return rows;
 }
 
-/** Page vers laquelle mène une notification (null : pas de lien). Les notifications d'admin arrivent en K5. */
-export function notificationHref(type: string): string | null {
+/** Page vers laquelle mène une notification (null : pas de lien). Notifications d'admin (K5b) : vers le lot. */
+export function notificationHref(type: string, payload: Record<string, unknown> = {}): string | null {
   switch (type) {
+    case "gold_ticket_claimed":
+    case "gold_ticket_ended":
+      return estUuid(payload.ticket_id) ? `/kollex/admin/tickets-or/${payload.ticket_id}` : "/kollex/admin/tickets-or";
     case "gold_ticket_won":
     case "gold_ticket_delivered":
       return "/kollex/profil/lots";
