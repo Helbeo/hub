@@ -72,8 +72,30 @@ select lives_ok('select kollex.open_pack()', 'après le lancement : paquet possi
 select tests.logout();
 
 -- CSE sans collection de base : lancement refusé.
-insert into platform.organizations (id, name, subdomain) values (tests.new_id('v.org'), 'CSE v', 'game-v');
+insert into platform.organizations (id, name, subdomain) values (tests.new_id('v.org'), 'CSE v', 'game-v'), (tests.new_id('w.org'), 'CSE w', 'game-w');
 insert into platform.org_modules (org_id, module) values (tests.id('v.org'), 'kollex');
+
+-- K6 (migration 44) : activer Kollex crée la collection de base, une seule fois.
+select is((select count(*)::int from kollex.sets where org_id = tests.id('v.org') and is_base), 1,
+  'activation : collection de base créée');
+select is((select name from kollex.sets where org_id = tests.id('v.org') and is_base), 'Collection de base',
+  'activation : nom « Collection de base »');
+insert into tests.ids (key, id) select 'v.base', id from kollex.sets where org_id = tests.id('v.org') and is_base;
+update platform.org_modules set disabled_at = now() where org_id = tests.id('v.org') and module = 'kollex';
+select is((select count(*)::int from kollex.sets where org_id = tests.id('v.org')), 1, 'suspension : collection gardée');
+update platform.org_modules set disabled_at = null where org_id = tests.id('v.org') and module = 'kollex';
+select is((select id from kollex.sets where org_id = tests.id('v.org') and is_base), tests.id('v.base'),
+  'réactivation : même collection, rien de recréé');
+update platform.org_modules set hidden_at = now() where org_id = tests.id('v.org') and module = 'kollex';
+update platform.org_modules set hidden_at = null where org_id = tests.id('v.org') and module = 'kollex';
+select is((select count(*)::int from kollex.sets where org_id = tests.id('v.org')), 1, 'masquer / afficher : rien de changé');
+select is((select count(*)::int from kollex.sets where org_id = tests.id('w.org')), 0,
+  'un autre CSE sans Kollex : aucune collection');
+select ok(not has_function_privilege('authenticated', 'kollex_private.creer_collection_de_base()', 'execute'),
+  'fonction du déclencheur : non appelable par l''API');
+
+-- Sans collection de base (retirée pour le test) : lancement refusé.
+delete from kollex.sets where org_id = tests.id('v.org');
 insert into auth.users (id, email) values (tests.new_id('v.admin'), 'v-admin@test.local');
 insert into platform.memberships (user_id, org_id, role, display_name) values (tests.id('v.admin'), tests.id('v.org'), 'admin', 'Admin v');
 select tests.login_as('v.admin');

@@ -41,7 +41,7 @@ export async function exigerModule(code: CodeModule) {
 export async function tuilesDuCse() {
   const session = await getSession();
   if (session?.kind !== "ok") return [];
-  return tuilesModules(await modulesDuCse(), session.subdomain);
+  return tuilesModules(await modulesDuCse());
 }
 
 /** Rubriques actives de l'espace « Votre CSE » (migration 31), pour l'accueil ; aucune hors session « ok ». */

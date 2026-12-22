@@ -9,7 +9,7 @@ import { enregistrerModules, reinviterAdmin, supprimerClient, type ResultatInvit
 import { Lien, classePetitBouton, classePetitBoutonDanger } from "@/components/admin/commun";
 import { classeChamp, classeLibelle } from "@/components/ecran-cse";
 import { libelleType, type TypeClient } from "@/lib/clients-regles";
-import { MODULES_EXTERNES } from "@/lib/modules-regles";
+import { DOMAINE_KOLLEX_FR } from "@/lib/kollex-regles";
 import type { ModuleCatalogue } from "@/lib/super-admin";
 import { cn } from "@/lib/utils";
 
@@ -170,7 +170,7 @@ function Modules({ sousDomaine, ouverts, catalogue, kollexAuto, emailInvite }: {
             <CreationKollex sousDomaine={sousDomaine} emailInvite={emailInvite} />
           ) : (
             <p role="note" data-testid="rappel-kollex-modules" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
-              Kollex : l&apos;ouvrir ici ne crée pas le CSE dans Kollex. S&apos;il n&apos;y existe pas encore ({sousDomaine}.{MODULES_EXTERNES.kollex}), la tuile
+              Kollex : l&apos;ouvrir ici ne crée pas le CSE dans Kollex. S&apos;il n&apos;y existe pas encore ({sousDomaine}.{DOMAINE_KOLLEX_FR}), la tuile
               affichera « Ce CSE n&apos;existe pas ».
             </p>
           )
@@ -196,7 +196,7 @@ function CreationKollex({ sousDomaine, emailInvite }: { sousDomaine: string; ema
     <div data-testid="creation-kollex" className="flex flex-col gap-2 rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
       <label className="flex min-h-11 items-center gap-2 text-kl-text">
         <input type="checkbox" name="creer_kollex" value="1" checked={creer} onChange={(e) => setCreer(e.target.checked)} className="size-4 shrink-0 accent-kl-accent" />
-        <span className="min-w-0 break-words">Créer aussi son espace dans Kollex ({sousDomaine}.{MODULES_EXTERNES.kollex})</span>
+        <span className="min-w-0 break-words">Créer aussi son espace dans Kollex ({sousDomaine}.{DOMAINE_KOLLEX_FR})</span>
       </label>
       {creer ? (
         <div className="flex flex-col gap-1">

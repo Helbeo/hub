@@ -108,14 +108,12 @@ select platform.set_org_module('demo-a', 'droits', true);
 
 -- -----------------------------------------------------------------------------
 -- KOLLEX (K4a) : jeu lancé sur demo-a, pour les écrans joueur et les tests de bout en bout
--- (tests/e2e/25-kollex-accueil.spec.ts). Collection de base et 15 cartes « du CSE »
+-- (tests/e2e/25-kollex-accueil.spec.ts). Collection de base (créée à l'activation du module,
+-- K6) et 15 cartes « du CSE »
 -- (CSE-001 à CSE-015, toutes raretés, sans image : dos de carte à la place). Aucune carte du
 -- catalogue (org_id vide) : les tests pgTAP créent les leurs, et une carte du catalogue
 -- entrerait dans les tirages de leurs CSE. Le vrai catalogue est sur hub-dev (K3).
 -- -----------------------------------------------------------------------------
-insert into kollex.sets (org_id, name, is_base)
-select id, 'Collection de base', true from platform.organizations where subdomain = 'demo-a';
-
 insert into kollex.cards (org_id, number, name, category, abilities, rarity_id, status)
 select o.id, c.number, c.name, c.category, '[{"icon": null, "name": null, "text": null}, {"icon": null, "name": null, "text": null}]'::jsonb, c.rarity_id, 'validated'
   from platform.organizations o,

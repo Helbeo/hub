@@ -36,6 +36,7 @@ declare
 begin
   insert into kollex.org_state (org_id, launched_at) values (o, now());
   insert into kollex.players (org_id, user_id, streak_days) values (o, m1, 3), (o, m2, 1);
+  delete from kollex.sets where org_id = o and is_base; -- créée à l'activation (K6, migration 44)
   insert into kollex.sets (id, org_id, name, is_base) values (tests.new_id(p || '.set'), o, 'Base ' || p, true);
   insert into kollex.cards (id, org_id, number, name, category, abilities, rarity_id, status, created_by) values
     (tests.new_id(p || '.card'),  o, 'CSE-001', 'Carte du CSE ' || p, 'Atelier', '["a", "b"]', 3, 'validated', adm),

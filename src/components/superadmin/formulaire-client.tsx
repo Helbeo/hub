@@ -9,8 +9,7 @@ import Link from "next/link";
 import { creerClient, reessayerKollex, type ClientCree, type ResultatCreation } from "@/app/plateforme/actions";
 import { Copier, Lien } from "@/components/admin/commun";
 import { classeBouton, classeBoutonSecondaire, classeChamp, classeLibelle, classeSection } from "@/components/ecran-cse";
-import { MODULES_EXTERNES } from "@/lib/modules-regles";
-import type { ResultatKollex } from "@/lib/kollex-regles";
+import { DOMAINE_KOLLEX_FR, type ResultatKollex } from "@/lib/kollex-regles";
 import { COULEUR_PAR_DEFAUT, TYPES_CLIENT, libelleType, suggestionSousDomaine, type TypeClient } from "@/lib/clients-regles";
 import type { ModuleCatalogue } from "@/lib/super-admin";
 import { cn } from "@/lib/utils";
@@ -192,7 +191,7 @@ function Formulaire({
         {choisis.includes("kollex") ? (
           kollexAuto ? (
             <p role="note" data-testid="kollex-auto" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
-              Le CSE sera aussi créé dans Kollex ({sd || "<sous-domaine>"}.{MODULES_EXTERNES.kollex}), avec le même premier admin.
+              Le CSE sera aussi créé dans Kollex ({sd || "<sous-domaine>"}.{DOMAINE_KOLLEX_FR}), avec le même premier admin.
             </p>
           ) : (
             <RappelKollex sousDomaine={sd} testId="rappel-kollex" />
@@ -235,7 +234,7 @@ function EtatKollex({ client, initial }: { client: ClientCree; initial: Resultat
     return (
       <p role="status" data-testid="kollex-cree" className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
         <strong className="text-kl-text">Kollex :</strong>{" "}
-        {etat.cseExistait ? "le CSE existait déjà, il est gardé tel quel" : "CSE créé"} ({client.sousDomaine}.{MODULES_EXTERNES.kollex}). {client.email}{" "}
+        {etat.cseExistait ? "le CSE existait déjà, il est gardé tel quel" : "CSE créé"} ({client.sousDomaine}.{DOMAINE_KOLLEX_FR}). {client.email}{" "}
         y est admin dès sa première connexion (lien de connexion demandé sur Kollex).
       </p>
     );
@@ -262,7 +261,7 @@ function EtatKollex({ client, initial }: { client: ClientCree; initial: Resultat
  * une page « Ce CSE n'existe pas ».
  */
 function RappelKollex({ sousDomaine, testId }: { sousDomaine: string; testId: string }) {
-  const adresse = `${sousDomaine || "<sous-domaine>"}.${MODULES_EXTERNES.kollex}`;
+  const adresse = `${sousDomaine || "<sous-domaine>"}.${DOMAINE_KOLLEX_FR}`;
   return (
     <p role="note" data-testid={testId} className="rounded-kl-control bg-kl-surface-2 px-3 py-2.5 text-sm text-kl-text-2">
       <strong className="text-kl-text">À faire à part pour Kollex :</strong> créer le CSE sur Kollex avec le même sous-domaine ({adresse}).

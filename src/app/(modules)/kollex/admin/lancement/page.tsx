@@ -49,7 +49,7 @@ async function Contenu() {
           <Ligne
             ok={etat.collectionDeBase}
             label={T.lancement.collection}
-            value={etat.collectionDeBase ? T.lancement.collectionOk : "Absente : elle sera créée à l'activation du module (bientôt)."}
+            value={etat.collectionDeBase ? T.lancement.collectionOk : "Absente : elle est créée quand Kollex est activé pour le CSE. Contactez l'équipe de la plateforme."}
           />
           <Ligne
             ok={etat.totalTirables > 0}

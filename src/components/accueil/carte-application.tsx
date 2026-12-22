@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { CHARTE_APPLICATIONS } from "@/components/accueil/charte-applications";
 import type { Tuile } from "@/lib/modules-regles";
 import { cn } from "@/lib/utils";
@@ -9,9 +9,8 @@ const classeCarte =
 
 /**
  * Carte d'une application (principe 1 : un clic). Toute la carte est le lien. Nom lisible
- * seul par les lecteurs d'écran (aria-label), phrase reliée par aria-describedby.
- * Application hébergée ailleurs (Kollex) : nouvel onglet, sans transmettre l'onglet ni
- * l'adresse d'origine (noopener noreferrer), flèche en diagonale.
+ * seul par les lecteurs d'écran (aria-label), phrase reliée par aria-describedby. Toutes les
+ * applications sont dans le HUB (Kollex compris depuis K6) : même onglet.
  */
 export function CarteApplication({ tuile, rang }: { tuile: Tuile; rang: number }) {
   const { description, Icone, classeIcone } = CHARTE_APPLICATIONS[tuile.code];
@@ -33,7 +32,7 @@ export function CarteApplication({ tuile, rang }: { tuile: Tuile; rang: number }
         aria-hidden
         className="flex size-9 shrink-0 items-center justify-center rounded-full border border-hub-line text-hub-text-2 transition-colors group-hover:border-hub-mint group-hover:bg-hub-mint-soft group-hover:text-hub-mint-text"
       >
-        {tuile.externe ? <ArrowUpRight className="size-[18px]" /> : <ArrowRight className="size-[18px]" />}
+        <ArrowRight className="size-[18px]" />
       </span>
     </>
   );
@@ -43,11 +42,7 @@ export function CarteApplication({ tuile, rang }: { tuile: Tuile; rang: number }
     className: cn(classeCarte, "animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both duration-500"),
     style: { animationDelay: `${rang * 60}ms` },
   };
-  return tuile.externe ? (
-    <a href={tuile.href} target="_blank" rel="noopener noreferrer" aria-label={`${tuile.nom} (nouvel onglet)`} {...commun}>
-      {contenu}
-    </a>
-  ) : (
+  return (
     <Link href={tuile.href} aria-label={tuile.nom} {...commun}>
       {contenu}
     </Link>
