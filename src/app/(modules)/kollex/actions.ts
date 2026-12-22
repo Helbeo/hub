@@ -66,3 +66,12 @@ export async function markBadgeSeenAction(badgeId: string): Promise<{ ok: boolea
   const { error } = await supabase.schema("kollex").rpc("mark_badge_seen", { p_badge_id: badgeId });
   return { ok: !error };
 }
+
+/** Marquer mes notifications comme lues (toutes si ids est null ; la base ne touche qu'aux miennes). */
+export async function markNotificationsReadAction(ids: string[] | null): Promise<{ ok: boolean }> {
+  const session = await getModuleSession("kollex");
+  if (!session) return { ok: false };
+  if (ids !== null && (!Array.isArray(ids) || ids.length > 100 || !ids.every((i) => typeof i === "string" && UUID.test(i)))) return { ok: false };
+  const { error } = await (await createClient()).schema("kollex").rpc("mark_notifications_read", { p_ids: ids });
+  return { ok: !error };
+}

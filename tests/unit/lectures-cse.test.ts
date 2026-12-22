@@ -17,10 +17,12 @@ const fichiers = (dir: string): string[] =>
  * modules, commun à tous les clients ; base de KOLLEX (src/lib/supabase/kollex.ts, décision du
  * 09/12/2026) : autre projet Supabase, sans session du HUB, création du CSE d'un nouveau client
  * par la clé secrète de Kollex (chaque requête y vise le sous-domaine, le CSE ou le compte créés) ;
- * module Kollex (K4a) : barème des raretés, commun à tous les CSE (pas d'org_id).
+ * module Kollex (K4a) : barème des raretés, commun à tous les CSE (pas d'org_id) ; (K4b) badges de
+ * la plateforme (org_id vide, communs à tous les CSE ; ceux du CSE sont lus à part, filtrés).
  */
 const EXCEPTIONS = [
   `${join("src", "lib", "kollex", "game-data.ts")} : rarities`,
+  `${join("src", "lib", "kollex", "game-data.ts")} : badges`,
   `${join("src", "lib", "pronos-admin.ts")} : competitions`,
   `${join("src", "lib", "pronos-editeur.ts")} : competitions`,
   `${join("src", "lib", "pronos-editeur.ts")} : matches`,
