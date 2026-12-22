@@ -4,6 +4,9 @@
 // comme `npm run org:create` de Kollex (scripts/create-org.mjs). Règles sans dépendance,
 // testées seules (tests/unit/kollex.test.ts) ; l'accès à la base : src/lib/supabase/kollex.ts.
 
+/** Domaine de l'ancien site Kollex (pont vers kollek-dev, gardé jusqu'à K8, décision du 22/12/2026). */
+export const DOMAINE_KOLLEX_FR = "kollex.fr";
+
 /** Résultat montré au super-admin après la création du client. */
 export type ResultatKollex =
   | { statut: "cree"; cseExistait: boolean; adminExistait: boolean }

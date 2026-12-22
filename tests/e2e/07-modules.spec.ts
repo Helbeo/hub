@@ -30,7 +30,7 @@ async function autrePersonne(browser: Browser, ip: string): Promise<{ context: B
 // Textes du module : ne doivent jamais partir vers un compte qui n'y a pas accès.
 const TEXTES_MODULE = ["Coupe de démonstration", "À pronostiquer", "Concours en cours", "module-pronos"];
 
-test("membre de demo-a : tuiles Kollex (en premier, vers demo-a.kollex.fr) et PRONOS sur l'accueil, page /pronos", async ({ page }) => {
+test("membre de demo-a : tuiles Kollex (en premier, vers /kollex) et PRONOS sur l'accueil, page /pronos", async ({ page }) => {
   await depuisIp(page, "10.8.0.1");
   await seConnecter(page, A, "membre@demo-a.test");
   await expect(connecte(page)).toHaveText("Connecté : Membre Démo A (membre)");
@@ -39,11 +39,13 @@ test("membre de demo-a : tuiles Kollex (en premier, vers demo-a.kollex.fr) et PR
   await expect(page.getByTestId("nom-module")).toHaveText(["Kollex", "PRONOS", "Boîte à idées", "Sondages", "Petites annonces"]);
   await capturer(page, "12-accueil-modules");
 
-  // Kollex : site externe, nouvel onglet, sans opener ni referrer (pas d'ouverture : site hors CI).
-  const kollex = page.getByRole("link", { name: "Kollex (nouvel onglet)" });
-  await expect(kollex).toHaveAttribute("href", "https://demo-a.kollex.fr");
-  await expect(kollex).toHaveAttribute("target", "_blank");
-  await expect(kollex).toHaveAttribute("rel", "noopener noreferrer");
+  // Kollex (K6) : dans le HUB, même onglet.
+  const kollex = page.getByRole("link", { name: "Kollex", exact: true });
+  await expect(kollex).toHaveAttribute("href", "/kollex");
+  await expect(kollex).not.toHaveAttribute("target", "_blank");
+  await kollex.click();
+  await expect(page).toHaveURL(`${A}/kollex`);
+  await page.goto(`${A}/`);
 
   await tuiles.filter({ hasText: "PRONOS" }).click();
   await expect(page).toHaveURL(`${A}/pronos`);
