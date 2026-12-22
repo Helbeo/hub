@@ -183,7 +183,7 @@ async function Contenu({ params }: { params: Promise<{ concours: string }> }) {
           <h2 className={classeSection}>Ajouter un match</h2>
           <p className="text-sm text-kl-text-2">
             Vos propres rencontres (tournoi interne, match hors catalogue) : pronostic du score, points selon le barème du concours ;
-            vous saisissez le score final ici.
+            vous saisissez le score final ici. Un match du catalogue est déplacé, ou son affiche change ? Annulez-le, puis ajoutez-le ici.
           </p>
           <FormulaireMatch concours={c.id} />
         </div>

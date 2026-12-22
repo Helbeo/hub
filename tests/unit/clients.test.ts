@@ -116,13 +116,13 @@ test("espace de la plateforme : chaque page et chaque action est gardée", () =>
   const lire = (f: string) => readFileSync(f, "utf8");
   const sansMeta = (t: string) => !/export (const|async function) (metadata|generateMetadata)/.test(t);
 
-  // Espace réservé (Clients, Nouveau client, Calendrier PRONOS) : super-admin exigé, sur admin.<domaine>.
+  // Espace réservé (Clients, Nouveau client) : super-admin exigé, sur admin.<domaine>.
   const espace = join(racine, "(espace)");
   const layout = lire(join(espace, "layout.tsx"));
   assert.match(layout, /await exigerSuperAdmin\(\)/);
   assert.ok(sansMeta(layout), "pas de métadonnées avant la garde");
   const pagesEspace = tous.filter((f) => f.startsWith(espace) && /page\.tsx$/.test(f));
-  assert.ok(pagesEspace.length >= 4);
+  assert.ok(pagesEspace.length >= 2);
   for (const p of pagesEspace) {
     assert.match(lire(p), /await exigerSuperAdmin\(\)/, p);
     assert.ok(sansMeta(lire(p)), `${p} : pas de métadonnées`);
@@ -134,7 +134,6 @@ test("espace de la plateforme : chaque page et chaque action est gardée", () =>
 
   // Actions (appelables depuis n'importe quel hôte) : garde en première ligne.
   const gardes: Record<string, RegExp> = {
-    [join(espace, "pronos", "actions.ts")]: /if \(!\(await getSuperAdminSession\(\)\)\) return/,
     [join(racine, "actions.ts")]: /if \(!\(await getSuperAdminSession\(\)\)\) return/,
     [join(racine, "connexion", "actions.ts")]: /if \(!\(await surPlateforme\(\)\)\) redirect\("\/"\);/,
   };
