@@ -422,6 +422,33 @@ export const T = {
     colonnes: { email: "email", nom: "nom_affiche", lien: "lien_invitation", code: "code" },
   },
 
+  tableau: {
+    titre: "Kollex",
+    texteLance: "Le jeu tourne : chaque membre ouvre un paquet par jour. Offrez des cadeaux, créez des badges et des tickets d'or pour l'animer.",
+    texteNonLance: "Tes membres voient un écran d'attente. Vérifie le catalogue, invite tes collègues, puis lance le jeu.",
+    jouer: "Jouer à Kollex",
+    membre: "membre du CSE",
+    membres: "membres du CSE",
+    echanges: "échanges entre joueurs",
+    ouverts: "Ouverts",
+    fermes: "Fermés",
+    parRarete: "Cartes tirables par rareté",
+    gererCatalogue: "Gérer le catalogue",
+    gerer: "Gérer le jeu",
+    dernieres: "Dernières actions",
+    toutLeJournal: "Tout le journal",
+    acces: {
+      catalogue: { titre: "Catalogue", texte: "Exclure les cartes hors sujet" },
+      cadeaux: { titre: "Cadeaux", texte: "Offrir un paquet ou une carte" },
+      ticketsOr: { titre: "Tickets d'or", texte: "Glisser un lot réel dans les paquets" },
+      badges: { titre: "Badges", texte: "Créer et attribuer des badges" },
+      reglages: { titre: "Réglages", texte: "Ouvrir ou fermer les échanges" },
+      membres: { titre: "Inviter des collègues", texte: "Codes et liens d'invitation" },
+      journal: { titre: "Journal", texte: "Toutes les actions du jeu" },
+      signaler: { titre: "Signaler", texte: "Nous écrire un problème ou une idée" },
+    },
+  },
+
   lancement: {
     titre: "Lancement du jeu",
     intro: "Le lancement ouvre le jeu à tous les membres : paquet du jour, pioche, quêtes. Il est définitif.",
