@@ -38,6 +38,9 @@ begin
   insert into platform.org_modules (org_id, module) values (o, 'kollex');
   insert into kollex.org_state (org_id, launched_at, trades_enabled)
     values (o, case when p_launched then kollex_private.now() - interval '1 day' end, true);
+  -- Collection de base créée à l'activation (K6, migration 44) : remplacée par une collection à
+  -- identifiant connu des tests.
+  delete from kollex.sets where org_id = o and is_base;
   insert into kollex.sets (id, org_id, name, is_base) values (tests.new_id(p || '.set'), o, 'Collection de base', true);
   insert into auth.users (id, email) values (adm, p || '-admin@test.local');
   insert into platform.memberships (user_id, org_id, role, display_name) values (adm, o, 'admin', 'Admin ' || p);
