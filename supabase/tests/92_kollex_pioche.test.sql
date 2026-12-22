@@ -117,6 +117,10 @@ select is((select count(*)::int from kollex.miracle_offers where user_id = tests
 select tests.login_as('h.p2');
 select lives_ok('select kollex.open_pack()', 'un collègue ouvre ensuite son paquet');
 select tests.logout();
+-- Tirage aléatoire : une Légendaire ou un ticket d'or exclurait ce paquet de la pioche.
+-- On le remplace par 5 Communes, comme pour les paquets du CSE g.
+update kollex.pack_cards pc set card_id = tests.id('cat.common'), gold_ticket_id = null
+ where pc.org_id = tests.id('h.org');
 select tests.login_as('h.p1');
 select is((select jsonb_array_length(kollex.miracle_offer() -> 'packs')), 1, 'appel suivant : le paquet du collègue est proposé');
 select tests.logout();

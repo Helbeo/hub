@@ -73,6 +73,7 @@ test("échange entre deux joueurs de demo-a : proposer, recevoir, accepter", asy
   // Attendre la réponse de la base : « Accepter » disparaît dès l'ouverture de la confirmation, et
   // fermer la fenêtre avant la réponse abandonnait l'échange (échec intermittent dans la CI).
   await expect(admin.getByTestId("trade-message")).toBeVisible();
+  await expect(admin.getByTestId("trade-error")).toHaveCount(0);
   await expect(admin.getByTestId("trade-accept")).toHaveCount(0);
   await ctx.close();
 
