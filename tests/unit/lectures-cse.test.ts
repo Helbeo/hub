@@ -11,8 +11,7 @@ const fichiers = (dir: string): string[] =>
 
 /**
  * Seules exceptions, nommées : lecture d'identité qui CHERCHE le CSE du compte (par user_id) ;
- * catalogue des compétitions PRONOS (P5a), commun à tous les CSE (pas d'org_id) ; Éditeur des
- * scores (P6) : catalogue (compétitions, matchs, équipes), sans org_id ; super-admins
+ * catalogue des compétitions PRONOS (P5a), commun à tous les CSE (pas d'org_id) ; super-admins
  * (migration 22, src/lib/super-admin.ts) : statut du compte (par user_id) et catalogue des
  * modules, commun à tous les clients ; base de KOLLEX (src/lib/supabase/kollex.ts, décision du
  * 09/12/2026) : autre projet Supabase, sans session du HUB, création du CSE d'un nouveau client
@@ -30,10 +29,6 @@ const EXCEPTIONS = [
   `${join("src", "lib", "kollex", "game-data.ts")} : rarities`,
   `${join("src", "lib", "kollex", "game-data.ts")} : badges`,
   `${join("src", "lib", "pronos-admin.ts")} : competitions`,
-  `${join("src", "lib", "pronos-editeur.ts")} : competitions`,
-  `${join("src", "lib", "pronos-editeur.ts")} : matches`,
-  `${join("src", "lib", "pronos-editeur.ts")} : matches`,
-  `${join("src", "lib", "pronos-editeur.ts")} : teams`,
   `${join("src", "lib", "session.ts")} : memberships`,
   `${join("src", "lib", "supabase", "kollex.ts")} : organizations`,
   `${join("src", "lib", "supabase", "kollex.ts")} : profiles`,

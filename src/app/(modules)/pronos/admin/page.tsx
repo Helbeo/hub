@@ -3,11 +3,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { classeBouton, classeTitre } from "@/components/ecran-cse";
+import { classeBouton, classeBoutonSecondaire, classeTitre } from "@/components/ecran-cse";
 import { PastilleStatut } from "@/components/pronos-admin/pastille";
 import { dateLongue } from "@/lib/invitations";
 import { exigerModule } from "@/lib/modules";
+import { lireQuestions } from "@/lib/pronos";
 import { exigerAdminPronos, lireConcoursAdmin } from "@/lib/pronos-admin";
+import { scoreAGerer } from "@/lib/pronos-admin-regles";
+import { scoreOfficiel } from "@/lib/pronos-regles";
 import { Squelette } from "@/components/squelette";
 
 export default function PageAdminConcours() {
@@ -21,12 +24,25 @@ export default function PageAdminConcours() {
 async function Contenu() {
   const session = exigerAdminPronos(await exigerModule("pronos"));
   const concours = await lireConcoursAdmin(session);
+  const ouverts = concours.filter((c) => c.status === "ouvert");
+  const maintenant = new Date();
+  const aSaisir = (await lireQuestions(session, ouverts.map((c) => c.id))).filter(
+    (q) =>
+      scoreAGerer({ ...q, match_id: q.match_id ?? null, about_match_id: q.about_match_id ?? null }, "ouvert", maintenant) !== null &&
+      q.status !== "resolue" &&
+      !scoreOfficiel(q),
+  ).length;
   return (
     <section className="flex flex-col gap-6" data-testid="admin-pronos">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className={classeTitre}>Concours PRONOS</h1>
       </div>
       <Link href="/pronos/admin/nouveau" className={classeBouton}>Nouveau concours</Link>
+      {ouverts.length > 0 ? (
+        <Link href="/pronos/admin/scores" className={classeBoutonSecondaire} data-testid="lien-scores">
+          {aSaisir > 0 ? `Saisir les scores (${aSaisir} en attente)` : "Scores des matchs"}
+        </Link>
+      ) : null}
       {concours.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun concours. Créez le premier à partir d&apos;une compétition du catalogue.</p>
       ) : (

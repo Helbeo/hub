@@ -9,6 +9,7 @@ import { EcranChargement } from "@/components/squelette";
 
 const LIENS = [
   { href: "/pronos/admin", libelle: "Concours" },
+  { href: "/pronos/admin/scores", libelle: "Scores" },
   { href: "/pronos", libelle: "Voir PRONOS" },
   { href: "/admin/invitations", libelle: "Administration" },
 ];
