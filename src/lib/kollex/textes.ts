@@ -526,9 +526,9 @@ export const T = {
     creer: "Créer un lot",
     nom: "Nom du lot",
     description: "Description (facultative)",
-    image: "Image (facultative : PNG, JPEG ou WebP, 5 Mo max)",
+    image: "Image (facultative : PNG, JPEG ou WebP, 3 Mo max)",
     imageDefaut: "Sans image, un visuel « Ticket d'or » est affiché.",
-    imageTropLourde: "L'image dépasse 5 Mo.",
+    imageTropLourde: "L'image dépasse 3 Mo.",
     imageFormat: "Format d'image non accepté (PNG, JPEG ou WebP).",
     imageEchec: "L'envoi de l'image a échoué. Réessayez.",
     stock: "Nombre de lots (stock)",
@@ -565,8 +565,9 @@ export const T = {
   },
 
   journal: {
-    titre: "Journal des actions",
-    intro: "Toutes les actions des admins de votre CSE, en lecture seule. Heures de Paris.",
+    titre: "Journal du jeu",
+    intro: "Toutes les actions des admins de votre CSE sur le jeu, en lecture seule. Heures de Paris.",
+    erreur: "Le journal n'a pas pu être chargé. Réessayez.",
     type: "Type d'action",
     tous: "Toutes les actions",
     du: "Du",
